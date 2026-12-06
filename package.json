@@ -19,6 +19,7 @@
     "infra:reset": "docker compose -f infra/docker-compose.yml down -v && docker compose -f infra/docker-compose.yml up -d --wait",
     "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "gen:secret": "node scripts/gen-secret.mjs",
+    "brand:export-email-logo": "node scripts/export-email-logo.mjs",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -32,6 +33,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.2",
+    "sharp": "^0.35.6",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0"

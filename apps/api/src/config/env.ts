@@ -2,9 +2,6 @@
  * The ONLY file allowed to read `process.env` (enforced by ESLint).
  *
  * Variables are added by the task that first needs them:
- * - FND-06: REDIS_URL, BULL_BOARD_USER, BULL_BOARD_PASSWORD
- * - FND-07: S3_* variables, PUBLIC_ASSETS_URL
- * - FND-08: EMAIL_PROVIDER, EMAIL_FROM, SMTP_HOST, SMTP_PORT, RESEND_API_KEY, SUPPORT_EMAIL, SUPPORT_PHONE
  * - FND-11: SENTRY_DSN, METRICS_TOKEN, GIT_SHA, HEARTBEAT_URL
  * - AUTH:   JWT / session secrets
  * - WAL:    Razorpay keys
@@ -13,7 +10,11 @@
  */
 import { z } from 'zod';
 
-export const envSchema = z.object({
+const booleanString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((value) => value === 'true' || value === '1');
+
+const baseSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -34,6 +35,54 @@ export const envSchema = z.object({
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\//, 'must be a mongodb:// or mongodb+srv:// URI'),
+
+  // FND-06: Redis, queues and the job dashboard
+  REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must be a redis:// or rediss:// URL'),
+  BULL_BOARD_USER: z.string().min(1).optional(),
+  BULL_BOARD_PASSWORD: z.string().min(8).optional(),
+
+  // FND-07: S3-compatible storage (RustFS locally, Cloudflare R2 in staging/production)
+  S3_ENDPOINT: z.url(),
+  S3_REGION: z.string().min(1).default('auto'),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_FORCE_PATH_STYLE: booleanString.default(false),
+  S3_BUCKET_PUBLIC: z.string().min(3),
+  S3_BUCKET_PRIVATE: z.string().min(3),
+  PUBLIC_ASSETS_URL: z.url().transform((value) => value.replace(/\/+$/, '')),
+
+  // FND-08: email
+  EMAIL_PROVIDER: z.enum(['smtp', 'resend']).default('smtp'),
+  EMAIL_FROM: z.string().min(3),
+  SMTP_HOST: z.string().min(1).optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  SUPPORT_EMAIL: z.email(),
+  SUPPORT_PHONE: z.string().min(5),
+});
+
+export const envSchema = baseSchema.superRefine((value, ctx) => {
+  if (value.EMAIL_PROVIDER === 'resend' && !value.RESEND_API_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['RESEND_API_KEY'],
+      message: 'required when EMAIL_PROVIDER=resend',
+    });
+  }
+  if (value.EMAIL_PROVIDER === 'smtp') {
+    for (const key of ['SMTP_HOST', 'SMTP_PORT'] as const) {
+      if (!value[key]) {
+        ctx.addIssue({ code: 'custom', path: [key], message: 'required when EMAIL_PROVIDER=smtp' });
+      }
+    }
+  }
+  if (value.APP_ENV === 'local' && (!value.BULL_BOARD_USER || !value.BULL_BOARD_PASSWORD)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['BULL_BOARD_PASSWORD'],
+      message: 'BULL_BOARD_USER and BULL_BOARD_PASSWORD are required locally (job dashboard)',
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -42,7 +91,9 @@ export type Env = z.infer<typeof envSchema>;
 export function parseEnv(
   source: Record<string, string | undefined>,
 ): { ok: true; env: Env } | { ok: false; problems: string[] } {
-  const result = envSchema.safeParse(source);
+  // Empty strings in .env files mean "not set".
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  const result = envSchema.safeParse(cleaned);
   if (result.success) return { ok: true, env: Object.freeze(result.data) };
   const problems = result.error.issues.map(
     (issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`,

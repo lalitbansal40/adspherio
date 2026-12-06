@@ -2,8 +2,11 @@ import type { Server } from 'node:http';
 
 import { createApp } from '@/app';
 import { env } from '@/config/env';
+import { closeQueues } from '@/jobs/queues';
 import { connectDb, disconnectDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { checkEvictionPolicy, closeRedis, getRedis, pingRedis } from '@/lib/redis';
+import { registerReadinessCheck } from '@/modules/health/health.service';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 let server: Server | undefined;
@@ -28,6 +31,8 @@ async function shutdown(signal: string): Promise<void> {
       await closing;
       logger.info('http server closed');
     }
+    await closeQueues();
+    await closeRedis();
     await disconnectDb();
     logger.info('shutdown complete');
     process.exit(0);
@@ -39,6 +44,8 @@ async function shutdown(signal: string): Promise<void> {
 
 async function start(): Promise<void> {
   await connectDb();
+  registerReadinessCheck('redis', () => pingRedis());
+  void checkEvictionPolicy(getRedis());
   const app = createApp();
   server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, appEnv: env.APP_ENV }, `api listening on :${env.PORT}`);

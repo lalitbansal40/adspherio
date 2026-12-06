@@ -1,0 +1,38 @@
+import type { Queue } from 'bullmq';
+
+import { logger } from '@/lib/logger';
+
+import { QUEUE, SYSTEM_JOB, getQueue } from './queues';
+
+/** Every repeating job. Later tasks add the daily budget reset, campaign start/end, rollups... */
+export const SCHEDULES = [
+  {
+    id: SYSTEM_JOB.heartbeat,
+    queue: QUEUE.system,
+    pattern: '*/5 * * * *', // every 5 minutes
+    jobName: SYSTEM_JOB.heartbeat,
+    data: {},
+  },
+] as const;
+
+export const SCHEDULER_TZ = 'Asia/Kolkata';
+
+/**
+ * Registers (or updates) every schedule. `upsertJobScheduler` is idempotent, so calling this at
+ * every worker start never creates duplicates.
+ */
+export async function registerSchedules(
+  queueFor: (name: (typeof SCHEDULES)[number]['queue']) => Queue = getQueue,
+): Promise<void> {
+  for (const schedule of SCHEDULES) {
+    await queueFor(schedule.queue).upsertJobScheduler(
+      schedule.id,
+      { pattern: schedule.pattern, tz: SCHEDULER_TZ },
+      { name: schedule.jobName, data: schedule.data },
+    );
+    logger.info(
+      { id: schedule.id, pattern: schedule.pattern, tz: SCHEDULER_TZ },
+      'schedule registered',
+    );
+  }
+}

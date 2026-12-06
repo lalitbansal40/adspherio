@@ -59,13 +59,13 @@ export default tseslint.config(
 
   // Node code
   {
-    files: ['apps/api/**/*.ts', 'scripts/**/*.{js,mjs}', '*.{js,mjs}', '**/*.config.ts'],
+    files: ['apps/api/**/*.{ts,tsx}', 'scripts/**/*.{js,mjs}', '*.{js,mjs}', '**/*.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },
 
   // Only apps/api/src/config/env.ts may read process.env
   {
-    files: ['apps/api/src/**/*.ts'],
+    files: ['apps/api/src/**/*.{ts,tsx}'],
     ignores: ['apps/api/src/config/env.ts'],
     rules: {
       'no-restricted-properties': [

@@ -33,5 +33,14 @@ export function createLogger(service: 'api' | 'worker'): Logger {
   });
 }
 
-/** Default logger for the API process. */
-export const logger = createLogger('api');
+/**
+ * The process-wide logger. It is a live binding: the worker calls `useLoggerFor('worker')`
+ * first thing, so every module that imports `logger` logs with the right `service`.
+ */
+export let logger: Logger = createLogger('api');
+
+/** Switches the process-wide logger to another service name (call once, at process start). */
+export function useLoggerFor(service: 'api' | 'worker'): Logger {
+  logger = createLogger(service);
+  return logger;
+}
