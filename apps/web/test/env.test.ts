@@ -8,6 +8,7 @@ describe('parseWebEnv', () => {
       VITE_API_URL: '',
       VITE_APP_ENV: 'local',
       VITE_SENTRY_DSN: '',
+      VITE_GIT_SHA: '',
     });
   });
 

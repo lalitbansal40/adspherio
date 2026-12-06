@@ -16,7 +16,8 @@ export const REDACT_PATHS = [
 
 /** Creates a logger for a service ('api' or 'worker'). Pretty output only when running locally. */
 export function createLogger(service: 'api' | 'worker'): Logger {
-  const pretty = env.APP_ENV === 'local';
+  // pino-pretty is a dev dependency: never used by a production build (e.g. the Docker image).
+  const pretty = env.APP_ENV === 'local' && env.NODE_ENV !== 'production';
   return pino({
     level: env.LOG_LEVEL,
     base: { service, env: env.APP_ENV },

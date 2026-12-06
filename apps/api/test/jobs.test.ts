@@ -47,7 +47,9 @@ describe.skipIf(!redisUp)('jobs (real Redis)', () => {
     workers = startWorkers({
       connection,
       prefix,
-      definitions: [{ queue: QUEUE.system, concurrency: 1, process: processSystemJob }],
+      definitions: [
+        { queue: QUEUE.system, concurrency: 1, process: (job) => processSystemJob(job) },
+      ],
     });
   });
 

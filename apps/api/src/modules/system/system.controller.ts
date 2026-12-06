@@ -15,3 +15,8 @@ export const enqueueTestJob: RequestHandler = async (req, res) => {
   const { body } = valid(req, testJobSchemas);
   created(res, await systemService.enqueueTestJob(body));
 };
+
+/** Throws on purpose, to test Sentry and the error alerts (local and staging only). */
+export const debugError: RequestHandler = () => {
+  throw new Error('Debug error from POST /api/v1/system/debug-error (testing Sentry and alerts)');
+};

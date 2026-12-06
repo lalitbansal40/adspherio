@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 
 import { AppError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { captureRequestError } from '@/lib/sentry';
 
 interface Normalised {
   code: ErrorCode;
@@ -65,6 +66,11 @@ function normalise(error: unknown, exposeInternal: boolean): Normalised {
   };
 }
 
+/** HTTP status the error handler will send for this error (Sentry reports only 5xx). */
+export function httpStatusForError(error: unknown): number {
+  return ERROR_HTTP_STATUS[normalise(error, false).code];
+}
+
 /**
  * Sends every error in the standard shape `{ success: false, error: { code, message, details?, requestId } }`.
  * `exposeInternal` shows real messages for unexpected errors (local and test only).
@@ -79,8 +85,10 @@ export function createErrorHandler(options: { exposeInternal: boolean }): ErrorR
     const status = ERROR_HTTP_STATUS[normalised.code];
     const requestId = res.locals.requestId;
     const log = (req as { log?: typeof logger }).log ?? logger;
-    if (status >= 500) log.error({ err: error, requestId }, 'request failed');
-    else log.debug({ code: normalised.code, requestId }, 'request rejected');
+    if (status >= 500) {
+      log.error({ err: error, requestId }, 'request failed');
+      captureRequestError(error, requestId);
+    } else log.debug({ code: normalised.code, requestId }, 'request rejected');
 
     const body: ApiError = { success: false, error: { ...normalised, requestId } };
     res.status(status).json(body);

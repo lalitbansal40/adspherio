@@ -55,7 +55,8 @@ API package commands (`pnpm --filter @adspherio/api <command>`):
 | Command                      | What it does                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------- |
 | `dev`                        | API and worker together (`dev:api` / `dev:worker` run one of them)                    |
-| `start` / `start:worker`     | Run the production build of the API / the worker                                      |
+| `start` / `start:worker`     | Run the production build of the API / the worker (with Sentry instrumentation)        |
+| `migrate`                    | Pre-deploy migrations (placeholder until DB-03)                                       |
 | `email:test you@example.com` | Sends the test email through the queue (the worker must be running)                   |
 | `email:preview`              | React Email preview server for the templates at http://localhost:3030                 |
 | `brand:upload`               | Uploads the email logo to the public bucket of the env in `.env` (staging/production) |
@@ -110,6 +111,14 @@ All host ports can be changed with environment variables when running `pnpm infr
 - Every email goes through `sendEmail()` → `emailLogs` record → `email` queue → worker → provider.
 - Locally the provider is SMTP to Mailpit; staging and production use Resend (`EMAIL_PROVIDER=resend`).
 - Emails use the PNG logo `assets/brand/adspherio-logo-email@2x.png`. `pnpm infra:up` uploads it to local storage.
+
+## CI, Docker and deploys
+
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and on `main`: format check, lint, typecheck, tests (with Redis, S3 and Mailpit services), build, ad tag size check, and a gitleaks secret scan.
+- **Docker image** for the API and the worker: `docker build -f apps/api/Dockerfile -t adspherio-api .`
+- **Deploys** (`.github/workflows/deploy.yml`): staging after CI passes on `main`; production by manual run or `v*` tag, with approval. See [deploy and rollback](docs/runbooks/deploy-and-rollback.md) and [GitHub setup](docs/runbooks/github-setup.md).
+- **Monitoring:** Sentry (API, worker, web; off when the DSN is empty), Prometheus metrics at `GET /metrics` (bearer `METRICS_TOKEN`; locally without a token only from localhost), worker heartbeat ping (`HEARTBEAT_URL`).
+- `node scripts/check-size.mjs <file> <max gzip bytes>` checks a file's gzip size (the ad tag must stay under 15 KB).
 
 ## Local storage note
 

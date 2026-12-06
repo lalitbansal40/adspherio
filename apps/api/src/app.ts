@@ -8,6 +8,8 @@ import { pinoHttp } from 'pino-http';
 import { env, type Env } from '@/config/env';
 import { QUEUE, getQueue } from '@/jobs/queues';
 import { logger } from '@/lib/logger';
+import { metricsHandler, metricsMiddleware } from '@/lib/metrics';
+import { requireBearerToken } from '@/middleware/bearerToken';
 import { createErrorHandler } from '@/middleware/errorHandler';
 import { notFound } from '@/middleware/notFound';
 import { requestId } from '@/middleware/requestId';
@@ -31,6 +33,8 @@ export interface AppOptions {
    * off in tests. Always off in production, whatever is passed.
    */
   bullBoard?: BullBoardOptions | false;
+  /** Bearer token for /metrics and debug-error. Default: METRICS_TOKEN. */
+  metricsToken?: string;
 }
 
 function resolveBullBoard(
@@ -51,6 +55,7 @@ function resolveBullBoard(
 export function createApp(options: AppOptions = {}): Express {
   const appEnv = options.appEnv ?? env.APP_ENV;
   const allowedOrigins = new Set(options.corsOrigins ?? env.CORS_ORIGINS);
+  const metricsToken = options.metricsToken ?? env.METRICS_TOKEN;
   const app = express();
 
   // 1. Real client IP behind Render / Cloudflare
@@ -63,10 +68,14 @@ export function createApp(options: AppOptions = {}): Express {
     pinoHttp({
       logger,
       genReqId: (_req, res) => (res as express.Response).locals.requestId,
-      autoLogging: { ignore: (req) => req.url === '/health' },
+      autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/metrics' },
       customProps: (_req, res) => ({ requestId: (res as express.Response).locals.requestId }),
     }),
   );
+  // Request duration and count by route pattern; GET /metrics for Grafana (bearer token)
+  app.use(metricsMiddleware);
+  app.get('/metrics', requireBearerToken(metricsToken), metricsHandler);
+
   // Job dashboard (own auth and CSP, so it is mounted before the global helmet)
   const bullBoard = resolveBullBoard(appEnv, options.bullBoard);
   if (bullBoard) app.use(BULL_BOARD_PATH, createBullBoardRouter(bullBoard));
@@ -87,7 +96,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   // 9. Routes
   app.use(healthRouter);
-  app.use('/api/v1', createApiRouter(appEnv));
+  app.use('/api/v1', createApiRouter({ appEnv, metricsToken }));
   options.configure?.(app);
 
   // 10–11. 404 and errors

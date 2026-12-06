@@ -14,6 +14,6 @@ export interface ProcessorDefinition {
 
 /** Every queue the worker process consumes, with its concurrency. */
 export const processors: readonly ProcessorDefinition[] = [
-  { queue: QUEUE.system, concurrency: 1, process: processSystemJob },
+  { queue: QUEUE.system, concurrency: 1, process: (job) => processSystemJob(job) },
   { queue: QUEUE.email, concurrency: 5, process: processEmailJob },
 ];

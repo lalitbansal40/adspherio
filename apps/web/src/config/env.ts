@@ -14,7 +14,13 @@ const webEnvSchema = z.object({
       'Must be an origin without a path',
     ),
   VITE_APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
-  VITE_SENTRY_DSN: z.string().optional().default(''),
+  /** Sentry DSN of project adspherio-web. Empty = Sentry off. */
+  VITE_SENTRY_DSN: z
+    .union([z.literal(''), z.url()])
+    .optional()
+    .default(''),
+  /** Git commit of this build (Sentry release). vite.config.ts fills it from CF_PAGES_COMMIT_SHA. */
+  VITE_GIT_SHA: z.string().optional().default(''),
 });
 
 export type WebEnv = z.infer<typeof webEnvSchema>;

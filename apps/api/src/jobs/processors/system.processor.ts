@@ -2,14 +2,19 @@ import { UnrecoverableError, type Job } from 'bullmq';
 
 import { logger } from '@/lib/logger';
 
+import { pingHeartbeat } from '../heartbeat';
 import { SYSTEM_JOB, systemJobSchemas } from '../queues';
 
-function handleSystemJob(job: Job): { ok: true } {
+/** Handles every job on the `system` queue, by job name. */
+export async function processSystemJob(
+  job: Job,
+  heartbeat: () => Promise<unknown> = pingHeartbeat,
+): Promise<{ ok: true }> {
   switch (job.name) {
     case SYSTEM_JOB.heartbeat: {
       systemJobSchemas[SYSTEM_JOB.heartbeat].parse(job.data);
       logger.info({ jobId: job.id }, 'heartbeat');
-      // TODO(FND-11): ping the Better Stack heartbeat URL (HEARTBEAT_URL) so a stopped worker alerts.
+      await heartbeat(); // Better Stack heartbeat monitor (HEARTBEAT_URL)
       return { ok: true };
     }
     case SYSTEM_JOB.test: {
@@ -25,10 +30,4 @@ function handleSystemJob(job: Job): { ok: true } {
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);
   }
-}
-
-/** Handles every job on the `system` queue, by job name. */
-export function processSystemJob(job: Job): Promise<{ ok: true }> {
-  // A throw inside the executor becomes a rejected promise, which BullMQ counts as a failed attempt.
-  return new Promise((resolve) => resolve(handleSystemJob(job)));
 }

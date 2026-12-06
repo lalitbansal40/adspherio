@@ -207,8 +207,8 @@ All of these can be changed later from admin settings (ADM-05). The values below
 
 ### FND-09 · CI pipeline · S · Needs: FND-02
 
-- [ ] GitHub Actions on every pull request: install, lint, typecheck, test, build
-- [ ] Ad tag size check (fails if over budget, see TAG-01)
+- [x] GitHub Actions on every pull request: install, lint, typecheck, test, build (plus format check, gitleaks secret scan, Dependabot)
+- [x] Ad tag size check (fails if over budget, see TAG-01)
 
 **Done when:** a pull request shows green or red checks.
 
@@ -221,7 +221,7 @@ All of these can be changed later from admin settings (ADM-05). The values below
   - [ ] `cdn.` (tag and creatives)
 - [ ] HTTPS everywhere
 - [ ] MongoDB Atlas (replica set, automatic backups) and managed Redis
-- [ ] Deploy pipeline for staging and production
+- [x] Deploy pipeline for staging and production (code: `deploy.yml`, `apps/api/Dockerfile`, Pages `_headers`; Render hooks and Pages are connected in 5B)
 - [ ] Secrets set on the host
 - [ ] Ad server can be scaled separately from the main API
 
@@ -229,10 +229,10 @@ All of these can be changed later from admin settings (ADM-05). The values below
 
 ### FND-11 · Monitoring and alerts · S · Needs: FND-10
 
-- [ ] Sentry for the API, worker and web
+- [x] Sentry for the API, worker and web (code; the DSNs are set in 5B)
 - [ ] Uptime checks on `app`, `api` and `ads`
 - [ ] Central logs
-- [ ] Metrics: ad server response time, queue backlog, error rate
+- [ ] Metrics: ad server response time, queue backlog, error rate (code done: `/metrics` with HTTP and queue metrics; Grafana scrape in 5B; ad server latency in SRV-01)
 - [ ] Alerts by email or Slack
 
 **Done when:** a test error and a test downtime both send an alert.
