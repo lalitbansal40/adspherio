@@ -5,7 +5,14 @@ import { z } from 'zod';
  * Never put secrets here.
  */
 const webEnvSchema = z.object({
-  VITE_API_URL: z.string().min(1).default('/api'),
+  /** API origin, e.g. https://api.adspherio.com. Empty = same origin (local dev proxy). */
+  VITE_API_URL: z
+    .string()
+    .default('')
+    .refine(
+      (value) => value === '' || /^https?:\/\/[^/]+$/.test(value),
+      'Must be an origin without a path',
+    ),
   VITE_APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
   VITE_SENTRY_DSN: z.string().optional().default(''),
 });

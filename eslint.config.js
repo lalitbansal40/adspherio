@@ -79,6 +79,17 @@ export default tseslint.config(
     },
   },
 
+  // Tests: HTTP response bodies (supertest) are untyped
+  {
+    files: ['**/test/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+    },
+  },
+
   // Scripts may print to the console
   {
     files: ['scripts/**/*.{js,mjs}'],
