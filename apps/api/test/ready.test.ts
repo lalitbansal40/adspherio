@@ -8,10 +8,11 @@ import { connectDb, disconnectDb } from '@/lib/db';
 import { createRedis, pingRedis } from '@/lib/redis';
 import { registerReadinessCheck } from '@/modules/health/health.service';
 
-import { isReachable, waitFor } from './helpers/services';
+import { isReachable, waitFor, warnSkipped } from './helpers/services';
 
 let mongo: MongoMemoryReplSet;
 const redisUp = await isReachable(env.REDIS_URL, 6379);
+if (!redisUp) warnSkipped('Redis', env.REDIS_URL);
 let target = createRedis('app', 'redis://127.0.0.1:1'); // nothing listens here
 
 beforeAll(async () => {

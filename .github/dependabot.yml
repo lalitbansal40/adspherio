@@ -9,6 +9,13 @@ updates:
       time: '06:00'
       timezone: Asia/Kolkata
     open-pull-requests-limit: 10
+    ignore:
+      # Types must match the Node.js runtime in .nvmrc (24); bump both together by hand.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # TypeScript 7 is not supported by typescript-eslint yet (see the plan's change log).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       # Minor and patch updates together in one PR; every major update gets its own PR.
       minor-and-patch:

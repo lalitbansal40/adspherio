@@ -15,8 +15,14 @@ export function isReachable(url: string, defaultPort: number): Promise<boolean> 
   });
 }
 
-/** Logs why an integration suite is skipped (CI provides these services). */
+/**
+ * Logs why an integration suite is skipped. In CI the services must be there (ci.yml starts them),
+ * so a missing one fails the run instead of silently skipping tests.
+ */
 export function warnSkipped(service: string, url: string): void {
+  if (process.env.CI) {
+    throw new Error(`${service} is not reachable at ${url} in CI. Check the services in ci.yml.`);
+  }
   // eslint-disable-next-line no-console
   console.warn(
     `\n⚠ ${service} is not reachable at ${url}: skipping its tests. Run \`pnpm infra:up\`.\n`,

@@ -14,7 +14,7 @@ import { createSmtpProvider } from '@/lib/email/smtp';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
 import { sendEmail } from '@/modules/email/email.service';
 
-import { isReachable } from './helpers/services';
+import { isReachable, warnSkipped } from './helpers/services';
 
 let mongo: MongoMemoryReplSet;
 
@@ -211,10 +211,9 @@ describe('email processor', () => {
   });
 });
 
-const mailpitUp = await isReachable(
-  `smtp://${env.SMTP_HOST ?? 'localhost'}:${String(env.SMTP_PORT)}`,
-  1026,
-);
+const SMTP_URL = `smtp://${env.SMTP_HOST ?? 'localhost'}:${String(env.SMTP_PORT)}`;
+const mailpitUp = await isReachable(SMTP_URL, 1026);
+if (!mailpitUp) warnSkipped('Mailpit (SMTP)', SMTP_URL);
 
 describe.skipIf(!mailpitUp)('SMTP provider (real Mailpit)', () => {
   it('delivers a rendered email', async () => {
