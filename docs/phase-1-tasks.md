@@ -243,47 +243,51 @@ All of these can be changed later from admin settings (ADM-05). The values below
 
 ### SHR-01 · Shared types and enums · S · Needs: FND-01
 
-- [ ] Roles: admin, advertiser, publisher
-- [ ] Statuses:
-  - [ ] Account
-  - [ ] Site
-  - [ ] Ad unit
-  - [ ] Campaign
-  - [ ] Ad
-  - [ ] KYC
-  - [ ] Payment
-  - [ ] Refund
-  - [ ] Payout
-- [ ] Ad formats, pricing models (CPM, CPC, CPV), event types, ledger entry types, invalid traffic reasons, rejection reason codes
+- [x] Roles: admin, advertiser, publisher
+- [x] Statuses:
+  - [x] Account
+  - [x] Site
+  - [x] Ad unit
+  - [x] Campaign
+  - [x] Ad
+  - [x] KYC
+  - [x] Payment
+  - [x] Refund
+  - [x] Payout
+- [x] Ad formats, pricing models (CPM, CPC, CPV), event types, ledger entry types, invalid traffic reasons, rejection reason codes
 
 ### SHR-02 · Zod schemas · M · Needs: SHR-01
 
-- [ ] Request and response schemas for every API: auth, profiles, sites, ad units, campaigns, ads, wallet, invoices, refunds, KYC, payouts, reports, settings, notifications
-- [ ] TypeScript types generated from the schemas
-- [ ] Used by both the API (validation) and the web app (forms)
+Foundation and common schemas here; module schemas are created inside each module's task (decision D14 in plan 01).
+
+- [x] Common field schemas: email, password, phone, pincode, GSTIN (with checksum), PAN, IFSC, UPI, https URL, domain, paise, basis points, dates, date range
+- [x] API success and error envelopes; pagination query and list response
+- [x] TypeScript types generated from the schemas
+- [x] Used by both the API (validation) and the web app (forms)
+- [x] Rules for module schemas written down (`packages/shared/src/schemas/README.md`)
 
 ### SHR-03 · Constants and seed lists · S · Needs: SHR-01
 
-- [ ] Standard banner sizes:
-  - [ ] 300×250, 336×280
-  - [ ] 728×90, 970×90, 970×250, 468×60
-  - [ ] 320×50, 320×100
-  - [ ] 160×600, 300×600
-- [ ] Video rules: formats, maximum size and length, aspect ratios 16:9, 9:16 and 1:1
-- [ ] Category list: news, games, education, tech, sports, fashion, food, finance, health, entertainment, travel, automobile, real estate, jobs, shopping, and others
-- [ ] Sensitive categories: alcohol, gambling, dating, political, crypto, health and medicine
-- [ ] Indian states and UTs with GST state codes
-- [ ] Timezone constant `Asia/Kolkata`
+- [x] Standard banner sizes:
+  - [x] 300×250, 336×280
+  - [x] 728×90, 970×90, 970×250, 468×60
+  - [x] 320×50, 320×100
+  - [x] 160×600, 300×600
+- [x] Video rules: formats, maximum size and length, aspect ratios 16:9, 9:16 and 1:1
+- [x] Category list: news, games, education, tech, sports, fashion, food, finance, health, entertainment, travel, automobile, real estate, jobs, shopping, and others
+- [x] Sensitive categories: alcohol, gambling, dating, political, crypto, health and medicine
+- [x] Indian states and UTs with GST state codes
+- [x] Timezone constant `Asia/Kolkata`
 
 ### SHR-04 · Money and date utilities · S · Needs: SHR-01
 
-- [ ] Wallet amounts stored as **whole paise** (integers, never floats)
-- [ ] Per-event costs stored in **micro-rupees** (₹1 = 1,000,000), because a ₹15 CPM is 1.5 paise per impression
-- [ ] Clear rounding rules
-- [ ] ₹ formatting in Indian style (lakh, crore)
-- [ ] GST calculation helpers: CGST+SGST or IGST
-- [ ] IST date helpers: start and end of day or month, financial year (April–March)
-- [ ] Unit tests for all money maths
+- [x] Wallet amounts stored as **whole paise** (integers, never floats)
+- [x] Per-event costs stored in **micro-rupees** (₹1 = 1,000,000), because a ₹15 CPM is 1.5 paise per impression
+- [x] Clear rounding rules
+- [x] ₹ formatting in Indian style (lakh, crore)
+- [x] GST calculation helpers: CGST+SGST or IGST
+- [x] IST date helpers: start and end of day or month, financial year (April–March)
+- [x] Unit tests for all money maths
 
 ---
 
