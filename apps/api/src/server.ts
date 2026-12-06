@@ -1,24 +1,62 @@
-import { VERSION } from '@adspherio/shared';
-import { ErrorCode } from '@adspherio/shared/enums';
-import express from 'express';
+import type { Server } from 'node:http';
 
-import { env } from './config/env';
+import { createApp } from '@/app';
+import { env } from '@/config/env';
+import { connectDb, disconnectDb } from '@/lib/db';
+import { logger } from '@/lib/logger';
 
-const app = express();
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+let server: Server | undefined;
+let shuttingDown = false;
 
-app.get('/health', (_req, res) => {
-  res.json({ ok: true });
-});
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info({ signal }, 'shutting down');
+  const force = setTimeout(() => {
+    logger.error('shutdown timed out, forcing exit');
+    process.exit(1);
+  }, SHUTDOWN_TIMEOUT_MS);
+  force.unref();
 
-// Proves the shared package resolves from the API (replaced by real routes in FND-05).
-app.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    error: { code: ErrorCode.NotFound, message: `Not found (shared v${VERSION})` },
+  try {
+    if (server) {
+      const closing = new Promise<void>((resolve, reject) => {
+        server?.close((error) => (error ? reject(error) : resolve()));
+      });
+      server.closeIdleConnections();
+      await closing;
+      logger.info('http server closed');
+    }
+    await disconnectDb();
+    logger.info('shutdown complete');
+    process.exit(0);
+  } catch (error) {
+    logger.error({ err: error }, 'shutdown failed');
+    process.exit(1);
+  }
+}
+
+async function start(): Promise<void> {
+  await connectDb();
+  const app = createApp();
+  server = app.listen(env.PORT, () => {
+    logger.info({ port: env.PORT, appEnv: env.APP_ENV }, `api listening on :${env.PORT}`);
   });
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('unhandledRejection', (reason) => {
+  logger.fatal({ err: reason }, 'unhandled promise rejection');
+  process.exit(1);
+});
+process.on('uncaughtException', (error) => {
+  logger.fatal({ err: error }, 'uncaught exception');
+  process.exit(1);
 });
 
-app.listen(env.PORT, () => {
-  // eslint-disable-next-line no-console -- replaced by the pino logger in FND-05
-  console.log(`api listening on :${env.PORT}`);
+start().catch((error: unknown) => {
+  logger.fatal({ err: error }, 'api failed to start');
+  process.exit(1);
 });

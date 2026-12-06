@@ -163,16 +163,16 @@ All of these can be changed later from admin settings (ADM-05). The values below
 
 ### FND-05 · API skeleton · M · Needs: FND-02, FND-03, FND-04
 
-- [ ] Express + TypeScript, grouped by module (routes → controller → service → model)
-- [ ] Middleware: helmet, CORS allowlist, compression, body size limits, cookie-parser, request ID, pino logging
-- [ ] Zod validation middleware using schemas from `packages/shared`
-- [ ] One standard error format and a central error handler; 404 handler
-- [ ] Standard success and pagination response format
-- [ ] `/api/v1` versioning
-- [ ] `/health` and `/ready` endpoints
-- [ ] Mongoose connection with retry
-- [ ] Graceful shutdown
-- [ ] Correct client IP behind proxy or CDN (trust proxy settings)
+- [x] Express + TypeScript, grouped by module (routes → controller → service → model)
+- [x] Middleware: helmet, CORS allowlist, compression, body size limits, cookie-parser, request ID, pino logging
+- [x] Zod validation middleware using schemas from `packages/shared`
+- [x] One standard error format and a central error handler; 404 handler
+- [x] Standard success and pagination response format
+- [x] `/api/v1` versioning
+- [x] `/health` and `/ready` endpoints
+- [x] Mongoose connection with retry
+- [x] Graceful shutdown
+- [x] Correct client IP behind proxy or CDN (trust proxy settings)
 
 **Done when:** a sample endpoint works with validation, logging and the standard error format.
 

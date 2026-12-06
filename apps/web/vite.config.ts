@@ -12,12 +12,10 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      // FND-05 replaces this with a straight /api/v1 pass-through.
-      '/api': {
-        target: 'http://localhost:4000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
+      // Same paths as the real API: /api/v1/* and the root health checks.
+      '/api': { target: 'http://localhost:4000', changeOrigin: true },
+      '/health': { target: 'http://localhost:4000', changeOrigin: true },
+      '/ready': { target: 'http://localhost:4000', changeOrigin: true },
     },
   },
 });
