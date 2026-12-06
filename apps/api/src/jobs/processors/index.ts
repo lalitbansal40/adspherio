@@ -1,0 +1,19 @@
+import type { Job } from 'bullmq';
+
+import { QUEUE, type QueueName } from '../queues';
+
+import { processEmailJob } from './email.processor';
+import { processSystemJob } from './system.processor';
+
+export interface ProcessorDefinition {
+  queue: QueueName;
+  /** How many jobs of this queue one worker process runs at the same time. */
+  concurrency: number;
+  process: (job: Job) => Promise<unknown>;
+}
+
+/** Every queue the worker process consumes, with its concurrency. */
+export const processors: readonly ProcessorDefinition[] = [
+  { queue: QUEUE.system, concurrency: 1, process: processSystemJob },
+  { queue: QUEUE.email, concurrency: 5, process: processEmailJob },
+];

@@ -44,6 +44,20 @@ Confirm these before starting. Each one is used by the steps below.
 | Mailpit 1025/8025 | **1026/8026**                       | Another local project's Mailpit already uses 1025/8025. All infra ports can be overridden by env                                                                             |
 | ESLint 9          | **ESLint 10**                       | Latest stable; flat config is the same                                                                                                                                       |
 
+### Changes found while building Batch 4 (2026-12-06)
+
+| Planned                                              | Actual                                                                     | Why                                                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Final upload path `<purpose>/<yyyy>/<mm>/…`          | **`<purpose prefix>/<yyyy>/<mm>/…`** (e.g. `creatives/images/2026/12/…`)   | SHR-03 already gives every purpose a key prefix; the tmp key keeps the purpose name so confirm can read it back                           |
+| `moveObject(fromKey, toKey)`                         | **`moveObject(bucket, fromKey, toKey)`**                                   | There are two buckets, like every other storage function                                                                                  |
+| Type checks on Content-Type only (content in SEC-01) | **Plus a magic-bytes check on confirm** (first 16 bytes)                   | Browsers take a file's type from its extension, so a `.txt` renamed to `.png` would pass. SEC-01 still adds re-encoding and deeper checks |
+| Email job data `{ emailLogId }`                      | **`{ emailLogId, props }`**                                                | The worker needs the props to render, and `emailLogs` must not store the body. Props live only in Redis until the job is removed          |
+| S3 SDK defaults                                      | **`requestChecksumCalculation: 'WHEN_REQUIRED'`**                          | New AWS SDKs add CRC32 checksums to presigned PUTs, which browsers cannot send                                                            |
+| Logo uploaded by a script                            | **Local: `s3-init` uploads it; staging/production: `brand:upload` script** | `pnpm infra:reset` gives a working email logo with no extra step                                                                          |
+| `@react-email/components` only                       | **Plus `@react-email/ui`** (dev)                                           | React Email 6's preview server needs it                                                                                                   |
+| `packages/shared` built for ES2017                   | **ES2020**                                                                 | The money split's BigInt fallback needs ES2020 (esbuild warned)                                                                           |
+| Tests share Redis DB 0                               | **Tests use Redis DB 1 and a random queue prefix**                         | Tests never touch local dev jobs                                                                                                          |
+
 ### Accounts you need to create (needed only from FND-10 onward)
 
 | Account                                   | Needed for                              | When          |

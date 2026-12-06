@@ -1,0 +1,107 @@
+import { objectIdSchema } from '@adspherio/shared';
+import { Queue, type ConnectionOptions, type DefaultJobOptions, type JobsOptions } from 'bullmq';
+import { z } from 'zod';
+
+import { getBullConnection } from '@/lib/redis';
+
+/** Queue names. Later tasks add `events`, `billing`, `reports` and so on. */
+export const QUEUE = {
+  system: 'system',
+  email: 'email',
+} as const;
+export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
+
+/** Redis key prefix for every queue. */
+export const QUEUE_PREFIX = 'adspherio';
+
+export const DEFAULT_JOB_OPTIONS = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 5_000 },
+  removeOnComplete: { age: 86_400, count: 1_000 },
+  // Failed jobs are kept 7 days for checking.
+  removeOnFail: { age: 7 * 86_400 },
+} as const satisfies DefaultJobOptions;
+
+// ---------- Job data schemas (job data is always checked with Zod) ----------
+
+export const SYSTEM_JOB = {
+  heartbeat: 'system.heartbeat',
+  test: 'system.test',
+} as const;
+export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
+
+export const systemJobSchemas = {
+  [SYSTEM_JOB.heartbeat]: z.strictObject({}),
+  [SYSTEM_JOB.test]: z.strictObject({
+    message: z.string().trim().max(500).optional(),
+    /** When true the processor throws, to prove retries and backoff. */
+    fail: z.boolean().optional(),
+  }),
+} satisfies Record<SystemJobName, z.ZodType>;
+export type SystemJobData<N extends SystemJobName> = z.infer<(typeof systemJobSchemas)[N]>;
+
+export const EMAIL_JOB = { send: 'email.send' } as const;
+export const emailJobSchema = z.strictObject({
+  emailLogId: objectIdSchema,
+  /**
+   * Template props, kept only in the job (Redis) until it is removed, never in the database.
+   * The processor checks them again against the template schema.
+   */
+  props: z.record(z.string(), z.unknown()),
+});
+export type EmailJobData = z.infer<typeof emailJobSchema>;
+
+// ---------- Queues ----------
+
+/** Creates a queue with the project defaults. Tests pass their own connection and prefix. */
+export function createQueue(
+  name: QueueName,
+  connection: ConnectionOptions,
+  prefix: string = QUEUE_PREFIX,
+): Queue {
+  return new Queue(name, { connection, prefix, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+}
+
+const queues = new Map<QueueName, Queue>();
+
+/** The shared queue instance for `name` (created on first use). */
+export function getQueue(name: QueueName): Queue {
+  let queue = queues.get(name);
+  if (!queue) {
+    queue = createQueue(name, getBullConnection());
+    queues.set(name, queue);
+  }
+  return queue;
+}
+
+/** Closes every queue created by `getQueue`. The shared connection is closed by `closeRedis`. */
+export async function closeQueues(): Promise<void> {
+  const open = [...queues.values()];
+  queues.clear();
+  await Promise.all(open.map((queue) => queue.close()));
+}
+
+// ---------- Typed enqueue helpers ----------
+
+/** Adds a `system` job after validating its data. */
+export async function enqueueSystemJob<N extends SystemJobName>(
+  name: N,
+  data: SystemJobData<N>,
+  options?: JobsOptions,
+  queue: Queue = getQueue(QUEUE.system),
+): Promise<string> {
+  const parsed = systemJobSchemas[name].parse(data);
+  const job = await queue.add(name, parsed, options);
+  return job.id as string;
+}
+
+/** Adds an `email` job after validating its data. Use `sendEmail` (FND-08) instead of calling this. */
+export async function enqueueEmail(
+  data: EmailJobData,
+  options?: JobsOptions,
+  queue: Queue = getQueue(QUEUE.email),
+): Promise<string> {
+  const parsed = emailJobSchema.parse(data);
+  const job = await queue.add(EMAIL_JOB.send, parsed, options);
+  return job.id as string;
+}

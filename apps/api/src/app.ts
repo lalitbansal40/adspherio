@@ -6,10 +6,16 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
 import { env, type Env } from '@/config/env';
+import { QUEUE, getQueue } from '@/jobs/queues';
 import { logger } from '@/lib/logger';
 import { createErrorHandler } from '@/middleware/errorHandler';
 import { notFound } from '@/middleware/notFound';
 import { requestId } from '@/middleware/requestId';
+import {
+  BULL_BOARD_PATH,
+  createBullBoardRouter,
+  type BullBoardOptions,
+} from '@/modules/admin/bullBoard';
 import { healthRouter } from '@/modules/health/health.routes';
 import { createApiRouter } from '@/routes';
 
@@ -20,6 +26,25 @@ export interface AppOptions {
   corsOrigins?: readonly string[];
   /** Extra routes mounted before the 404 handler (used by tests). */
   configure?: (app: Express) => void;
+  /**
+   * Job dashboard. Default: on for local and staging when BULL_BOARD_USER/PASSWORD are set,
+   * off in tests. Always off in production, whatever is passed.
+   */
+  bullBoard?: BullBoardOptions | false;
+}
+
+function resolveBullBoard(
+  appEnv: AppEnv,
+  option: AppOptions['bullBoard'],
+): BullBoardOptions | false {
+  if (appEnv === 'production') return false;
+  if (option !== undefined) return option;
+  if (appEnv === 'test' || !env.BULL_BOARD_USER || !env.BULL_BOARD_PASSWORD) return false;
+  return {
+    queues: Object.values(QUEUE).map((name) => getQueue(name)),
+    user: env.BULL_BOARD_USER,
+    password: env.BULL_BOARD_PASSWORD,
+  };
 }
 
 /** Builds the Express app without listening, so tests can call it directly. */
@@ -42,6 +67,10 @@ export function createApp(options: AppOptions = {}): Express {
       customProps: (_req, res) => ({ requestId: (res as express.Response).locals.requestId }),
     }),
   );
+  // Job dashboard (own auth and CSP, so it is mounted before the global helmet)
+  const bullBoard = resolveBullBoard(appEnv, options.bullBoard);
+  if (bullBoard) app.use(BULL_BOARD_PATH, createBullBoardRouter(bullBoard));
+
   // 4–8. Security headers, CORS, compression, body and cookie parsing
   app.use(helmet());
   app.use(

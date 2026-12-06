@@ -10,7 +10,7 @@ export default defineConfig({
     'dates/index': 'src/dates/index.ts',
   },
   format: ['esm'],
-  target: 'es2017',
+  target: 'es2020', // BigInt (money split fallback) needs ES2020
   dts: true,
   clean: true,
   sourcemap: true,

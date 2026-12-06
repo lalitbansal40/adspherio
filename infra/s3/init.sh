@@ -13,4 +13,8 @@ done
 # Only the public bucket can be read without credentials.
 "${S3[@]}" s3api put-bucket-policy --bucket adspherio-public --policy file:///config/public-read-policy.json
 
+# Email logo (emails load it from PUBLIC_ASSETS_URL). Staging/production: pnpm --filter @adspherio/api brand:upload
+"${S3[@]}" s3 cp /brand/adspherio-logo-email@2x.png s3://adspherio-public/brand/adspherio-logo-email@2x.png \
+  --content-type image/png --cache-control "public, max-age=31536000" --only-show-errors
+
 echo "s3 buckets ready"

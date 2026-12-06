@@ -178,30 +178,30 @@ All of these can be changed later from admin settings (ADM-05). The values below
 
 ### FND-06 · Background jobs and scheduler · M · Needs: FND-05
 
-- [ ] BullMQ queues on Redis
-- [ ] Separate worker process (its own entry point)
-- [ ] Repeatable cron jobs, run in IST
-- [ ] Retries with backoff; failed jobs are kept for checking
-- [ ] Admin-only job dashboard (Bull Board)
+- [x] BullMQ queues on Redis
+- [x] Separate worker process (its own entry point)
+- [x] Repeatable cron jobs, run in IST
+- [x] Retries with backoff; failed jobs are kept for checking
+- [x] Admin-only job dashboard (Bull Board). For now: basic auth, never on in production; AUTH-05 switches it to the admin role
 
 **Done when:** a test job and a test cron job run and retry correctly.
 
 ### FND-07 · File storage · S · Needs: FND-05
 
-- [ ] S3-compatible client (R2, S3 or MinIO)
-- [ ] Presigned upload URLs, so the browser uploads directly to storage
-- [ ] **Public** bucket behind the CDN for approved creatives
-- [ ] **Private** bucket for KYC documents (short-lived signed URLs only)
-- [ ] File type and size checks before and after upload
+- [x] S3-compatible client (R2, S3 or MinIO)
+- [x] Presigned upload URLs, so the browser uploads directly to storage
+- [x] **Public** bucket behind the CDN for approved creatives (bucket and `PUBLIC_ASSETS_URL` done; the R2 CDN domain is set up in FND-10)
+- [x] **Private** bucket for KYC documents (short-lived signed URLs only)
+- [x] File type and size checks before and after upload (plus a magic-bytes check; full content checks in SEC-01)
 
 **Done when:** an image uploads directly from the browser and opens from the CDN URL.
 
 ### FND-08 · Email service · S · Needs: FND-06
 
-- [ ] Provider adapter (SES or Resend; Mailpit in dev)
-- [ ] Branded HTML email layout: logo, brand colours, footer with support contact
-- [ ] Emails are sent through a queue with retries
-- [ ] Every sent email is logged (type, recipient, status)
+- [x] Provider adapter (SES or Resend; Mailpit in dev)
+- [x] Branded HTML email layout: logo, brand colours, footer with support contact
+- [x] Emails are sent through a queue with retries
+- [x] Every sent email is logged (type, recipient, status)
 
 **Done when:** a test email arrives with the branded layout.
 

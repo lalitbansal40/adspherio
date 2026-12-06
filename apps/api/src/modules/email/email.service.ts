@@ -1,0 +1,50 @@
+import { emailSchema } from '@adspherio/shared';
+import type { Types } from 'mongoose';
+
+import { templates, type TemplateName, type TemplateProps } from '@/emails/registry';
+import { enqueueEmail } from '@/jobs/queues';
+
+import { EmailLogModel } from './emailLog.model';
+
+export interface SendEmailInput<N extends TemplateName> {
+  template: N;
+  to: string;
+  props: TemplateProps<N>;
+  /** What the email is about, e.g. { type: 'invoice', id }. */
+  related?: { type: string; id: Types.ObjectId | string };
+}
+
+/**
+ * The ONE way to send an email: checks props, writes an `emailLogs` row (queued) and enqueues the
+ * job. The worker renders and sends it, with retries.
+ */
+export async function sendEmail<N extends TemplateName>(
+  input: SendEmailInput<N>,
+  enqueue: typeof enqueueEmail = enqueueEmail,
+): Promise<{ emailLogId: string; jobId: string }> {
+  const template = templates[input.template];
+  const props = template.propsSchema.parse(input.props) as Record<string, unknown>;
+  const to = emailSchema.parse(input.to);
+
+  const log = await EmailLogModel.create({
+    template: input.template,
+    to,
+    subject: template.subject(props as TemplateProps<N>),
+    status: 'queued',
+    attempts: 0,
+    ...(input.related ? { relatedType: input.related.type, relatedId: input.related.id } : {}),
+  });
+  const emailLogId = log._id.toString();
+
+  try {
+    // jobId = log id, so the same email can never be queued twice.
+    const jobId = await enqueue({ emailLogId, props }, { jobId: `email-${emailLogId}` });
+    return { emailLogId, jobId };
+  } catch (error) {
+    await EmailLogModel.updateOne(
+      { _id: log._id },
+      { status: 'failed', error: 'could not be queued (Redis unavailable?)' },
+    );
+    throw error;
+  }
+}

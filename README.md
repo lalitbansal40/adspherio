@@ -6,7 +6,7 @@ Monorepo: **MongoDB, Express, React, Node.js**, with **TypeScript** everywhere.
 
 | Package           | What it is                                                                |
 | ----------------- | ------------------------------------------------------------------------- |
-| `apps/api`        | Node.js + Express 5 API (and, from FND-06, the background worker)         |
+| `apps/api`        | Node.js + Express 5 API and the background worker (BullMQ jobs)           |
 | `apps/web`        | React + Vite web app (admin, advertiser and publisher panels)             |
 | `packages/shared` | Types, Zod schemas, constants, money and date utilities used by every app |
 | `packages/ad-tag` | Tiny dependency-free script that publishers put on their websites         |
@@ -30,7 +30,7 @@ pnpm install
 pnpm infra:up                               # starts MongoDB, Redis, S3 storage, Mailpit
 cp apps/api/.env.example apps/api/.env      # skip if it already exists
 cp apps/web/.env.example apps/web/.env
-pnpm dev                                    # builds shared, then starts api + web
+pnpm dev                                    # builds shared, then starts api + worker + web
 ```
 
 Open http://localhost:5173. The page shows "Adspherio web is running" and the API health result.
@@ -48,19 +48,32 @@ Open http://localhost:5173. The page shows "Adspherio web is running" and the AP
 | `pnpm infra:reset`                           | **Deletes all local data** and starts fresh            |
 | `pnpm infra:logs`                            | Follows the logs of the local services                 |
 | `pnpm gen:secret`                            | Prints a random secret for `.env` values               |
+| `pnpm brand:export-email-logo`               | Re-exports the email logo PNG from the SVG (sharp)     |
+
+API package commands (`pnpm --filter @adspherio/api <command>`):
+
+| Command                      | What it does                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `dev`                        | API and worker together (`dev:api` / `dev:worker` run one of them)                    |
+| `start` / `start:worker`     | Run the production build of the API / the worker                                      |
+| `email:test you@example.com` | Sends the test email through the queue (the worker must be running)                   |
+| `email:preview`              | React Email preview server for the templates at http://localhost:3030                 |
+| `brand:upload`               | Uploads the email logo to the public bucket of the env in `.env` (staging/production) |
 
 ## Local URLs and ports
 
-| Service             | URL / port            | Notes                                                            |
-| ------------------- | --------------------- | ---------------------------------------------------------------- |
-| Web app             | http://localhost:5173 | `/api/*` is proxied to the API                                   |
-| API                 | http://localhost:4000 | `GET /health`                                                    |
-| MongoDB             | `localhost:27017`     | Single-node replica set `rs0` (needed for transactions)          |
-| Redis               | `localhost:6379`      | `maxmemory-policy noeviction`                                    |
-| S3 storage (RustFS) | http://localhost:9000 | Buckets `adspherio-public` (public read) and `adspherio-private` |
-| S3 console          | http://localhost:9001 | User `adspherio`, password `adspherio-dev-secret` (local only)   |
-| Mailpit SMTP        | `localhost:1026`      | Catches every email sent locally                                 |
-| Mailpit UI          | http://localhost:8026 | View the caught emails                                           |
+| Service             | URL / port                         | Notes                                                                                                        |
+| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Web app             | http://localhost:5173              | `/api/*` is proxied to the API                                                                               |
+| API                 | http://localhost:4000              | `GET /health`                                                                                                |
+| MongoDB             | `localhost:27017`                  | Single-node replica set `rs0` (needed for transactions)                                                      |
+| Redis               | `localhost:6379`                   | `maxmemory-policy noeviction`                                                                                |
+| S3 storage (RustFS) | http://localhost:9000              | Buckets `adspherio-public` (public read) and `adspherio-private`                                             |
+| S3 console          | http://localhost:9001              | User `adspherio`, password `adspherio-dev-secret` (local only)                                               |
+| Mailpit SMTP        | `localhost:1026`                   | Catches every email sent locally                                                                             |
+| Mailpit UI          | http://localhost:8026              | View the caught emails                                                                                       |
+| Job dashboard       | http://localhost:4000/admin/queues | Bull Board. Basic auth: `BULL_BOARD_USER` / `BULL_BOARD_PASSWORD` in `apps/api/.env`. Never on in production |
+| Upload test page    | http://localhost:5173/dev/upload   | Dev only: presign → upload → confirm                                                                         |
 
 All host ports can be changed with environment variables when running `pnpm infra:up`: `MONGO_PORT`, `REDIS_PORT`, `S3_PORT`, `S3_CONSOLE_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
 
@@ -85,6 +98,18 @@ All host ports can be changed with environment variables when running `pnpm infr
 | `Unsupported engine` / wrong Node            | Run `fnm use` or `nvm use` in the repo (reads `.nvmrc`).                                                                                                        |
 | MongoDB container keeps restarting           | MongoDB 8.0 and 8.3+ do not start on Linux kernels 6.19.0–7.0.13 (SERVER-121912). The compose file pins `mongo:8.2`, which works. Check with `pnpm infra:logs`. |
 | API says `Invalid environment configuration` | Copy `apps/api/.env.example` to `apps/api/.env`, or add the variable it names.                                                                                  |
+
+## Background jobs
+
+- The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.
+- Queues and default retry rules are in `apps/api/src/jobs/queues.ts`; repeating jobs in `jobs/scheduler.ts`.
+- Try it: `curl -X POST localhost:4000/api/v1/system/jobs/test -H 'content-type: application/json' -d '{"fail":true}'`, then watch the retries in the job dashboard.
+
+## Email
+
+- Every email goes through `sendEmail()` → `emailLogs` record → `email` queue → worker → provider.
+- Locally the provider is SMTP to Mailpit; staging and production use Resend (`EMAIL_PROVIDER=resend`).
+- Emails use the PNG logo `assets/brand/adspherio-logo-email@2x.png`. `pnpm infra:up` uploads it to local storage.
 
 ## Local storage note
 

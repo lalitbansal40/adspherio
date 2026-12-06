@@ -12,6 +12,20 @@ const valid = {
   CORS_ORIGINS: 'http://localhost:5173, https://app.adspherio.com',
   TRUST_PROXY: '0',
   MONGODB_URI: 'mongodb://localhost:27017/adspherio_test?directConnection=true',
+  REDIS_URL: 'redis://localhost:6379',
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_ACCESS_KEY_ID: 'k',
+  S3_SECRET_ACCESS_KEY: 's',
+  S3_FORCE_PATH_STYLE: 'true',
+  S3_BUCKET_PUBLIC: 'adspherio-public',
+  S3_BUCKET_PRIVATE: 'adspherio-private',
+  PUBLIC_ASSETS_URL: 'http://localhost:9000/adspherio-public/',
+  EMAIL_PROVIDER: 'smtp',
+  EMAIL_FROM: 'Adspherio <no-reply@adspherio.com>',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: '1026',
+  SUPPORT_EMAIL: 'support@adspherio.com',
+  SUPPORT_PHONE: '+91 00000 00000',
 };
 
 describe('parseEnv', () => {
@@ -40,6 +54,33 @@ describe('parseEnv', () => {
       expect(result.problems.some((p) => p.startsWith('MONGODB_URI'))).toBe(true);
       expect(result.problems.join(' ')).not.toContain('localhost:5173');
     }
+  });
+
+  it('requires RESEND_API_KEY only for the resend provider', () => {
+    expect(parseEnv({ ...valid, EMAIL_PROVIDER: 'resend' }).ok).toBe(false);
+    expect(parseEnv({ ...valid, EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_x' }).ok).toBe(true);
+    const { SMTP_HOST: _host, ...noSmtp } = valid;
+    expect(parseEnv(noSmtp).ok).toBe(false);
+  });
+
+  it('parses booleans and trims the public assets URL', () => {
+    const result = parseEnv(valid);
+    expect(result.ok && result.env.S3_FORCE_PATH_STYLE).toBe(true);
+    expect(result.ok && result.env.PUBLIC_ASSETS_URL).toBe(
+      'http://localhost:9000/adspherio-public',
+    );
+  });
+
+  it('requires job dashboard credentials locally', () => {
+    expect(parseEnv({ ...valid, APP_ENV: 'local' }).ok).toBe(false);
+    expect(
+      parseEnv({
+        ...valid,
+        APP_ENV: 'local',
+        BULL_BOARD_USER: 'admin',
+        BULL_BOARD_PASSWORD: 'longenough',
+      }).ok,
+    ).toBe(true);
   });
 
   it('rejects a non-mongodb URI', () => {

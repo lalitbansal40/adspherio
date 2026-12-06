@@ -81,6 +81,7 @@ services:
       AWS_DEFAULT_REGION: us-east-1
     volumes:
       - ./s3:/config:ro
+      - ../assets/brand:/brand:ro
     entrypoint: ['/bin/bash', '/config/init.sh']
     restart: 'no'
 
