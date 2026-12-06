@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 
+import { VERSION } from '@adspherio/shared';
+import { formatINR, paise } from '@adspherio/shared/money';
+
 import { webEnv } from '@/config/env';
 
 type HealthState =
@@ -25,6 +28,10 @@ export function App() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
       <h1>Adspherio web is running</h1>
+      <p>
+        Shared package v{VERSION} works:{' '}
+        <strong data-testid="money">{formatINR(paise(118_000))}</strong>
+      </p>
       <p>API health:</p>
       <pre data-testid="health">
         {health.status === 'loading'

@@ -4,5 +4,14 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.ts'],
+      reporter: ['text-summary', 'text'],
+      thresholds: {
+        'src/money/**': { lines: 100, branches: 100, functions: 100, statements: 100 },
+        'src/dates/**': { lines: 100, branches: 100, functions: 100, statements: 100 },
+      },
+    },
   },
 });
