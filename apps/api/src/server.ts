@@ -1,14 +1,22 @@
+// Must be the first import: starts Sentry before anything else loads.
+import './instrument';
+
 import type { Server } from 'node:http';
 
 import { createApp } from '@/app';
 import { env } from '@/config/env';
-import { closeQueues } from '@/jobs/queues';
+import { QUEUE, closeQueues, getQueue } from '@/jobs/queues';
 import { connectDb, disconnectDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { startQueueMetrics } from '@/lib/metrics';
 import { checkEvictionPolicy, closeRedis, getRedis, pingRedis } from '@/lib/redis';
+import { flushSentry, setSentryService } from '@/lib/sentry';
 import { registerReadinessCheck } from '@/modules/health/health.service';
 
+setSentryService('api');
+
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+let stopQueueMetrics: (() => void) | undefined;
 let server: Server | undefined;
 let shuttingDown = false;
 
@@ -31,9 +39,11 @@ async function shutdown(signal: string): Promise<void> {
       await closing;
       logger.info('http server closed');
     }
+    stopQueueMetrics?.();
     await closeQueues();
     await closeRedis();
     await disconnectDb();
+    await flushSentry();
     logger.info('shutdown complete');
     process.exit(0);
   } catch (error) {
@@ -46,6 +56,7 @@ async function start(): Promise<void> {
   await connectDb();
   registerReadinessCheck('redis', () => pingRedis());
   void checkEvictionPolicy(getRedis());
+  stopQueueMetrics = startQueueMetrics(Object.values(QUEUE).map((name) => getQueue(name)));
   const app = createApp();
   server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, appEnv: env.APP_ENV }, `api listening on :${env.PORT}`);
@@ -54,16 +65,13 @@ async function start(): Promise<void> {
 
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
-process.on('unhandledRejection', (reason) => {
-  logger.fatal({ err: reason }, 'unhandled promise rejection');
-  process.exit(1);
-});
-process.on('uncaughtException', (error) => {
-  logger.fatal({ err: error }, 'uncaught exception');
-  process.exit(1);
-});
+/** Logs, gives Sentry 2 s to send the error, then exits (the host restarts the process). */
+function crash(error: unknown, message: string): void {
+  logger.fatal({ err: error }, message);
+  void flushSentry().finally(() => process.exit(1));
+}
 
-start().catch((error: unknown) => {
-  logger.fatal({ err: error }, 'api failed to start');
-  process.exit(1);
-});
+process.on('unhandledRejection', (reason) => crash(reason, 'unhandled promise rejection'));
+process.on('uncaughtException', (error) => crash(error, 'uncaught exception'));
+
+start().catch((error: unknown) => crash(error, 'api failed to start'));

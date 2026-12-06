@@ -1,13 +1,8 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-
 import type { RequestHandler } from 'express';
 
-const digest = (value: string) => createHash('sha256').update(value).digest();
+import { safeEqual } from '@/lib/safeEqual';
 
-/** Compares two strings in constant time (hashing first makes the lengths equal). */
-export function safeEqual(a: string, b: string): boolean {
-  return timingSafeEqual(digest(a), digest(b));
-}
+export { safeEqual };
 
 /** HTTP basic auth with a single user. Both fields are always compared, in constant time. */
 export function basicAuth(user: string, password: string, realm: string): RequestHandler {

@@ -87,4 +87,38 @@ describe('parseEnv', () => {
     const result = parseEnv({ ...valid, MONGODB_URI: 'postgres://x' });
     expect(result.ok).toBe(false);
   });
+
+  it('requires SENTRY_DSN and METRICS_TOKEN in staging and production only', () => {
+    for (const appEnv of ['staging', 'production']) {
+      const result = parseEnv({ ...valid, APP_ENV: appEnv });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.problems).toEqual(
+          expect.arrayContaining([
+            expect.stringContaining('SENTRY_DSN'),
+            expect.stringContaining('METRICS_TOKEN'),
+          ]),
+        );
+      }
+      expect(
+        parseEnv({
+          ...valid,
+          APP_ENV: appEnv,
+          SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
+          METRICS_TOKEN: 'a-long-metrics-token-123',
+        }).ok,
+      ).toBe(true);
+    }
+    expect(parseEnv({ ...valid, SENTRY_DSN: '', METRICS_TOKEN: '' }).ok).toBe(true);
+    expect(parseEnv({ ...valid, METRICS_TOKEN: 'short' }).ok).toBe(false);
+  });
+
+  it('uses RENDER_GIT_COMMIT as GIT_SHA when GIT_SHA is not set', () => {
+    const sha = '0123456789abcdef0123456789abcdef01234567';
+    const fromRender = parseEnv({ ...valid, RENDER_GIT_COMMIT: sha });
+    expect(fromRender.ok && fromRender.env.GIT_SHA).toBe(sha);
+    const explicit = parseEnv({ ...valid, GIT_SHA: 'abc1234', RENDER_GIT_COMMIT: sha });
+    expect(explicit.ok && explicit.env.GIT_SHA).toBe('abc1234');
+    expect(parseEnv({ ...valid, GIT_SHA: 'not a sha' }).ok).toBe(false);
+  });
 });

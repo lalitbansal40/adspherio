@@ -2,7 +2,6 @@
  * The ONLY file allowed to read `process.env` (enforced by ESLint).
  *
  * Variables are added by the task that first needs them:
- * - FND-11: SENTRY_DSN, METRICS_TOKEN, GIT_SHA, HEARTBEAT_URL
  * - AUTH:   JWT / session secrets
  * - WAL:    Razorpay keys
  * - GEO:    MaxMind licence key
@@ -59,6 +58,19 @@ const baseSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   SUPPORT_EMAIL: z.email(),
   SUPPORT_PHONE: z.string().min(5),
+
+  // FND-11: monitoring
+  /** Sentry DSN (project adspherio-api). Empty = Sentry off. Required in staging and production. */
+  SENTRY_DSN: z.url().optional(),
+  /** Bearer token for GET /metrics and the debug-error endpoint. Required in staging and production. */
+  METRICS_TOKEN: z.string().min(16).optional(),
+  /** Git commit of this build, used as the Sentry release. Falls back to Render's RENDER_GIT_COMMIT. */
+  GIT_SHA: z
+    .string()
+    .regex(/^[0-9a-f]{7,40}$/i, 'must be a git commit SHA')
+    .optional(),
+  /** Better Stack heartbeat URL, pinged by the system.heartbeat job. Empty = no ping. */
+  HEARTBEAT_URL: z.url().optional(),
 });
 
 export const envSchema = baseSchema.superRefine((value, ctx) => {
@@ -73,6 +85,17 @@ export const envSchema = baseSchema.superRefine((value, ctx) => {
     for (const key of ['SMTP_HOST', 'SMTP_PORT'] as const) {
       if (!value[key]) {
         ctx.addIssue({ code: 'custom', path: [key], message: 'required when EMAIL_PROVIDER=smtp' });
+      }
+    }
+  }
+  if (value.APP_ENV === 'staging' || value.APP_ENV === 'production') {
+    for (const key of ['SENTRY_DSN', 'METRICS_TOKEN'] as const) {
+      if (!value[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: `required when APP_ENV=${value.APP_ENV}`,
+        });
       }
     }
   }
@@ -93,6 +116,8 @@ export function parseEnv(
 ): { ok: true; env: Env } | { ok: false; problems: string[] } {
   // Empty strings in .env files mean "not set".
   const cleaned = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ''));
+  // Render sets RENDER_GIT_COMMIT on every deploy; use it when GIT_SHA is not set.
+  cleaned.GIT_SHA ??= cleaned.RENDER_GIT_COMMIT;
   const result = envSchema.safeParse(cleaned);
   if (result.success) return { ok: true, env: Object.freeze(result.data) };
   const problems = result.error.issues.map(

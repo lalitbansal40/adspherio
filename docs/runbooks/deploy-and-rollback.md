@@ -1,0 +1,102 @@
+# Deploy and rollback
+
+## What runs where
+
+| Part        | Staging                     | Production                      | Host                              |
+| ----------- | --------------------------- | ------------------------------- | --------------------------------- |
+| Web app     | `staging-app.adspherio.com` | `app.adspherio.com`             | Cloudflare Pages                  |
+| API         | `staging-api.adspherio.com` | `api.adspherio.com`             | Render web service `api` (Docker) |
+| Worker      | —                           | —                               | Render background worker `worker` |
+| Files + CDN | `staging-cdn.adspherio.com` | `cdn.adspherio.com`             | Cloudflare R2                     |
+| Database    | Atlas staging cluster       | Atlas production cluster (M10+) | MongoDB Atlas, AWS Mumbai         |
+| Redis       | Render Key Value (staging)  | Render Key Value (production)   | Render, same region as the API    |
+
+API and worker are the **same Docker image** (`apps/api/Dockerfile`) with different commands:
+
+| Service            | Command                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| API (web service)  | default `CMD` = `node --enable-source-maps --import ./dist/instrument.js dist/server.js` |
+| Worker             | `node --enable-source-maps --import ./dist/instrument.js dist/worker.js`                 |
+| Pre-deploy command | `node dist/migrate.js` (placeholder until DB-03)                                         |
+
+Render settings for both services: **Auto-Deploy: Off** (only deploy hooks deploy). API health check path: `/ready`.
+
+## How a deploy flows
+
+1. A pull request is merged into `main`.
+2. **CI** (`.github/workflows/ci.yml`) runs on `main`.
+3. When CI passes, **Deploy → staging** (`.github/workflows/deploy.yml`) calls the Render deploy hooks for the API and the worker with `ref=<commit SHA>`, so Render builds exactly that commit.
+4. Render builds the image, runs the pre-deploy command, starts the new API, and switches traffic only after `/ready` returns 200 (zero downtime). The worker restarts after running jobs finish (graceful shutdown).
+5. **Cloudflare Pages** builds the web app from `main` on its own (Git integration) and publishes it to `staging-app`.
+6. If `SENTRY_AUTH_TOKEN` is set, a Sentry release named after the commit SHA gets a `staging` deploy marker.
+
+Every deploy is tagged with the commit SHA. The API reads it from `GIT_SHA` (or Render's `RENDER_GIT_COMMIT`) and uses it as the Sentry release.
+
+## How to promote to production
+
+Only a commit that passed CI and was checked on staging.
+
+**Option A: manual run**
+
+1. GitHub → **Actions** → **Deploy** → **Run workflow**.
+2. **sha:** the commit that is live on staging (empty = latest `main`). Click **Run workflow**.
+3. The `production` job waits for approval. Open it → **Review deployments** → tick `production` → **Approve and deploy**.
+4. The job checks that CI passed for that commit, then calls the production deploy hooks.
+
+**Option B: version tag**
+
+```bash
+git tag v0.1.0 <sha> && git push origin v0.1.0
+```
+
+Then approve the `production` job as above.
+
+**Web app to production:** in Cloudflare Pages, production web deploys only on promotion (method agreed in Batch 5B; record it in `docs/runbooks/environments.md`).
+
+After a production deploy, check:
+
+```bash
+curl -i https://api.adspherio.com/ready        # 200, mongo and redis "up"
+```
+
+and that `app.adspherio.com` loads, and that the release shows in Sentry with environment `production`.
+
+## How to roll back
+
+**API or worker (Render)**
+
+1. Render dashboard → the service (`api` or `worker`) → **Events** (or **Deploys**).
+2. Find the last good deploy → **Rollback** (or **⋯ → Redeploy**).
+3. Render deploys that build again (health check first). Roll back the API and the worker to the same commit.
+4. If the bad release changed the database (from DB-03 on), follow that migration's down steps first.
+
+**Web app (Cloudflare Pages)**
+
+1. Cloudflare dashboard → **Workers & Pages** → the Pages project → **Deployments**.
+2. Find the last good deployment → **⋯** → **Rollback to this deployment**.
+
+**Roll forward again:** merge the fix to `main` (staging deploys on its own), then promote that commit.
+
+## Where environment variables live
+
+Names only here; values are never in the repo.
+
+| Where                                                   | What                                                                                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Render → service → **Environment**                      | All API/worker variables (see `apps/api/.env.example`), per environment                                                                         |
+| Cloudflare Pages → **Settings → Variables**             | `VITE_API_URL`, `VITE_APP_ENV`, `VITE_SENTRY_DSN` (public!), and build-only `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` for source maps |
+| GitHub → **Settings → Secrets and variables → Actions** | Deploy hooks per environment, `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` (variable)                                                             |
+| Your machine, `apps/*/.env`                             | Local values only (copied from `.env.example`)                                                                                                  |
+
+### GitHub secrets used by `deploy.yml`
+
+| Name                                   | Environment | What                                                                 |
+| -------------------------------------- | ----------- | -------------------------------------------------------------------- |
+| `RENDER_DEPLOY_HOOK_API_STAGING`       | staging     | Render → staging `api` → Settings → Deploy Hook                      |
+| `RENDER_DEPLOY_HOOK_WORKER_STAGING`    | staging     | Render → staging `worker` → Settings → Deploy Hook                   |
+| `RENDER_DEPLOY_HOOK_API_PRODUCTION`    | production  | Render → production `api` → Deploy Hook                              |
+| `RENDER_DEPLOY_HOOK_WORKER_PRODUCTION` | production  | Render → production `worker` → Deploy Hook                           |
+| `SENTRY_AUTH_TOKEN` (optional)         | both        | Sentry → Settings → Auth Tokens (scopes: project:releases, org:read) |
+| `SENTRY_ORG` (variable, optional)      | repo        | Sentry organisation slug                                             |
+
+A missing secret makes its step print a warning and skip; it never fails the workflow.

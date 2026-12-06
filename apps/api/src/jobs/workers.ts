@@ -1,6 +1,7 @@
 import { UnrecoverableError, Worker, type ConnectionOptions, type Job } from 'bullmq';
 
 import { logger } from '@/lib/logger';
+import { captureJobFailure } from '@/lib/sentry';
 
 import type { ProcessorDefinition } from './processors';
 import { QUEUE_PREFIX } from './queues';
@@ -40,7 +41,7 @@ export function startWorkers({
       const context = { ...jobContext(job), maxAttempts: job.opts.attempts ?? 1, final };
       if (final) {
         logger.error({ ...context, err: error }, 'job failed permanently');
-        // TODO(FND-11): report final failures to Sentry.
+        captureJobFailure(error, job);
       } else {
         logger.warn({ ...context, err: error }, 'job failed, will retry');
       }
