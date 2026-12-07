@@ -21,7 +21,7 @@ API and worker are the **same Docker image** (`apps/api/Dockerfile`) with differ
 
 Render settings for both services: **Auto-Deploy: Off** (only deploy hooks deploy). API health check path: `/ready`.
 
-Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` value per environment, never changed once data exists).
+Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` value per environment, never changed once data exists) and `JWT_ACCESS_SECRET` (another `pnpm gen:secret` value; changing it logs everyone out within 15 minutes). Keep `AUTH_COOKIE_SECURE=true`.
 
 **First super admin** (once per environment): open the API service's Render shell and run `node dist/seed-admin.js --email <your email>`. It asks for the password (hidden) and refuses if a super admin already exists. 2FA is set up at the first login.
 

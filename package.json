@@ -20,7 +20,8 @@
     "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "gen:secret": "node scripts/gen-secret.mjs",
     "brand:export-email-logo": "node scripts/export-email-logo.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "brand:export-icons": "node scripts/export-brand-icons.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

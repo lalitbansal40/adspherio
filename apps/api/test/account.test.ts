@@ -1,12 +1,15 @@
 import { AccountStatus, Role } from '@adspherio/shared';
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { assertOwner, authorize } from '@/middleware/auth';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { notify } from '@/modules/notifications/notification.service';
+import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { UserModel } from '@/modules/users/user.model';
+import { WalletModel } from '@/modules/wallet/wallet.model';
 
 import {
   createUser,
@@ -270,5 +273,49 @@ describe('notifications (NTF-01, NTF-02)', () => {
     expect((await lastEmail('adv@example.com', 'notification'))?.subject).toMatch(
       /password was changed/,
     );
+  });
+});
+
+describe('panel summary (UI-03)', () => {
+  it('shows the advertiser wallet and the publisher earnings', async () => {
+    const adv = await createUser({ email: 'adv@example.com' });
+    await WalletModel.create({
+      advertiserId: adv._id,
+      paidPaise: 10_000,
+      promoPaise: 500,
+      heldPaise: 1_000,
+    });
+    const advToken = (await loginAs(app, 'adv@example.com')).accessToken;
+    expect((await request(app).get('/api/v1/me/summary').set(bearer(advToken))).body.data).toEqual({
+      wallet: { availablePaise: 9_500 },
+    });
+
+    const pub = await createUser({ email: 'pub@example.com', role: Role.Publisher });
+    const siteId = new mongoose.Types.ObjectId();
+    await PublisherEarningModel.create([
+      {
+        publisherId: pub._id,
+        siteId,
+        date: '2026-12-01',
+        month: '2026-12',
+        commissionBps: 3000,
+        estimatedEarningMicros: 1_234_567,
+        stage: 'estimated',
+      },
+      {
+        publisherId: pub._id,
+        siteId,
+        date: '2026-11-01',
+        month: '2026-11',
+        commissionBps: 3000,
+        estimatedEarningMicros: 5_000_000,
+        finalEarningPaise: 500,
+        stage: 'available',
+      },
+    ]);
+    const pubToken = (await loginAs(app, 'pub@example.com')).accessToken;
+    expect((await request(app).get('/api/v1/me/summary').set(bearer(pubToken))).body.data).toEqual({
+      earnings: { pendingPaise: 123, availablePaise: 500 },
+    });
   });
 });

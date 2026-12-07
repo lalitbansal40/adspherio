@@ -1,102 +1,68 @@
-import { useState, type ChangeEvent } from 'react';
+import type { UploadPurpose } from '@adspherio/shared';
+import { useState } from 'react';
 
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FileUpload, type UploadedFile } from '@/components/ui/file-upload';
+import { Label } from '@/components/ui/label';
 import {
-  UploadError,
-  confirm,
-  presign,
-  putWithProgress,
-  type ConfirmResponse,
-} from './uploadClient';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
-type State =
-  | { step: 'idle' }
-  | { step: 'uploading'; progress: number }
-  | { step: 'confirming' }
-  | { step: 'done'; result: ConfirmResponse }
-  | { step: 'error'; message: string };
+const PURPOSES: UploadPurpose[] = ['dev_test', 'creative_image', 'creative_video', 'kyc_document'];
 
-const PURPOSES = ['dev_test', 'creative_image', 'kyc_document'] as const;
-
-/** Dev-only page at /dev/upload: presign → PUT with progress → confirm → show the file. */
+/**
+ * Dev-only page at /dev/upload: presign → PUT with progress → confirm → show the file.
+ * Log in first; each purpose needs the right role (creatives: advertiser, KYC: publisher).
+ */
 export function UploadTest() {
-  const [purpose, setPurpose] = useState<(typeof PURPOSES)[number]>('dev_test');
-  const [state, setState] = useState<State>({ step: 'idle' });
-
-  async function upload(file: File) {
-    try {
-      setState({ step: 'uploading', progress: 0 });
-      const presigned = await presign(file, purpose);
-      await putWithProgress(presigned, file, (progress) =>
-        setState({ step: 'uploading', progress }),
-      );
-      setState({ step: 'confirming' });
-      setState({ step: 'done', result: await confirm(presigned.key) });
-    } catch (error) {
-      setState({
-        step: 'error',
-        message: error instanceof UploadError ? error.message : 'Something went wrong',
-      });
-    }
-  }
-
-  function onChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = ''; // allow picking the same file again
-    if (file) void upload(file);
-  }
-
-  const busy = state.step === 'uploading' || state.step === 'confirming';
-
+  const [purpose, setPurpose] = useState<UploadPurpose>('dev_test');
+  const [result, setResult] = useState<UploadedFile | null>(null);
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32, maxWidth: 640 }}>
-      <h1>Dev: upload test</h1>
-      <p>Only available in development. Uploads go straight to local S3 storage.</p>
-
-      <label style={{ display: 'block', marginBottom: 12 }}>
-        Purpose{' '}
-        <select
-          value={purpose}
-          disabled={busy}
-          onChange={(e) => setPurpose(e.target.value as (typeof PURPOSES)[number])}
-        >
-          {PURPOSES.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <input type="file" aria-label="File" disabled={busy} onChange={onChange} />
-
-      {state.step === 'uploading' && (
-        <p>
-          <progress value={state.progress} max={100} aria-label="Upload progress" />{' '}
-          {state.progress}%
-        </p>
-      )}
-      {state.step === 'confirming' && <p>Checking the file…</p>}
-      {state.step === 'error' && (
-        <p role="alert" style={{ color: '#B91C1C' }}>
-          {state.message}
-        </p>
-      )}
-      {state.step === 'done' && (
-        <section>
-          <p>
-            Saved as <code>{state.result.key}</code>
-          </p>
-          {state.result.url ? (
-            <img
-              src={state.result.url}
-              alt="Uploaded file"
-              style={{ maxWidth: '100%', border: '1px solid #E2E8F0' }}
-            />
-          ) : (
-            <p>Private file: no public URL (it is only readable with a signed link).</p>
-          )}
-        </section>
-      )}
+    <main className="mx-auto max-w-xl p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Upload test</CardTitle>
+          <CardDescription>Direct-to-storage upload. You must be logged in.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="purpose">Purpose</Label>
+            <Select value={purpose} onValueChange={(value) => setPurpose(value as UploadPurpose)}>
+              <SelectTrigger id="purpose">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PURPOSES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <FileUpload
+            key={purpose}
+            purpose={purpose}
+            onUploaded={setResult}
+            onCleared={() => setResult(null)}
+          />
+          {result ? (
+            <pre
+              data-testid="upload-result"
+              className="overflow-x-auto rounded-control bg-muted p-3 text-xs"
+            >
+              {JSON.stringify(result, null, 2)}
+            </pre>
+          ) : null}
+          {result?.url && result.mime.startsWith('image/') ? (
+            <img src={result.url} alt="Uploaded" className="max-w-full rounded-control border" />
+          ) : null}
+        </CardContent>
+      </Card>
     </main>
   );
 }

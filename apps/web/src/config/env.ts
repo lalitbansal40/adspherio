@@ -21,6 +21,9 @@ const webEnvSchema = z.object({
     .default(''),
   /** Git commit of this build (Sentry release). vite.config.ts fills it from CF_PAGES_COMMIT_SHA. */
   VITE_GIT_SHA: z.string().optional().default(''),
+  /** Shown in the footer and on status pages (no support tickets in Phase 1). */
+  VITE_SUPPORT_EMAIL: z.email().default('support@adspherio.com'),
+  VITE_SUPPORT_PHONE: z.string().min(5).default('+91 00000 00000'),
 });
 
 export type WebEnv = z.infer<typeof webEnvSchema>;

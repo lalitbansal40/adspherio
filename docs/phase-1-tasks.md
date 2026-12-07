@@ -346,65 +346,65 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### AUTH-01 · Signup · M · Needs: DB-01, FND-08
 
-- [ ] User chooses a role: Advertiser or Publisher
-- [ ] Fields: name, email, phone, password (strength rules), accept Terms and Privacy Policy (version and time saved)
-- [ ] Password hashed with argon2 or bcrypt
-- [ ] Email verification link: expires, single use, can be resent
-- [ ] Status after signup: `pending_email` → `pending_profile` → `pending_approval`
+- [x] User chooses a role: Advertiser or Publisher
+- [x] Fields: name, email, phone, password (strength rules), accept Terms and Privacy Policy (version and time saved)
+- [x] Password hashed with argon2 or bcrypt
+- [x] Email verification link: expires, single use, can be resent
+- [x] Status after signup: `pending_email` → `pending_profile` → `pending_approval`
 
 **Done when:** a new user can sign up, verify their email and reach the profile step.
 
 ### AUTH-02 · Login and sessions · M · Needs: AUTH-01
 
-- [ ] Email and password login
-- [ ] Short-lived access token (15 minutes) and a rotating refresh token in an httpOnly, Secure, SameSite cookie, stored hashed and revocable
-- [ ] Logout, and "log out of all devices"
-- [ ] Each account status gets the right screen:
-  - [ ] Not verified
-  - [ ] Pending approval
-  - [ ] Rejected (with reason)
-  - [ ] Suspended
-- [ ] Login rate limit, and temporary lockout after repeated wrong passwords
-- [ ] New-device login alert email
+- [x] Email and password login
+- [x] Short-lived access token (15 minutes) and a rotating refresh token in an httpOnly, Secure, SameSite cookie, stored hashed and revocable
+- [x] Logout, and "log out of all devices"
+- [x] Each account status gets the right screen:
+  - [x] Not verified
+  - [x] Pending approval
+  - [x] Rejected (with reason)
+  - [x] Suspended
+- [x] Login rate limit, and temporary lockout after repeated wrong passwords
+- [x] New-device login alert email
 
 **Done when:** login, refresh, logout and lockout all work and are tested.
 
 ### AUTH-03 · Password reset and change · S · Needs: AUTH-02
 
-- [ ] "Forgot password" email with a link that expires and works once
-- [ ] Resetting the password logs out all sessions
-- [ ] Change password from settings (current password required)
+- [x] "Forgot password" email with a link that expires and works once
+- [x] Resetting the password logs out all sessions
+- [x] Change password from settings (current password required)
 
 ### AUTH-04 · Two-factor login (2FA, TOTP) · M · Needs: AUTH-02
 
-- [ ] Turn on with a QR code (Google Authenticator and similar apps), confirm with a code
-- [ ] 10 one-time backup codes
-- [ ] Extra code step at login
-- [ ] Turning it off needs password and code
-- [ ] **Mandatory for admin accounts**
-- [ ] An admin can reset a user's 2FA (audit logged)
+- [x] Turn on with a QR code (Google Authenticator and similar apps), confirm with a code
+- [x] 10 one-time backup codes
+- [x] Extra code step at login
+- [x] Turning it off needs password and code
+- [x] **Mandatory for admin accounts**
+- [x] An admin can reset a user's 2FA (audit logged)
 
 ### AUTH-05 · Roles and access control · S · Needs: AUTH-02
 
-- [ ] Middleware: logged in, has role, account active
-- [ ] Ownership checks: users only see and change their own data (campaigns, sites, wallet, KYC)
-- [ ] Every endpoint lists which roles can use it
-- [ ] Tests: an advertiser cannot reach publisher or admin endpoints, and the other way round
+- [x] Middleware: logged in, has role, account active
+- [x] Ownership checks: users only see and change their own data (campaigns, sites, wallet, KYC)
+- [x] Every endpoint lists which roles can use it
+- [x] Tests: an advertiser cannot reach publisher or admin endpoints, and the other way round
 
 ### AUTH-06 · Admin accounts (basic team) · S · Needs: AUTH-04, AUTH-05
 
-- [ ] Super admin can invite more admins by email, and disable them
-- [ ] All admins have full access in Phase 1. Finance, Support and Ad Reviewer roles come later
-- [ ] 2FA forced on first login
+- [x] Super admin can invite more admins by email, and disable them
+- [x] All admins have full access in Phase 1. Finance, Support and Ad Reviewer roles come later
+- [x] 2FA forced on first login
 
 ### AUTH-07 · Account settings · S · Needs: AUTH-02
 
-- [ ] Edit name and phone
-- [ ] Change email (new email must be verified)
-- [ ] Change password
-- [ ] Manage 2FA
-- [ ] Active sessions list with "log out this device"
-- [ ] Notification preferences (NTF-01)
+- [x] Edit name and phone
+- [x] Change email (new email must be verified)
+- [x] Change password
+- [x] Manage 2FA
+- [x] Active sessions list with "log out this device"
+- [x] Notification preferences (NTF-01)
 
 ---
 
@@ -422,72 +422,72 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### UI-02 · API client and login state · M · Needs: UI-01, AUTH-02
 
-- [ ] API client with base URL, cookies, and automatic token refresh on 401
-- [ ] Errors converted to one format and shown as toasts
-- [ ] Current-user query; route guards by role and account status
-- [ ] After login, each role goes to its own home page
+- [x] API client with base URL, cookies, and automatic token refresh on 401
+- [x] Errors converted to one format and shown as toasts
+- [x] Current-user query; route guards by role and account status
+- [x] After login, each role goes to its own home page
 
 ### UI-03 · Layouts and system pages · M · Needs: UI-02
 
-- [ ] Auth layout: logo and centred card
-- [ ] Panel layout:
-  - [ ] Navy sidebar with the white logo, menu based on role, active item in blue
-  - [ ] Top bar: wallet balance (advertiser), earnings (publisher), notification bell, profile menu
-  - [ ] Breadcrumbs
-  - [ ] Mobile drawer menu
-- [ ] Pages:
-  - [ ] Pending approval
-  - [ ] Rejected
-  - [ ] Suspended
-  - [ ] 403, 404, 500
-- [ ] Footer with support email and phone (no support tickets in Phase 1)
+- [x] Auth layout: logo and centred card
+- [x] Panel layout:
+  - [x] Navy sidebar with the white logo, menu based on role, active item in blue
+  - [x] Top bar: wallet balance (advertiser), earnings (publisher), notification bell, profile menu
+  - [x] Breadcrumbs
+  - [x] Mobile drawer menu
+- [x] Pages:
+  - [x] Pending approval
+  - [x] Rejected
+  - [x] Suspended
+  - [x] 403, 404, 500
+- [x] Footer with support email and phone (no support tickets in Phase 1)
 
 ### UI-04 · Component library · L · Needs: UI-01
 
 **Form controls**
 
-- [ ] Button variants, Input, Textarea
-- [ ] Select, searchable multi-select, Combobox
-- [ ] Checkbox, Radio, Switch
-- [ ] Date picker, date-time picker
-- [ ] Date range picker with presets: today, yesterday, last 7 days, last 30 days, this month, last month, custom
+- [x] Button variants, Input, Textarea
+- [x] Select, searchable multi-select, Combobox
+- [x] Checkbox, Radio, Switch
+- [x] Date picker, date-time picker
+- [x] Date range picker with presets: today, yesterday, last 7 days, last 30 days, this month, last month, custom
 
 **Data display**
 
-- [ ] DataTable: server-side pagination, sort, filters, search, row actions, loading skeleton, empty state
-- [ ] Stat card (KPI) with change versus the previous period
-- [ ] Status badge in the status colours
-- [ ] Chart wrappers (line, bar, area) in the brand chart order: blue, orange, navy
+- [x] DataTable: server-side pagination, sort, filters, search, row actions, loading skeleton, empty state
+- [x] Stat card (KPI) with change versus the previous period
+- [x] Status badge in the status colours
+- [x] Chart wrappers (line, bar, area) in the brand chart order: blue, orange, navy
 
 **Overlays and flows**
 
-- [ ] Modal, side sheet, confirm dialog
-- [ ] Tabs, step wizard
-- [ ] Toasts, empty states, skeletons
+- [x] Modal, side sheet, confirm dialog
+- [x] Tabs, step wizard
+- [x] Toasts, empty states, skeletons
 
 **Special**
 
-- [ ] File upload: drag and drop, progress, preview, errors
-- [ ] Code block with copy button (for the ad tag)
-- [ ] Money and number formatters (₹, lakh and crore)
-- [ ] Map picker with Leaflet (pin, radius circle, place search)
+- [x] File upload: drag and drop, progress, preview, errors
+- [x] Code block with copy button (for the ad tag)
+- [x] Money and number formatters (₹, lakh and crore)
+- [x] Map picker with Leaflet (pin, radius circle, place search)
 
 ### UI-05 · Form standards · S · Needs: UI-04, SHR-02
 
-- [ ] React Hook Form + Zod resolver using the shared schemas
-- [ ] Field errors, and server errors shown against the right field
-- [ ] Warning before leaving a form with unsaved changes
-- [ ] Submit buttons are disabled while saving
+- [x] React Hook Form + Zod resolver using the shared schemas
+- [x] Field errors, and server errors shown against the right field
+- [x] Warning before leaving a form with unsaved changes
+- [x] Submit buttons are disabled while saving
 
 ### UI-06 · Logos, favicon and meta · S · Needs: UI-01
 
-- [ ] Logo files:
-  - [ ] Full colour SVG
-  - [ ] White version SVG
-  - [ ] Icon-only SVG
-  - [ ] PNG at 16, 32, 192 and 512 px
-- [ ] Favicon set and web app manifest
-- [ ] Page title for every route
+- [x] Logo files:
+  - [x] Full colour SVG
+  - [x] White version SVG
+  - [x] Icon-only SVG
+  - [x] PNG at 16, 32, 192 and 512 px
+- [x] Favicon set and web app manifest
+- [x] Page title for every route
 
 ---
 
@@ -495,29 +495,29 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### ACC-01 · Advertiser profile · S · Needs: AUTH-01, UI-05
 
-- [ ] Fields:
-  - [ ] Business or brand name, contact person, phone
-  - [ ] Full address, city, **state** (needed for GST), pincode
-  - [ ] Website, industry
-  - [ ] GSTIN (optional, format checked)
-- [ ] Submit for admin approval → `pending_approval`
-- [ ] If rejected, the advertiser can edit and resubmit
+- [x] Fields:
+  - [x] Business or brand name, contact person, phone
+  - [x] Full address, city, **state** (needed for GST), pincode
+  - [x] Website, industry
+  - [x] GSTIN (optional, format checked)
+- [x] Submit for admin approval → `pending_approval`
+- [x] If rejected, the advertiser can edit and resubmit
 
 ### ACC-02 · Publisher profile · S · Needs: AUTH-01, UI-05
 
-- [ ] Fields:
-  - [ ] Individual or business
-  - [ ] Name or business name, phone
-  - [ ] Address, state
-- [ ] Submit for admin approval
-- [ ] Each website is approved separately (PUB-03)
-- [ ] KYC is required before the first payout, not at signup (PAY-02)
+- [x] Fields:
+  - [x] Individual or business
+  - [x] Name or business name, phone
+  - [x] Address, state
+- [x] Submit for admin approval
+- [x] Each website is approved separately (PUB-03; the profile approval does not approve sites)
+- [x] KYC is required before the first payout, not at signup (PAY-02; not asked at signup)
 
 ### ACC-03 · Approval status screens · S · Needs: ACC-01, ACC-02
 
-- [ ] Pending screen shows what is under review and roughly how long it takes
-- [ ] Rejected screen shows the reason and an "edit and resubmit" button
-- [ ] Email and in-app notification on approval or rejection (NTF)
+- [x] Pending screen shows what is under review and roughly how long it takes
+- [x] Rejected screen shows the reason and an "edit and resubmit" button
+- [x] Email and in-app notification on approval or rejection (NTF)
 
 ---
 
@@ -982,6 +982,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 - [ ] Endpoint on the `ads.` domain
 - [ ] Checks that the site and unit are approved and active, and that **the page's domain matches the approved site**
+- [ ] The publisher's account is active (a suspended publisher gets no ads, ADM-02), and so is the advertiser's
 - [ ] Builds the request context: location, device, OS, language, IST time, frequency ID
 - [ ] **An ad is eligible only if all of these are true:**
   - [ ] Ad is approved
@@ -1301,21 +1302,21 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### ADM-02 · User management · M · Needs: AUTH-05, UI-04
 
-- [ ] Separate lists for advertisers, publishers and admins: search, filters (status, signup date), export
-- [ ] User detail page:
-  - [ ] Profile
-  - [ ] Wallet and ledger (advertiser)
-  - [ ] Campaigns (advertiser)
-  - [ ] Sites and earnings (publisher)
-  - [ ] KYC (publisher)
-  - [ ] Login history
-  - [ ] Notes
-- [ ] Approve or reject with a reason
-- [ ] **Suspend or reactivate:**
-  - [ ] Suspended advertiser → all campaigns paused
-  - [ ] Suspended publisher → serving stopped and earnings held
-- [ ] Resend verification email, reset 2FA
-- [ ] Every action audit logged
+- [x] Separate lists for advertisers, publishers and admins: search, filters (status, signup date), export
+- [x] User detail page:
+  - [x] Profile
+  - [x] Wallet and ledger (advertiser)
+  - [x] Campaigns (advertiser)
+  - [x] Sites and earnings (publisher)
+  - [x] KYC (publisher)
+  - [x] Login history
+  - [x] Notes
+- [x] Approve or reject with a reason
+- [x] **Suspend or reactivate:**
+  - [x] Suspended advertiser → all campaigns paused
+  - [x] Suspended publisher → serving stopped and earnings held (earnings hold and logout now; SRV-01 also refuses suspended publishers)
+- [x] Resend verification email, reset 2FA
+- [x] Every action audit logged
 
 ### ADM-03 · Website management · S · Needs: PUB-03
 
@@ -1376,8 +1377,8 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### ADM-08 · Audit log · S · Needs: DB-01
 
-- [ ] Every admin action and every money change is recorded: who, what, before and after values, time, IP
-- [ ] Log screen with filters; entries cannot be edited
+- [x] Every admin action and every money change is recorded: who, what, before and after values, time, IP (`audit()` service; IP stored as a keyed hash; WAL calls it for money changes)
+- [x] Log screen with filters; entries cannot be edited
 
 ---
 
@@ -1385,13 +1386,13 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### NTF-01 · Notification service · M · Needs: FND-08
 
-- [ ] One function sends both in-app and email notifications for each event type
-- [ ] Users choose email on or off per type; important types (security, money) are always on
-- [ ] Email templates in the brand layout
+- [x] One function sends both in-app and email notifications for each event type
+- [x] Users choose email on or off per type; important types (security, money) are always on
+- [x] Email templates in the brand layout
 
 ### NTF-02 · In-app notifications · S · Needs: NTF-01, UI-03
 
-- [ ] Bell with unread count; list; mark one or all as read; click opens the related page
+- [x] Bell with unread count; list; mark one or all as read; click opens the related page
 
 ### NTF-03 · All Phase 1 notification events · M · Needs: NTF-01
 

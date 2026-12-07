@@ -7,7 +7,7 @@ import { createAuthRouter } from '@/modules/auth/auth.routes';
 import { meRouter } from '@/modules/me/me.routes';
 import { notificationsRouter } from '@/modules/notifications/notification.routes';
 import { createSystemRouter, isSystemMounted } from '@/modules/system/system.routes';
-import { uploadsRouter } from '@/modules/uploads/uploads.routes';
+import { createUploadsRouter } from '@/modules/uploads/uploads.routes';
 
 export interface ApiRouterOptions {
   appEnv: AppEnv;
@@ -32,9 +32,6 @@ export function createApiRouter({
   if (isSystemMounted(appEnv)) {
     router.use('/system', createSystemRouter(appEnv, metricsToken));
   }
-  if (appEnv === 'local' || appEnv === 'test') {
-    // TODO(AUTH-05): mount everywhere once login and ownership checks exist.
-    router.use('/uploads', uploadsRouter);
-  }
+  router.use('/uploads', createUploadsRouter(appEnv));
   return router;
 }

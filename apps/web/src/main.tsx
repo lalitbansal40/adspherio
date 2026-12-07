@@ -6,16 +6,16 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
 import { ErrorScreen } from './components/ErrorScreen';
+import { TooltipProvider } from './components/ui/menu';
+import { Toaster } from './components/ui/toaster';
 import { webEnv } from './config/env';
 import { QueryDevtools } from './lib/QueryDevtools';
-import { createQueryClient } from './lib/queryClient';
+import { queryClient } from './lib/queryClient';
 import { Sentry, initWebSentry } from './lib/sentry';
 import { router } from './router';
 
 // First: start error reporting (no-op when VITE_SENTRY_DSN is empty).
 initWebSentry(webEnv);
-
-const queryClient = createQueryClient();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');
@@ -24,7 +24,10 @@ createRoot(root).render(
   <StrictMode>
     <Sentry.ErrorBoundary fallback={({ eventId }) => <ErrorScreen eventId={eventId} />}>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TooltipProvider>
         <QueryDevtools />
       </QueryClientProvider>
     </Sentry.ErrorBoundary>

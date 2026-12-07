@@ -9,7 +9,13 @@ describe('parseWebEnv', () => {
       VITE_APP_ENV: 'local',
       VITE_SENTRY_DSN: '',
       VITE_GIT_SHA: '',
+      VITE_SUPPORT_EMAIL: 'support@adspherio.com',
+      VITE_SUPPORT_PHONE: '+91 00000 00000',
     });
+  });
+
+  it('rejects an invalid support email', () => {
+    expect(() => parseWebEnv({ VITE_SUPPORT_EMAIL: 'not-an-email' })).toThrow();
   });
 
   it('accepts an API origin and rejects a path', () => {

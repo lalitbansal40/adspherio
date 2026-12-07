@@ -21,6 +21,7 @@ import {
   sniffMime,
   SNIFF_BYTES,
 } from './uploads.rules';
+import { forgetUploadOwner, rememberUploadOwner, uploadOwner } from './uploads.owners';
 
 export interface PresignInput {
   purpose: UploadPurpose;
@@ -37,7 +38,11 @@ export interface PresignResult {
 }
 
 /** Step 1: checks the declared file and returns a presigned PUT URL for `tmp/`. */
-export async function presign(input: PresignInput, now = new Date()): Promise<PresignResult> {
+export async function presign(
+  input: PresignInput,
+  ownerId: string,
+  now = new Date(),
+): Promise<PresignResult> {
   const errors = checkFile(input.purpose, input.contentType, input.size);
   if (errors.length > 0) throw badRequest('This file cannot be uploaded', errors);
 
@@ -48,6 +53,7 @@ export async function presign(input: PresignInput, now = new Date()): Promise<Pr
     key,
     contentType: mime,
   });
+  await rememberUploadOwner(key, ownerId);
   return {
     uploadUrl,
     key,
@@ -62,10 +68,17 @@ export type ConfirmResult = { key: string; url: string } | { key: string };
  * Step 3 (after the browser PUT): checks the REAL stored size and type (the browser could have
  * lied), then moves the file to its final path. A file that breaks the rules is deleted.
  */
-export async function confirm(tmpKey: string, now = new Date()): Promise<ConfirmResult> {
+export async function confirm(
+  tmpKey: string,
+  ownerId: string,
+  now = new Date(),
+): Promise<ConfirmResult> {
   const parsed = parseTmpKey(tmpKey);
   if (!parsed)
     throw badRequest('Invalid upload key', [{ path: 'key', message: 'Invalid upload key' }]);
+  // Someone else's upload (or an expired one) is reported as not found.
+  if ((await uploadOwner(tmpKey)) !== ownerId)
+    throw notFound('Uploaded file not found. Upload it again.');
 
   const { bucket } = UPLOAD_PURPOSES[parsed.purpose];
   const info = await headObject(bucket, tmpKey);
@@ -92,5 +105,7 @@ export async function confirm(tmpKey: string, now = new Date()): Promise<Confirm
 
   const finalKey = buildFinalKey(parsed, now);
   await moveObject(bucket, tmpKey, finalKey);
+  await rememberUploadOwner(finalKey, ownerId, true);
+  await forgetUploadOwner(tmpKey);
   return bucket === 'public' ? { key: finalKey, url: publicUrl(finalKey) } : { key: finalKey };
 }

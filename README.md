@@ -30,13 +30,13 @@ pnpm install
 pnpm infra:up                               # starts MongoDB, Redis, S3 storage, Mailpit
 cp apps/api/.env.example apps/api/.env      # skip if it already exists
 cp apps/web/.env.example apps/web/.env
-# set DATA_ENCRYPTION_KEY in apps/api/.env to the output of: pnpm gen:secret
+# set DATA_ENCRYPTION_KEY and JWT_ACCESS_SECRET in apps/api/.env (two different `pnpm gen:secret` values)
 pnpm build --filter @adspherio/shared
 pnpm --filter @adspherio/api db:reset       # migrations + local admin + demo data
 pnpm dev                                    # builds shared, then starts api + worker + web
 ```
 
-Open http://localhost:5173. The page shows "Adspherio web is running" and the API health result.
+Open http://localhost:5173 and log in. Emails (verification, password reset, approvals) arrive in Mailpit at http://localhost:8026.
 
 **Local logins after `db:reset`** (local demo data only, password `Demo@12345`):
 
@@ -44,20 +44,23 @@ Open http://localhost:5173. The page shows "Adspherio web is running" and the AP
 - advertisers: `advertiser@demo.adspherio.test`, `advertiser2@demo.adspherio.test` (pending)
 - publishers: `publisher@demo.adspherio.test`, `publisher2@demo.adspherio.test` (pending)
 
+The admin must set up two-factor login at the first login (any authenticator app).
+
 ## Commands
 
-| Command                                      | What it does                                           |
-| -------------------------------------------- | ------------------------------------------------------ |
-| `pnpm dev`                                   | Builds `shared`, then runs every package in watch mode |
-| `pnpm build`                                 | Production build of every package                      |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Checks (CI runs the same)                              |
-| `pnpm format` / `pnpm format:check`          | Prettier                                               |
-| `pnpm infra:up`                              | Starts local services and waits until all are healthy  |
-| `pnpm infra:down`                            | Stops local services (data is kept)                    |
-| `pnpm infra:reset`                           | **Deletes all local data** and starts fresh            |
-| `pnpm infra:logs`                            | Follows the logs of the local services                 |
-| `pnpm gen:secret`                            | Prints a random secret for `.env` values               |
-| `pnpm brand:export-email-logo`               | Re-exports the email logo PNG from the SVG (sharp)     |
+| Command                                      | What it does                                              |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `pnpm dev`                                   | Builds `shared`, then runs every package in watch mode    |
+| `pnpm build`                                 | Production build of every package                         |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Checks (CI runs the same)                                 |
+| `pnpm format` / `pnpm format:check`          | Prettier                                                  |
+| `pnpm infra:up`                              | Starts local services and waits until all are healthy     |
+| `pnpm infra:down`                            | Stops local services (data is kept)                       |
+| `pnpm infra:reset`                           | **Deletes all local data** and starts fresh               |
+| `pnpm infra:logs`                            | Follows the logs of the local services                    |
+| `pnpm gen:secret`                            | Prints a random secret for `.env` values                  |
+| `pnpm brand:export-email-logo`               | Re-exports the email logo PNG from the SVG (sharp)        |
+| `pnpm brand:export-icons`                    | White logo, icon SVG, favicons and app icons from the SVG |
 
 API package commands (`pnpm --filter @adspherio/api <command>`):
 
@@ -76,19 +79,20 @@ API package commands (`pnpm --filter @adspherio/api <command>`):
 
 ## Local URLs and ports
 
-| Service             | URL / port                         | Notes                                                                                                        |
-| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Web app             | http://localhost:5173              | `/api/*` is proxied to the API                                                                               |
-| API                 | http://localhost:4000              | `GET /health`                                                                                                |
-| MongoDB             | `localhost:27017`                  | Single-node replica set `rs0` (needed for transactions)                                                      |
-| Redis               | `localhost:6379`                   | `maxmemory-policy noeviction`                                                                                |
-| S3 storage (RustFS) | http://localhost:9000              | Buckets `adspherio-public` (public read) and `adspherio-private`                                             |
-| S3 console          | http://localhost:9001              | User `adspherio`, password `adspherio-dev-secret` (local only)                                               |
-| Mailpit SMTP        | `localhost:1026`                   | Catches every email sent locally                                                                             |
-| Mailpit UI          | http://localhost:8026              | View the caught emails                                                                                       |
-| Job dashboard       | http://localhost:4000/admin/queues | Bull Board. Basic auth: `BULL_BOARD_USER` / `BULL_BOARD_PASSWORD` in `apps/api/.env`. Never on in production |
-| Upload test page    | http://localhost:5173/dev/upload   | Dev only: presign → upload → confirm                                                                         |
-| Theme preview       | http://localhost:5173/dev/theme    | Dev only: brand colours, fonts, radius and base components                                                   |
+| Service             | URL / port                           | Notes                                                                                                        |
+| ------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Web app             | http://localhost:5173                | `/api/*` is proxied to the API                                                                               |
+| API                 | http://localhost:4000                | `GET /health`                                                                                                |
+| MongoDB             | `localhost:27017`                    | Single-node replica set `rs0` (needed for transactions)                                                      |
+| Redis               | `localhost:6379`                     | `maxmemory-policy noeviction`                                                                                |
+| S3 storage (RustFS) | http://localhost:9000                | Buckets `adspherio-public` (public read) and `adspherio-private`                                             |
+| S3 console          | http://localhost:9001                | User `adspherio`, password `adspherio-dev-secret` (local only)                                               |
+| Mailpit SMTP        | `localhost:1026`                     | Catches every email sent locally                                                                             |
+| Mailpit UI          | http://localhost:8026                | View the caught emails                                                                                       |
+| Job dashboard       | http://localhost:4000/admin/queues   | Bull Board. Basic auth: `BULL_BOARD_USER` / `BULL_BOARD_PASSWORD` in `apps/api/.env`. Never on in production |
+| Upload test page    | http://localhost:5173/dev/upload     | Dev only: presign → upload → confirm                                                                         |
+| Theme preview       | http://localhost:5173/dev/theme      | Dev only: brand colours, fonts, radius and base components                                                   |
+| Component gallery   | http://localhost:5173/dev/components | Dev only: every UI-04 component with sample data                                                             |
 
 All host ports can be changed with environment variables when running `pnpm infra:up`: `MONGO_PORT`, `REDIS_PORT`, `S3_PORT`, `S3_CONSOLE_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
 
@@ -128,7 +132,18 @@ All host ports can be changed with environment variables when running `pnpm infr
   - corners: `rounded-control` (8px), `rounded-card` (12px)
   - fonts: `font-heading`
 - shadcn/ui components are in `apps/web/src/components/ui`, with `components.json` for `pnpm dlx shadcn@latest add <component>`. Combine classes with `cn()` from `@/lib/utils`.
-- Data fetching uses TanStack Query (`src/lib/queryClient.ts`): 4xx errors are never retried, and neither are mutations.
+- Data fetching uses TanStack Query (`src/lib/queryClient.ts`): 4xx errors are never retried, and neither are mutations. Errors become one toast unless the query or mutation has `meta: { silent: true }`.
+- API calls go through `apiRequest` / `apiList` (`src/lib/api/client.ts`). The access token stays in memory; a 401 triggers one shared refresh (refresh cookie) and the call is repeated.
+- Routes are in `src/router.tsx`. Guards: `GuestOnly`, `RequireSession`, `RequireStatus` (one page per account state) and `RequireRole`. `handle.title` sets the page title and the breadcrumb.
+- Forms: `useZodForm(schema)` with the shared Zod schemas, `<Form>` (warns before leaving unsaved changes), `FormField` / `FormMessage`, `SubmitButton`, and `applyFieldErrors` to show API field errors.
+- Dev-only pages: `/dev/components` (every UI component), `/dev/theme`, `/dev/upload` (log in first), `/dev/health`.
+
+## Login and accounts
+
+- Access token: 15-minute JWT. Refresh token: httpOnly, `SameSite=Strict` cookie on `/api/v1/auth`, rotated on every refresh; reuse of an old one logs out that login everywhere.
+- Statuses: `pending_email` → `pending_profile` → `pending_approval` → `active` / `rejected`; `suspended` at any time. Business endpoints need `active`; admins also need two-factor login.
+- Every router declares its roles with `authorize({ roles })` (`apps/api/src/middleware/auth.ts`). Records of other users are reported as not found.
+- Notifications: `notify(userId, type, data)` (`modules/notifications`), with the types in `notification.types.ts`. Admin actions: `audit(ctx, …)` (`modules/audit`).
 
 ## Background jobs
 

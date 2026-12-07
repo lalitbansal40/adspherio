@@ -113,6 +113,10 @@ meRouter.use(authorize({ roles: ALL_ROLES, active: false }));
 meRouter.patch('/', validate(updateSchemas), updateMeHandler);
 meRouter.post('/email', validate(emailSchemas), changeEmailHandler);
 meRouter.delete('/email', cancelEmailHandler);
+meRouter.get('/summary', (async (req, res) => {
+  const auth = authOf(req);
+  ok(res, await meService.getSummary(auth.userId, auth.role));
+}) as RequestHandler);
 meRouter.get('/sessions', sessionsHandler);
 meRouter.delete('/sessions/:id', validate(sessionParams), revokeSessionHandler);
 meRouter.get('/notification-preferences', prefsHandler);

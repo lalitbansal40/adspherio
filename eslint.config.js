@@ -56,6 +56,17 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  // Shared UI modules export hooks and helpers next to their components on purpose (shadcn style).
+  // Hot reload falls back to a full page reload for these files, which is fine.
+  {
+    files: [
+      'apps/web/src/components/ui/**/*.tsx',
+      'apps/web/src/app/**/*.tsx',
+      'apps/web/src/layouts/**/*.tsx',
+      'apps/web/src/features/**/*.tsx',
+    ],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 
   // Node code
   {

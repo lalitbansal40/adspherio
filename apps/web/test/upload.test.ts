@@ -1,13 +1,23 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { UploadError, confirm, presign } from '@/dev/uploadClient';
+import { tokenStore } from '@/lib/api/client';
+import { UploadError, confirm, presign } from '@/lib/upload';
 
-const file = new File(['x'], 'a.txt', { type: 'text/plain' });
+const file = new File(['x'], 'a.png', { type: 'image/png' });
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() =>
+  tokenStore.set({
+    accessToken: 'test-token',
+    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+  }),
+);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  tokenStore.clear();
+});
 
 describe('upload client', () => {
-  it('sends the file metadata to presign and returns the data', async () => {
+  it('sends the file metadata to presign with the access token', async () => {
     const data = {
       uploadUrl: 'u',
       key: 'k',
@@ -19,10 +29,11 @@ describe('upload client', () => {
     await expect(presign(file, 'dev_test')).resolves.toEqual(data);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('/api/v1/uploads/presign');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-token');
     expect(JSON.parse(init.body as string)).toEqual({
       purpose: 'dev_test',
-      fileName: 'a.txt',
-      contentType: 'text/plain',
+      fileName: 'a.png',
+      contentType: 'image/png',
       size: 1,
     });
   });
@@ -50,6 +61,6 @@ describe('upload client', () => {
 
   it('explains when the API cannot be reached', async () => {
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-    await expect(confirm('k')).rejects.toThrow(/Cannot reach the API/);
+    await expect(confirm('k')).rejects.toThrow(/No connection/);
   });
 });

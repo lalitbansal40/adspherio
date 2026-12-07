@@ -1,26 +1,286 @@
-import { Outlet, createBrowserRouter, type RouteObject } from 'react-router';
+/**
+ * Every route of the web app (UI-02, UI-03). `handle.title` sets the page title and the
+ * breadcrumb (UI-06). Guards: GuestOnly (login pages), RequireSession (logged in),
+ * RequireStatus (one page per account state), RequireRole (panel pages by role).
+ */
+import { Navigate, createBrowserRouter, type RouteObject } from 'react-router';
 
-import { App } from './App';
+import {
+  GuestOnly,
+  RequireRole,
+  RequireSession,
+  RequireStatus,
+  RootRedirect,
+  SessionBoot,
+} from './app/guards';
+import type { RouteHandle } from './app/meta';
 import { RouteError } from './components/RouteError';
+import { AuthLayout } from './layouts/AuthLayout';
+import { PanelLayout } from './layouts/PanelLayout';
+import { ForbiddenPage, NotFoundPage } from './pages/errors/ErrorPages';
 
-const children: RouteObject[] = [{ index: true, element: <App /> }];
+/**
+ * Pages are loaded on demand (one chunk per page group), so the first download stays small.
+ * Guards and layouts are part of the main bundle.
+ */
+const page = <M extends Record<string, unknown>>(
+  load: () => Promise<M>,
+  name: keyof M & string,
+) => ({
+  lazy: async () => ({ Component: (await load())[name] as React.ComponentType }),
+});
+const auth = () => import('./pages/auth/EmailLinkPages');
+const status = () => import('./pages/account/StatusPages');
+const settings = () => import('./pages/settings/SettingsPages');
+const homes = () => import('./pages/home/HomePages');
 
-// Dev-only tools. `import.meta.env.DEV` is false in production builds, so this code is removed.
-if (import.meta.env.DEV) {
-  children.push(
-    {
-      path: 'dev/upload',
-      lazy: async () => ({ Component: (await import('./dev/UploadTest')).UploadTest }),
-    },
-    {
-      path: 'dev/theme',
-      lazy: async () => ({ Component: (await import('./dev/ThemePreview')).ThemePreview }),
-    },
-  );
-}
+const title = (text: string, crumb?: string): { handle: RouteHandle } => ({
+  handle: { title: text, ...(crumb ? { crumb } : {}) },
+});
+
+const devRoutes: RouteObject[] = import.meta.env.DEV
+  ? [
+      {
+        path: 'dev/upload',
+        ...title('Upload test'),
+        lazy: async () => ({ Component: (await import('./dev/UploadTest')).UploadTest }),
+      },
+      {
+        path: 'dev/theme',
+        ...title('Theme'),
+        lazy: async () => ({ Component: (await import('./dev/ThemePreview')).ThemePreview }),
+      },
+      {
+        path: 'dev/components',
+        ...title('Components'),
+        lazy: async () => ({
+          Component: (await import('./dev/ComponentsGallery')).ComponentsGallery,
+        }),
+      },
+      {
+        path: 'dev/health',
+        ...title('Health'),
+        lazy: async () => ({ Component: (await import('./App')).App }),
+      },
+    ]
+  : [];
 
 export const routes: RouteObject[] = [
-  { path: '/', element: <Outlet />, errorElement: <RouteError />, children },
+  {
+    element: <SessionBoot />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <RootRedirect /> },
+
+      // Public: login and signup (logged-in users are sent home)
+      {
+        element: <GuestOnly />,
+        children: [
+          {
+            element: <AuthLayout />,
+            children: [
+              {
+                path: 'login',
+                ...page(() => import('./pages/auth/LoginPage'), 'LoginPage'),
+                ...title('Log in'),
+              },
+              {
+                path: 'signup',
+                ...page(() => import('./pages/auth/SignupPage'), 'SignupPage'),
+                ...title('Sign up'),
+              },
+              {
+                path: 'check-email',
+                ...page(auth, 'CheckEmailPage'),
+                ...title('Check your inbox'),
+              },
+              {
+                path: 'forgot-password',
+                ...page(auth, 'ForgotPasswordPage'),
+                ...title('Forgot password'),
+              },
+            ],
+          },
+        ],
+      },
+
+      // Public: pages opened from email links, and legal texts
+      {
+        element: <AuthLayout />,
+        children: [
+          { path: 'verify-email', ...page(auth, 'VerifyEmailPage'), ...title('Verify email') },
+          {
+            path: 'reset-password',
+            ...page(auth, 'ResetPasswordPage'),
+            ...title('Reset password'),
+          },
+          {
+            path: 'accept-invite',
+            ...page(auth, 'AcceptInvitePage'),
+            ...title('Accept invitation'),
+          },
+          { path: 'confirm-email', ...page(auth, 'ConfirmEmailPage'), ...title('Confirm email') },
+          {
+            path: 'legal/terms',
+            lazy: async () => {
+              const { LegalPage } = await import('./pages/legal/LegalPage');
+              return { element: <LegalPage page="terms" /> };
+            },
+            ...title('Terms of Service'),
+          },
+          {
+            path: 'legal/privacy',
+            lazy: async () => {
+              const { LegalPage } = await import('./pages/legal/LegalPage');
+              return { element: <LegalPage page="privacy" /> };
+            },
+            ...title('Privacy Policy'),
+          },
+        ],
+      },
+
+      // Logged in
+      {
+        element: <RequireSession />,
+        children: [
+          // One page per account state that cannot use the panel yet
+          {
+            element: <RequireStatus />,
+            children: [
+              {
+                element: <AuthLayout />,
+                children: [
+                  {
+                    path: 'setup-2fa',
+                    ...page(status, 'SetupTwoFactorPage'),
+                    ...title('Set up two-factor login'),
+                  },
+                  {
+                    path: 'verify-email-pending',
+                    ...page(auth, 'VerifyEmailPendingPage'),
+                    ...title('Verify your email'),
+                  },
+                  {
+                    path: 'onboarding',
+                    ...page(status, 'OnboardingPage'),
+                    ...title('Your profile'),
+                  },
+                  { path: 'pending', ...page(status, 'PendingPage'), ...title('Under review') },
+                  { path: 'rejected', ...page(status, 'RejectedPage'), ...title('Changes needed') },
+                  {
+                    path: 'suspended',
+                    ...page(status, 'SuspendedPage'),
+                    ...title('Account suspended'),
+                  },
+                ],
+              },
+            ],
+          },
+
+          // The panel (active accounts)
+          {
+            element: <RequireRole roles={['admin', 'advertiser', 'publisher']} />,
+            children: [
+              {
+                element: <PanelLayout />,
+                children: [
+                  {
+                    path: 'notifications',
+                    ...page(
+                      () => import('./pages/notifications/NotificationsPage'),
+                      'NotificationsPage',
+                    ),
+                    ...title('Notifications'),
+                  },
+                  {
+                    path: 'settings',
+                    ...page(settings, 'SettingsLayout'),
+                    ...title('Settings'),
+                    children: [
+                      { index: true, element: <Navigate to="profile" replace /> },
+                      {
+                        path: 'profile',
+                        ...page(settings, 'ProfileSettingsPage'),
+                        ...title('Profile'),
+                      },
+                      {
+                        path: 'security',
+                        ...page(settings, 'SecuritySettingsPage'),
+                        ...title('Security'),
+                      },
+                      {
+                        path: 'notifications',
+                        ...page(settings, 'NotificationSettingsPage'),
+                        ...title('Email notifications', 'Notifications'),
+                      },
+                    ],
+                  },
+                  {
+                    element: <RequireRole roles={['advertiser']} />,
+                    children: [
+                      { path: 'advertiser', ...page(homes, 'AdvertiserHome'), ...title('Home') },
+                    ],
+                  },
+                  {
+                    element: <RequireRole roles={['publisher']} />,
+                    children: [
+                      { path: 'publisher', ...page(homes, 'PublisherHome'), ...title('Home') },
+                    ],
+                  },
+                  {
+                    path: 'admin',
+                    element: <RequireRole roles={['admin']} />,
+                    ...title('Admin'),
+                    children: [
+                      { index: true, ...page(homes, 'AdminHome'), ...title('Dashboard') },
+                      {
+                        path: 'advertisers',
+                        lazy: async () => {
+                          const { AdminUsersPage } = await import('./pages/admin/AdminUsersPage');
+                          return { element: <AdminUsersPage key="advertiser" role="advertiser" /> };
+                        },
+                        ...title('Advertisers'),
+                      },
+                      {
+                        path: 'publishers',
+                        lazy: async () => {
+                          const { AdminUsersPage } = await import('./pages/admin/AdminUsersPage');
+                          return { element: <AdminUsersPage key="publisher" role="publisher" /> };
+                        },
+                        ...title('Publishers'),
+                      },
+                      {
+                        path: 'users/:id',
+                        ...page(
+                          () => import('./pages/admin/AdminUserDetailPage'),
+                          'AdminUserDetailPage',
+                        ),
+                        ...title('User'),
+                      },
+                      {
+                        path: 'team',
+                        ...page(() => import('./pages/admin/AdminTeamPage'), 'AdminTeamPage'),
+                        ...title('Admin team'),
+                      },
+                      {
+                        path: 'audit-log',
+                        ...page(() => import('./pages/admin/AuditLogPage'), 'AuditLogPage'),
+                        ...title('Audit log'),
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+
+      { path: '403', element: <ForbiddenPage />, ...title('No access') },
+      ...devRoutes,
+      { path: '*', element: <NotFoundPage />, ...title('Not found') },
+    ],
+  },
 ];
 
 export const router = createBrowserRouter(routes);

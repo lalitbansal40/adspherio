@@ -12,7 +12,9 @@ import { LINK_TTL, createLinkToken, getMe, redeemLinkToken } from '@/modules/aut
 import { SessionModel } from '@/modules/auth/session.model';
 import { sendEmail } from '@/modules/email/email.service';
 import { notificationTime, notify } from '@/modules/notifications/notification.service';
+import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { UserModel } from '@/modules/users/user.model';
+import { WalletModel } from '@/modules/wallet/wallet.model';
 
 export async function updateMe(
   userId: string,
@@ -178,4 +180,57 @@ export async function revokeSession(
     { $set: { revokedAt: now, revokedReason: 'logout' } },
   );
   await audit(ctx, { action: 'session.revoke', targetType: 'session', targetId: session._id });
+}
+
+/**
+ * Numbers for the panel top bar (UI-03): the advertiser's spendable balance, or the publisher's
+ * earnings that are pending and available. WAL and PAY replace the reads with their services.
+ */
+export async function getSummary(
+  userId: string,
+  role: string,
+): Promise<{
+  wallet?: { availablePaise: number };
+  earnings?: { pendingPaise: number; availablePaise: number };
+}> {
+  const id = new Types.ObjectId(userId);
+  if (role === 'advertiser') {
+    const wallet = await WalletModel.findOne({ advertiserId: id })
+      .select('paidPaise promoPaise heldPaise')
+      .lean();
+    return {
+      wallet: {
+        availablePaise: wallet ? wallet.paidPaise + wallet.promoPaise - wallet.heldPaise : 0,
+      },
+    };
+  }
+  if (role === 'publisher') {
+    const rows = await PublisherEarningModel.aggregate<{
+      _id: string;
+      micros: number;
+      paise: number;
+    }>([
+      {
+        $match: {
+          publisherId: id,
+          stage: { $in: ['estimated', 'finalised', 'available', 'on_hold'] },
+        },
+      },
+      {
+        $group: {
+          _id: '$stage',
+          micros: { $sum: '$estimatedEarningMicros' },
+          paise: { $sum: { $ifNull: ['$finalEarningPaise', 0] } },
+        },
+      },
+    ]);
+    const pendingMicros = rows
+      .filter((row) => row._id !== 'available')
+      .reduce((sum, row) => sum + row.micros, 0);
+    const available = rows.find((row) => row._id === 'available')?.paise ?? 0;
+    return {
+      earnings: { pendingPaise: Math.floor(pendingMicros / 10_000), availablePaise: available },
+    };
+  }
+  return {};
 }
