@@ -131,15 +131,53 @@ export function publicUrl(key: string): string {
   return `${env.PUBLIC_ASSETS_URL}/${key}`;
 }
 
-/** Short-lived download link, for private files such as KYC documents. */
+/**
+ * Short-lived download link, for private files such as KYC documents and invoices.
+ * `downloadName` makes the browser save the file under that name.
+ */
 export async function signedDownloadUrl(
   bucket: BucketKind,
   key: string,
   expiresIn = PRESIGN_EXPIRES_IN,
+  downloadName?: string,
 ): Promise<string> {
-  return getSignedUrl(getS3(), new GetObjectCommand({ Bucket: bucketName(bucket), Key: key }), {
-    expiresIn,
-  });
+  return getSignedUrl(
+    getS3(),
+    new GetObjectCommand({
+      Bucket: bucketName(bucket),
+      Key: key,
+      ...(downloadName
+        ? {
+            ResponseContentDisposition: `attachment; filename="${downloadName.replace(/[^\w.-]/g, '_')}"`,
+          }
+        : {}),
+    }),
+    { expiresIn },
+  );
+}
+
+/** Writes a file made by the server (for example an invoice PDF). */
+export async function putObject(
+  bucket: BucketKind,
+  key: string,
+  body: Buffer,
+  contentType: string,
+): Promise<void> {
+  await getS3().send(
+    new PutObjectCommand({
+      Bucket: bucketName(bucket),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    }),
+  );
+}
+
+/** Reads a whole file (small files only: email attachments). */
+export async function getObjectBuffer(bucket: BucketKind, key: string): Promise<Buffer> {
+  const result = await getS3().send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key }));
+  if (!result.Body) throw new Error(`empty object ${key}`);
+  return Buffer.from(await result.Body.transformToByteArray());
 }
 
 /** Closes the S3 client's sockets. */

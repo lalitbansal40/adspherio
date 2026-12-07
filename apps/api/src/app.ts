@@ -19,6 +19,7 @@ import {
   type BullBoardOptions,
 } from '@/modules/admin/bullBoard';
 import { healthRouter } from '@/modules/health/health.routes';
+import { paymentWebhookRouter } from '@/modules/payments/webhook.routes';
 import { createApiRouter } from '@/routes';
 
 export type AppEnv = Env['APP_ENV'];
@@ -91,6 +92,8 @@ export function createApp(options: AppOptions = {}): Express {
     }),
   );
   app.use(compression());
+  // Payment webhooks need the raw body for the signature check, so they come before express.json.
+  app.use('/api/v1/payments/webhooks', paymentWebhookRouter);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 

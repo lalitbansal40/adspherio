@@ -4,7 +4,8 @@ import { ZodError } from 'zod';
 import type { Brand } from '@/emails/brand';
 import { isTemplateName } from '@/emails/registry';
 import { renderEmail } from '@/emails/render';
-import { brandFromEnv, getEmailProvider, type EmailProvider } from '@/lib/email';
+import { brandFromSettings, getEmailProvider, type EmailProvider } from '@/lib/email';
+import { getObjectBuffer } from '@/lib/storage';
 import { logger } from '@/lib/logger';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
 
@@ -33,15 +34,21 @@ export function safeErrorMessage(error: unknown): string {
 
 export interface EmailProcessorDeps {
   provider: () => EmailProvider;
-  brand: () => Brand;
+  brand: () => Brand | Promise<Brand>;
+  /** Reads an attachment from storage. */
+  readFile?: (bucket: 'public' | 'private', key: string) => Promise<Buffer>;
 }
 
 /** Builds the email processor. Tests pass a fake provider. */
-export function createEmailProcessor({ provider, brand }: EmailProcessorDeps) {
+export function createEmailProcessor({
+  provider,
+  brand,
+  readFile = getObjectBuffer,
+}: EmailProcessorDeps) {
   return async function processEmail(
     job: Job,
   ): Promise<{ providerMessageId: string } | { skipped: true }> {
-    const { emailLogId, props } = emailJobSchema.parse(job.data);
+    const { emailLogId, props, attachments } = emailJobSchema.parse(job.data);
     const log = await EmailLogModel.findById(emailLogId);
     if (!log) throw new UnrecoverableError(`emailLog ${emailLogId} not found`);
     if (log.status === 'sent') return { skipped: true }; // already sent (job re-run)
@@ -52,7 +59,7 @@ export function createEmailProcessor({ provider, brand }: EmailProcessorDeps) {
       if (!isTemplateName(log.template)) {
         throw new UnrecoverableError(`unknown email template "${log.template}"`);
       }
-      const rendered = await renderEmail(log.template, props as never, brand()).catch(
+      const rendered = await renderEmail(log.template, props as never, await brand()).catch(
         (error: unknown) => {
           // Bad props or a broken template: retrying cannot help.
           throw error instanceof ZodError
@@ -60,12 +67,22 @@ export function createEmailProcessor({ provider, brand }: EmailProcessorDeps) {
             : error;
         },
       );
+      const files = attachments?.length
+        ? await Promise.all(
+            attachments.map(async (file) => ({
+              filename: file.filename,
+              contentType: file.contentType,
+              content: await readFile(file.bucket, file.key),
+            })),
+          )
+        : undefined;
       const { providerMessageId } = await provider().send({
         to: log.to,
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
         tags: { template: log.template },
+        ...(files ? { attachments: files } : {}),
       });
       log.set({ status: 'sent', providerMessageId, sentAt: new Date(), attempts: attempt });
       log.set('error', undefined);
@@ -89,5 +106,5 @@ export function createEmailProcessor({ provider, brand }: EmailProcessorDeps) {
 /** The worker's email processor, using EMAIL_PROVIDER and the env brand values. */
 export const processEmailJob = createEmailProcessor({
   provider: getEmailProvider,
-  brand: brandFromEnv,
+  brand: brandFromSettings,
 });

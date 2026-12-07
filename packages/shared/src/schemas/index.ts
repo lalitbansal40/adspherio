@@ -7,3 +7,5 @@ export * from './account';
 export * from './notification';
 export * from './profile';
 export * from './admin';
+export * from './settings';
+export * from './wallet';

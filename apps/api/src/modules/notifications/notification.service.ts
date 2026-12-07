@@ -27,6 +27,8 @@ export interface NotifyOptions {
   emailTo?: string;
   /** Skip the in-app row (email only). */
   emailOnly?: boolean;
+  /** Skip the email (a richer email, such as the payment receipt, is sent separately). */
+  inAppOnly?: boolean;
   related?: { type: string; id: Types.ObjectId | string };
 }
 
@@ -66,7 +68,8 @@ export async function notify<T extends NotificationType>(
       });
     }
 
-    const emailOn = definition.emailRequired || !user.emailOptOuts?.includes(type);
+    const emailOn =
+      !options.inAppOnly && (definition.emailRequired || !user.emailOptOuts?.includes(type));
     if (!emailOn) return;
     await sendEmail({
       template: 'notification',

@@ -33,7 +33,7 @@ export async function closeEmailProvider(): Promise<void> {
   provider = undefined;
 }
 
-/** Brand values for emails. TODO(ADM-05): support email/phone and address from platform settings. */
+/** Brand values from env only (preview server, scripts and the fallback below). */
 export function brandFromEnv(): Brand {
   return {
     logoUrl: publicUrl(EMAIL_LOGO_KEY),
@@ -42,4 +42,35 @@ export function brandFromEnv(): Brand {
     supportPhone: env.SUPPORT_PHONE,
     companyAddress: COMPANY_ADDRESS_PLACEHOLDER,
   };
+}
+
+/**
+ * Brand values for real emails (ADM-05): support contact and the registered address from the
+ * platform settings, falling back to env and the placeholder until an admin fills them in.
+ */
+export async function brandFromSettings(): Promise<Brand> {
+  const base = brandFromEnv();
+  try {
+    const { getSettings } = await import('@/modules/settings/settings.service');
+    const company = await getSettings('company');
+    const address = company.address
+      ? [
+          company.legalName,
+          company.address.line1,
+          company.address.line2,
+          `${company.address.city} ${company.address.pincode}`,
+          company.gstin ? `GSTIN ${company.gstin}` : null,
+        ]
+          .filter(Boolean)
+          .join(', ')
+      : base.companyAddress;
+    return {
+      ...base,
+      supportEmail: company.supportEmail ?? base.supportEmail,
+      supportPhone: company.supportPhone ?? base.supportPhone,
+      companyAddress: address,
+    };
+  } catch {
+    return base;
+  }
 }

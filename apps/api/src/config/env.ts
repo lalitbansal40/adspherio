@@ -2,7 +2,6 @@
  * The ONLY file allowed to read `process.env` (enforced by ESLint).
  *
  * Variables are added by the task that first needs them:
- * - WAL:    Razorpay keys
  * - GEO:    MaxMind licence key
  * Rule: every new variable goes into this schema AND apps/api/.env.example in the same commit.
  */
@@ -80,6 +79,15 @@ const baseSchema = z.object({
   /** Secure flag on the refresh cookie. Only `false` locally over http; forced on in staging/production. */
   AUTH_COOKIE_SECURE: booleanString.default(true),
 
+  // WAL-02: payments. `test` is a fake gateway for local development and tests only.
+  PAYMENTS_PROVIDER: z.enum(['razorpay', 'test']).default('test'),
+  RAZORPAY_KEY_ID: z
+    .string()
+    .regex(/^rzp_(test|live)_\w+$/, 'must look like rzp_test_… or rzp_live_…')
+    .optional(),
+  RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
+
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
@@ -119,6 +127,38 @@ export const envSchema = baseSchema.superRefine((value, ctx) => {
       code: 'custom',
       path: ['AUTH_COOKIE_SECURE'],
       message: `must be true when APP_ENV=${value.APP_ENV}`,
+    });
+  }
+  if (value.PAYMENTS_PROVIDER === 'razorpay') {
+    for (const key of [
+      'RAZORPAY_KEY_ID',
+      'RAZORPAY_KEY_SECRET',
+      'RAZORPAY_WEBHOOK_SECRET',
+    ] as const) {
+      if (!value[key]) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'required when PAYMENTS_PROVIDER=razorpay',
+        });
+      }
+    }
+  }
+  if (
+    (value.APP_ENV === 'staging' || value.APP_ENV === 'production') &&
+    value.PAYMENTS_PROVIDER !== 'razorpay'
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['PAYMENTS_PROVIDER'],
+      message: `must be razorpay when APP_ENV=${value.APP_ENV}`,
+    });
+  }
+  if (value.APP_ENV === 'production' && value.RAZORPAY_KEY_ID?.startsWith('rzp_test_')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['RAZORPAY_KEY_ID'],
+      message: 'production needs a live key (rzp_live_…)',
     });
   }
   if (value.JWT_ACCESS_SECRET === value.DATA_ENCRYPTION_KEY) {

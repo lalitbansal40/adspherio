@@ -3,6 +3,8 @@ import {
   addAdminNoteRequestSchema,
   adminUserListQuerySchema,
   auditLogQuerySchema,
+  invoiceQuerySchema,
+  walletAdjustmentRequestSchema,
   inviteAdminRequestSchema,
   objectIdSchema,
   rejectUserRequestSchema,
@@ -16,6 +18,8 @@ import { requestContext } from '@/lib/requestContext';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
 import { listAuditLogs } from '@/modules/audit/auditLog.service';
+import { downloadUrl, listInvoices } from '@/modules/billing/billing.service';
+import { adjustWallet } from '@/modules/wallet/wallet.service';
 
 import * as users from './adminUsers.service';
 
@@ -27,6 +31,10 @@ const suspendSchemas = { ...idParams, body: suspendUserRequestSchema };
 const noteSchemas = { ...idParams, body: addAdminNoteRequestSchema };
 const inviteSchemas = { body: inviteAdminRequestSchema };
 const auditSchemas = { query: auditLogQuerySchema };
+const adjustSchemas = { ...idParams, body: walletAdjustmentRequestSchema };
+const invoiceListSchemas = {
+  query: invoiceQuerySchema.extend({ advertiserId: objectIdSchema.optional() }),
+};
 
 const handler = (fn: RequestHandler) => fn;
 const done =
@@ -185,5 +193,43 @@ adminRouter.get(
     const { query } = valid(req, auditSchemas);
     const { items, meta } = await listAuditLogs(query);
     ok(res, items, meta);
+  }),
+);
+
+// --- WAL-07: wallet adjustments ---
+adminRouter.post(
+  '/users/:id/wallet/adjust',
+  validate(adjustSchemas),
+  handler(async (req, res) => {
+    const { params, body } = valid(req, adjustSchemas);
+    const key = req.get('Idempotency-Key');
+    ok(
+      res,
+      await adjustWallet(
+        params.id,
+        body,
+        requestContext(req),
+        key && /^[\w-]{8,64}$/.test(key) ? key : undefined,
+      ),
+    );
+  }),
+);
+
+// --- ADM-07 (part, for WAL-04): invoices ---
+adminRouter.get(
+  '/invoices',
+  validate(invoiceListSchemas),
+  handler(async (req, res) => {
+    const { query } = valid(req, invoiceListSchemas);
+    const { items, meta } = await listInvoices(query);
+    ok(res, items, meta);
+  }),
+);
+adminRouter.get(
+  '/invoices/:id/download',
+  validate(idParams),
+  handler(async (req, res) => {
+    const { params } = valid(req, idParams);
+    ok(res, await downloadUrl('invoice', params.id));
   }),
 );

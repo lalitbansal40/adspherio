@@ -108,6 +108,29 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...valid, SEED_ADMIN_EMAIL: 'not-an-email' }).ok).toBe(false);
   });
 
+  it('needs Razorpay keys for the razorpay provider, and razorpay outside local/test', () => {
+    const razorpay = parseEnv({ ...valid, PAYMENTS_PROVIDER: 'razorpay' });
+    expect(razorpay.ok).toBe(false);
+    if (!razorpay.ok) expect(razorpay.problems.join()).toContain('RAZORPAY_KEY_SECRET');
+    const withKeys = parseEnv({
+      ...valid,
+      PAYMENTS_PROVIDER: 'razorpay',
+      RAZORPAY_KEY_ID: 'rzp_test_abc123',
+      RAZORPAY_KEY_SECRET: 'secret-0123456789',
+      RAZORPAY_WEBHOOK_SECRET: 'hook-0123456789',
+    });
+    expect(withKeys.ok).toBe(true);
+    const staging = parseEnv({
+      ...valid,
+      APP_ENV: 'staging',
+      SENTRY_DSN: 'https://k@o1.ingest.sentry.io/1',
+      METRICS_TOKEN: 'x'.repeat(20),
+      AUTH_COOKIE_SECURE: 'true',
+    });
+    expect(staging.ok).toBe(false);
+    if (!staging.ok) expect(staging.problems.join()).toContain('PAYMENTS_PROVIDER');
+  });
+
   it('rejects a non-mongodb URI', () => {
     const result = parseEnv({ ...valid, MONGODB_URI: 'postgres://x' });
     expect(result.ok).toBe(false);
@@ -131,6 +154,10 @@ describe('parseEnv', () => {
           APP_ENV: appEnv,
           SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
           METRICS_TOKEN: 'a-long-metrics-token-123',
+          PAYMENTS_PROVIDER: 'razorpay',
+          RAZORPAY_KEY_ID: appEnv === 'production' ? 'rzp_live_abc123' : 'rzp_test_abc123',
+          RAZORPAY_KEY_SECRET: 'secret-0123456789',
+          RAZORPAY_WEBHOOK_SECRET: 'hook-0123456789',
         }).ok,
       ).toBe(true);
     }

@@ -47,6 +47,8 @@ COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
+# Fonts and logo for invoice PDFs (read from the working directory at runtime)
+COPY --from=builder /app/apps/api/assets ./apps/api/assets
 WORKDIR /app/apps/api
 
 # Git commit of this build = Sentry release (Render also sets RENDER_GIT_COMMIT at runtime)

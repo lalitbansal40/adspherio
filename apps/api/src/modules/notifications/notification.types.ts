@@ -181,6 +181,45 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'money.topup_success': define<{ amount: string }>({
+    label: 'Wallet top-up received',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.amount} added to your wallet`,
+      body: 'Your GST invoice is on its way by email.',
+      link: '/advertiser/wallet',
+      level: 'success',
+      email: {
+        paragraphs: [`${data.amount} has been added to your Adspherio wallet.`],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'money.payment_failed': define<{ amount: string; reason: string }>({
+    label: 'Payment failed',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: 'Your payment did not go through',
+      body: `${data.amount}: ${data.reason}`,
+      link: '/advertiser/wallet',
+      level: 'error',
+      email: {
+        paragraphs: [
+          `Your payment of ${data.amount} did not go through, so your wallet was not charged or credited.`,
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        notice: {
+          tone: 'info',
+          text: 'If money was taken from your account, it is returned automatically by your bank within 5–7 working days.',
+        },
+        ctaLabel: 'Try again',
+      },
+    }),
+  }),
   'account.under_review': define<{ role: string }>({
     label: 'Profile sent for review',
     category: 'account',

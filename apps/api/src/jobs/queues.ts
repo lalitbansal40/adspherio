@@ -4,10 +4,11 @@ import { z } from 'zod';
 
 import { getBullConnection } from '@/lib/redis';
 
-/** Queue names. Later tasks add `events`, `billing`, `reports` and so on. */
+/** Queue names. Later tasks add `events`, `reports` and so on. */
 export const QUEUE = {
   system: 'system',
   email: 'email',
+  billing: 'billing',
 } as const;
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
 
@@ -48,6 +49,18 @@ export const emailJobSchema = z.strictObject({
    * The processor checks them again against the template schema.
    */
   props: z.record(z.string(), z.unknown()),
+  /** Files to attach, read from storage when the email is sent (never kept in Redis). */
+  attachments: z
+    .array(
+      z.strictObject({
+        filename: z.string().min(1).max(120),
+        bucket: z.enum(['public', 'private']),
+        key: z.string().min(1).max(300),
+        contentType: z.string().min(3).max(100),
+      }),
+    )
+    .max(5)
+    .optional(),
 });
 export type EmailJobData = z.infer<typeof emailJobSchema>;
 
@@ -103,5 +116,27 @@ export async function enqueueEmail(
 ): Promise<string> {
   const parsed = emailJobSchema.parse(data);
   const job = await queue.add(EMAIL_JOB.send, parsed, options);
+  return job.id as string;
+}
+
+// ---------- Billing (WAL-04) ----------
+
+export const BILLING_JOB = { deliverInvoice: 'invoice.deliver' } as const;
+export const billingJobSchema = z.strictObject({
+  /** Invoice or credit note id. */
+  documentId: objectIdSchema,
+  kind: z.enum(['invoice', 'credit_note']),
+});
+export type BillingJobData = z.infer<typeof billingJobSchema>;
+
+/** Queues making the PDF and emailing it. jobId = document id, so it is queued only once. */
+export async function enqueueBilling(
+  data: BillingJobData,
+  queue: Queue = getQueue(QUEUE.billing),
+): Promise<string> {
+  const parsed = billingJobSchema.parse(data);
+  const job = await queue.add(BILLING_JOB.deliverInvoice, parsed, {
+    jobId: `${parsed.kind}-${parsed.documentId}`,
+  });
   return job.id as string;
 }

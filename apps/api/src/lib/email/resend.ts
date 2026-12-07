@@ -24,6 +24,15 @@ export function createResendProvider({
         html: message.html,
         text: message.text,
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        ...(message.attachments?.length
+          ? {
+              attachments: message.attachments.map((file) => ({
+                filename: file.filename,
+                content: file.content,
+                contentType: file.contentType,
+              })),
+            }
+          : {}),
         ...(message.tags
           ? {
               tags: Object.entries(message.tags).map(([name, value]) => ({

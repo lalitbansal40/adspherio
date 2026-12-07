@@ -22,11 +22,12 @@ import { resetAllLimitersForTests } from '@/lib/rateLimit';
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from '@/middleware/csrf';
 import { ALL_MODELS } from '@/models';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
+import { clearSettingsCache } from '@/modules/settings/settings.service';
 import { UserModel } from '@/modules/users/user.model';
 
-import { sentEmails } from './emailQueueMock';
+import { queuedBilling, sentEmails } from './emailQueueMock';
 
-export { sentEmails };
+export { queuedBilling, sentEmails };
 
 export const WEB_ORIGIN = 'http://localhost:5173';
 export const TEST_PASSWORD = 'Strong pass 1';
@@ -62,7 +63,9 @@ export async function stopTestDb(): Promise<void> {
 /** Empties every collection and the limiters, between tests. */
 export async function resetTestDb(): Promise<void> {
   resetAllLimitersForTests();
+  clearSettingsCache();
   sentEmails.length = 0;
+  queuedBilling.length = 0;
   const collections = await mongoose.connection.db!.collections();
   await Promise.all(collections.map((collection) => collection.deleteMany({})));
 }

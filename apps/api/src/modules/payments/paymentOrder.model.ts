@@ -24,6 +24,27 @@ const paymentOrderSchema = new Schema(
     creditPaise: paiseField({ required: true }),
     gstPaise: paiseField({ required: true }),
     totalPaise: paiseField({ required: true }),
+    /**
+     * GST split fixed when the order is made, so the invoice matches what was paid even if the
+     * GST rate or the company state changes before the payment arrives.
+     */
+    gst: {
+      type: new Schema(
+        {
+          rateBps: { type: Number, required: true, min: 0, max: 10_000 },
+          type: { type: String, enum: ['intra', 'inter'], required: true },
+          cgstPaise: paiseField({ required: true }),
+          sgstPaise: paiseField({ required: true }),
+          igstPaise: paiseField({ required: true }),
+          supplierGstCode: { type: String, required: true, match: /^\d{2}$/ },
+          customerGstCode: { type: String, match: /^\d{2}$/ },
+        },
+        { _id: false },
+      ),
+      required: true,
+    },
+    /** `razorpay` or the local `test` gateway. */
+    provider: { type: String, enum: ['razorpay', 'test'], required: true, default: 'razorpay' },
     /** upi | card | netbanking | wallet (from Razorpay). */
     method: { type: String, maxlength: 30 },
     failureReason: { type: String, maxlength: 500 },

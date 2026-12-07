@@ -7,6 +7,7 @@ import * as adminInvite from './templates/AdminInvite';
 import * as emailChange from './templates/EmailChange';
 import * as notification from './templates/Notification';
 import * as passwordReset from './templates/PasswordReset';
+import * as paymentReceipt from './templates/PaymentReceipt';
 import * as testEmail from './templates/TestEmail';
 import * as verifyEmail from './templates/VerifyEmail';
 
@@ -50,6 +51,11 @@ export const templates = {
     propsSchema: adminInvite.propsSchema,
     subject: adminInvite.subject,
     Component: adminInvite.AdminInvite,
+  }),
+  payment_receipt: define({
+    propsSchema: paymentReceipt.propsSchema,
+    subject: paymentReceipt.subject,
+    Component: paymentReceipt.PaymentReceipt,
   }),
   notification: define({
     propsSchema: notification.propsSchema,

@@ -172,7 +172,7 @@ export async function listUsers(
 
 export const EXPORT_LIMIT = 10_000;
 /** Byte-order mark so Excel opens the CSV as UTF-8 (₹, Hindi names). */
-const CSV_BOM = '\uFEFF';
+export const CSV_BOM = '\uFEFF';
 
 /** One CSV cell: quoted, and guarded against spreadsheet formula injection. */
 export function csvCell(value: string | number | boolean | null | undefined): string {

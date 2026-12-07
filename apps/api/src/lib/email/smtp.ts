@@ -28,6 +28,15 @@ export function createSmtpProvider({ host, port, from }: SmtpConfig): EmailProvi
         html: message.html,
         text: message.text,
         replyTo: message.replyTo,
+        ...(message.attachments?.length
+          ? {
+              attachments: message.attachments.map((file) => ({
+                filename: file.filename,
+                content: file.content,
+                contentType: file.contentType,
+              })),
+            }
+          : {}),
         headers: message.tags
           ? {
               'X-Adspherio-Tags': Object.entries(message.tags)

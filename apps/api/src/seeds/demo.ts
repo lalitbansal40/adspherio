@@ -60,6 +60,9 @@ import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model
 import { EventModel } from '@/modules/events/event.model';
 import { GeoCityModel } from '@/modules/geo/geoCity.model';
 import { PaymentOrderModel } from '@/modules/payments/paymentOrder.model';
+import { SettingModel } from '@/modules/settings/setting.model';
+import { clearSettingsCache } from '@/modules/settings/settings.service';
+import { SettingHistoryModel } from '@/modules/settings/settingHistory.model';
 import { AdUnitModel } from '@/modules/sites/adUnit.model';
 import { SiteModel } from '@/modules/sites/site.model';
 import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
@@ -199,6 +202,8 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
   if (await UserModel.exists({ email: DEMO_EMAILS.advertiser })) {
     throw new SeedRefusedError('Demo data already exists. Start again with db:reset.');
   }
+
+  await fillDemoCompanyDetails(now);
 
   const random = createRandom(20_261_207);
   const passwordHash = await hashPassword(DEMO_PASSWORD);
@@ -758,6 +763,17 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
     totalPaise: topupWithGst(paise(topupPaise), DEFAULT_SETTINGS.gstRateBps),
     method: 'upi',
     capturedAt: start,
+    provider: 'test',
+    // Demo advertiser (Maharashtra) and demo company (Maharashtra): CGST + SGST.
+    gst: {
+      rateBps: DEFAULT_SETTINGS.gstRateBps,
+      type: 'intra',
+      cgstPaise: (topupWithGst(paise(topupPaise), DEFAULT_SETTINGS.gstRateBps) - topupPaise) / 2,
+      sgstPaise: (topupWithGst(paise(topupPaise), DEFAULT_SETTINGS.gstRateBps) - topupPaise) / 2,
+      igstPaise: 0,
+      supplierGstCode: '27',
+      customerGstCode: '27',
+    },
   });
   const balance = { paidPaise: 0, promoPaise: 0, heldPaise: 0 };
   const entries: Record<string, unknown>[] = [];
@@ -852,4 +868,43 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
     earnings: earnings.size,
     walletPaidPaise: balance.paidPaise,
   };
+}
+
+/**
+ * Clearly fake company details so payments and invoices work locally (plan 04, M8). Real values
+ * are entered by an admin in Settings → Company; this never runs outside local and test.
+ */
+export const DEMO_COMPANY = {
+  legalName: 'Adspherio Demo Private Limited',
+  tradeName: 'Adspherio',
+  address: { line1: '1 Demo Tower, Demo Road', city: 'Mumbai', stateCode: 'MH', pincode: '400001' },
+  gstin: '27AAACA1234A1ZK',
+  pan: 'AAACA1234A',
+  stateCode: 'MH',
+  sacCode: '998365',
+  invoicePrefix: 'ADS',
+  creditNotePrefix: 'ADS-CN',
+  email: 'billing@demo.adspherio.test',
+  phone: '+91 00000 00000',
+  supportEmail: null,
+  supportPhone: null,
+} as const;
+
+async function fillDemoCompanyDetails(now: Date): Promise<void> {
+  const current = await SettingModel.findById('company').lean();
+  const version = (current?.version ?? 1) + 1;
+  await SettingModel.updateOne(
+    { _id: 'company' },
+    { $set: { values: DEMO_COMPANY, version } },
+    { upsert: true },
+  );
+  await SettingHistoryModel.create({
+    key: 'company',
+    version,
+    before: (current?.values as unknown) ?? null,
+    after: DEMO_COMPANY,
+    note: 'Demo company details (db:seed:demo, local only)',
+    createdAt: now,
+  });
+  clearSettingsCache();
 }

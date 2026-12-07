@@ -2,7 +2,7 @@ import { emailSchema } from '@adspherio/shared';
 import type { Types } from 'mongoose';
 
 import { templateFor, type TemplateName, type TemplateProps } from '@/emails/registry';
-import { enqueueEmail } from '@/jobs/queues';
+import { enqueueEmail, type EmailJobData } from '@/jobs/queues';
 
 import { EmailLogModel } from './emailLog.model';
 
@@ -12,6 +12,8 @@ export interface SendEmailInput<N extends TemplateName> {
   props: TemplateProps<N>;
   /** What the email is about, e.g. { type: 'invoice', id }. */
   related?: { type: string; id: Types.ObjectId | string };
+  /** Files in storage to attach (read by the worker when sending). */
+  attachments?: EmailJobData['attachments'];
 }
 
 /**
@@ -38,7 +40,14 @@ export async function sendEmail<N extends TemplateName>(
 
   try {
     // jobId = log id, so the same email can never be queued twice.
-    const jobId = await enqueue({ emailLogId, props }, { jobId: `email-${emailLogId}` });
+    const jobId = await enqueue(
+      {
+        emailLogId,
+        props,
+        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+      },
+      { jobId: `email-${emailLogId}` },
+    );
     return { emailLogId, jobId };
   } catch (error) {
     await EmailLogModel.updateOne(
