@@ -33,6 +33,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "sharp": "^0.35.6",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",

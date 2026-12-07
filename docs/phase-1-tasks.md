@@ -297,48 +297,48 @@ Foundation and common schemas here; module schemas are created inside each modul
 
 Write one schema document, then create a Mongoose model for each collection:
 
-- [ ] `users`: email, password hash, role, status, 2FA, terms accepted (version and time)
-- [ ] `sessions`: refresh tokens (hashed), device, IP, expiry
-- [ ] `advertiserProfiles`
-- [ ] `publisherProfiles`
-- [ ] `kyc`: PAN, bank details, UPI, documents (sensitive fields encrypted)
-- [ ] `categories`: name, slug, sensitive flag, active
-- [ ] `settings`: business rules, with change history
-- [ ] `wallets`: advertiser balance (cached)
-- [ ] `ledgerEntries`: never edited or deleted. Records credits, debits, reversals, adjustments and refunds
-- [ ] `paymentOrders`: Razorpay orders and payments
-- [ ] `invoices`, `creditNotes`
-- [ ] `refunds`
-- [ ] `sites`, `adUnits`
-- [ ] `campaigns`: budget, schedule, placement, targeting, bid, status history
-- [ ] `ads`: creatives, landing URL, category, review status and history
-- [ ] Geo master: `geoCountries`, `geoStates`, `geoCities`, `geoPincodes`
-- [ ] `events`: raw impressions, clicks and video events (deleted automatically after the retention period)
-- [ ] `statsHourly`, `statsDaily`: rollups
-- [ ] `publisherEarnings`: per site per day, with estimated and final amounts
-- [ ] `payouts`, `payoutBatches`
-- [ ] `notifications`, `emailLogs`
-- [ ] `auditLogs`
-- [ ] `blocklists`: IPs, IP ranges, user agents, domains
-- [ ] `fraudAlerts`
+- [x] `users`: email, password hash, role, status, 2FA, terms accepted (version and time)
+- [x] `sessions`: refresh tokens (hashed), device, IP, expiry
+- [x] `advertiserProfiles`
+- [x] `publisherProfiles`
+- [x] `kyc`: PAN, bank details, UPI, documents (sensitive fields encrypted)
+- [x] `categories`: name, slug, sensitive flag, active
+- [x] `settings`: business rules, with change history
+- [x] `wallets`: advertiser balance (cached)
+- [x] `ledgerEntries`: never edited or deleted. Records credits, debits, reversals, adjustments and refunds
+- [x] `paymentOrders`: Razorpay orders and payments
+- [x] `invoices`, `creditNotes`
+- [x] `refunds`
+- [x] `sites`, `adUnits`
+- [x] `campaigns`: budget, schedule, placement, targeting, bid, status history
+- [x] `ads`: creatives, landing URL, category, review status and history
+- [x] Geo master: `geoCountries`, `geoStates`, `geoCities`, `geoPincodes`
+- [x] `events`: raw impressions, clicks and video events (deleted automatically after the retention period)
+- [x] `statsHourly`, `statsDaily`: rollups
+- [x] `publisherEarnings`: per site per day, with estimated and final amounts
+- [x] `payouts`, `payoutBatches`
+- [x] `notifications`, `emailLogs`
+- [x] `auditLogs`
+- [x] `blocklists`: IPs, IP ranges, user agents, domains
+- [x] `fraudAlerts`
 
-**Done when:** all models exist with types and their relations are documented.
+**Done when:** all models exist with types and their relations are documented ([data-model.md](data-model.md)).
 
 ### DB-02 · Indexes and data retention · S · Needs: DB-01
 
-- [ ] Indexes for every list, filter and report query
-- [ ] Automatic deletion (TTL index) on raw events
-- [ ] Unique indexes: email, invoice number, site domain per publisher, idempotency keys
+- [x] Indexes for every list, filter and report query
+- [x] Automatic deletion (TTL index) on raw events
+- [x] Unique indexes: email, invoice number, site domain per publisher, idempotency keys
 
 ### DB-03 · Migrations and seed data · S · Needs: DB-01
 
-- [ ] Migration tool (migrate-mongo)
-- [ ] Seed data:
-  - [ ] First super admin (from env or CLI, never public signup)
-  - [ ] Categories
-  - [ ] Default settings
-  - [ ] Geo master data (GEO-01)
-- [ ] Demo seed for development: sample advertisers, publishers, sites, campaigns and events
+- [x] Migration tool (a small migrate-mongo-style runner, see plan 02 E7)
+- [x] Seed data:
+  - [x] First super admin (from env or CLI, never public signup)
+  - [x] Categories
+  - [x] Default settings
+  - [x] Geo master data: countries and Indian states now; cities and pincodes in GEO-01
+- [x] Demo seed for development: sample advertisers, publishers, sites, campaigns and events
 
 ---
 
@@ -412,13 +412,13 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### UI-01 · Web app setup and theme · S · Needs: FND-01
 
-- [ ] React + Vite + TypeScript
-- [ ] React Router, TanStack Query
-- [ ] Tailwind theme tokens from the brand page:
-  - [ ] Colours: `brand-blue` #2563EB, `brand-navy` #0B1F3A, `brand-orange` #FF7A1A, light blue, background, border, muted text, success, warning, error, info
-  - [ ] Corner radius: 8px controls, 12px cards
-  - [ ] Fonts: Plus Jakarta Sans (headings), Inter (body), tabular numbers for figures
-- [ ] shadcn/ui set up with these tokens
+- [x] React + Vite + TypeScript
+- [x] React Router, TanStack Query
+- [x] Tailwind theme tokens from the brand page:
+  - [x] Colours: `brand-blue` #2563EB, `brand-navy` #0B1F3A, `brand-orange` #FF7A1A, light blue, background, border, muted text, success, warning, error, info
+  - [x] Corner radius: 8px controls, 12px cards
+  - [x] Fonts: Plus Jakarta Sans (headings), Inter (body), tabular numbers for figures
+- [x] shadcn/ui set up with these tokens
 
 ### UI-02 · API client and login state · M · Needs: UI-01, AUTH-02
 

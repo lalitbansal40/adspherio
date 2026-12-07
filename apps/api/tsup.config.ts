@@ -1,7 +1,13 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/server.ts', 'src/worker.ts', 'src/instrument.ts', 'src/migrate.ts'],
+  entry: [
+    'src/server.ts',
+    'src/worker.ts',
+    'src/instrument.ts',
+    'src/migrate.ts',
+    'src/seed-admin.ts',
+  ],
   format: ['esm'],
   target: 'node24',
   platform: 'node',

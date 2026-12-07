@@ -71,6 +71,14 @@ const baseSchema = z.object({
     .optional(),
   /** Better Stack heartbeat URL, pinged by the system.heartbeat job. Empty = no ping. */
   HEARTBEAT_URL: z.url().optional(),
+
+  // DB-01: field encryption (KYC) and keyed hashes (PAN, IP). Create with `pnpm gen:secret`.
+  // Changing it makes stored encrypted fields unreadable: rotate with a re-encrypt migration.
+  DATA_ENCRYPTION_KEY: z.string().min(32, 'must be at least 32 characters (pnpm gen:secret)'),
+
+  // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
+  SEED_ADMIN_EMAIL: z.email().optional(),
+  SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
 });
 
 export const envSchema = baseSchema.superRefine((value, ctx) => {

@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { sentryVitePlugin } from '@sentry/vite-plugin';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -14,6 +15,7 @@ const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     ...(uploadSourceMaps
       ? [
           sentryVitePlugin({

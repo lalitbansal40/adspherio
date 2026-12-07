@@ -30,10 +30,19 @@ pnpm install
 pnpm infra:up                               # starts MongoDB, Redis, S3 storage, Mailpit
 cp apps/api/.env.example apps/api/.env      # skip if it already exists
 cp apps/web/.env.example apps/web/.env
+# set DATA_ENCRYPTION_KEY in apps/api/.env to the output of: pnpm gen:secret
+pnpm build --filter @adspherio/shared
+pnpm --filter @adspherio/api db:reset       # migrations + local admin + demo data
 pnpm dev                                    # builds shared, then starts api + worker + web
 ```
 
 Open http://localhost:5173. The page shows "Adspherio web is running" and the API health result.
+
+**Local logins after `db:reset`** (local demo data only, password `Demo@12345`):
+
+- admin: `admin@demo.adspherio.test`, or `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `apps/api/.env`
+- advertisers: `advertiser@demo.adspherio.test`, `advertiser2@demo.adspherio.test` (pending)
+- publishers: `publisher@demo.adspherio.test`, `publisher2@demo.adspherio.test` (pending)
 
 ## Commands
 
@@ -52,14 +61,18 @@ Open http://localhost:5173. The page shows "Adspherio web is running" and the AP
 
 API package commands (`pnpm --filter @adspherio/api <command>`):
 
-| Command                      | What it does                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `dev`                        | API and worker together (`dev:api` / `dev:worker` run one of them)                    |
-| `start` / `start:worker`     | Run the production build of the API / the worker (with Sentry instrumentation)        |
-| `migrate`                    | Pre-deploy migrations (placeholder until DB-03)                                       |
-| `email:test you@example.com` | Sends the test email through the queue (the worker must be running)                   |
-| `email:preview`              | React Email preview server for the templates at http://localhost:3030                 |
-| `brand:upload`               | Uploads the email logo to the public bucket of the env in `.env` (staging/production) |
+| Command                      | What it does                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------- |
+| `dev`                        | API and worker together (`dev:api` / `dev:worker` run one of them)                     |
+| `start` / `start:worker`     | Run the production build of the API / the worker (with Sentry instrumentation)         |
+| `migrate`                    | Pre-deploy migrations from the build (`node dist/migrate.js`, Render pre-deploy)       |
+| `db:migrate [command]`       | Migrations locally: `up` (default), `down [n]`, `status`, `create <name>`              |
+| `db:seed:admin --email x`    | Creates the first super admin (password from `SEED_ADMIN_PASSWORD` or a hidden prompt) |
+| `db:seed:demo`               | Adds demo advertisers, publishers, sites, campaigns, wallet and 7 days of traffic      |
+| `db:reset`                   | **Local only:** drops the database, then migrations, admin and demo data               |
+| `email:test you@example.com` | Sends the test email through the queue (the worker must be running)                    |
+| `email:preview`              | React Email preview server for the templates at http://localhost:3030                  |
+| `brand:upload`               | Uploads the email logo to the public bucket of the env in `.env` (staging/production)  |
 
 ## Local URLs and ports
 
@@ -75,6 +88,7 @@ API package commands (`pnpm --filter @adspherio/api <command>`):
 | Mailpit UI          | http://localhost:8026              | View the caught emails                                                                                       |
 | Job dashboard       | http://localhost:4000/admin/queues | Bull Board. Basic auth: `BULL_BOARD_USER` / `BULL_BOARD_PASSWORD` in `apps/api/.env`. Never on in production |
 | Upload test page    | http://localhost:5173/dev/upload   | Dev only: presign → upload → confirm                                                                         |
+| Theme preview       | http://localhost:5173/dev/theme    | Dev only: brand colours, fonts, radius and base components                                                   |
 
 All host ports can be changed with environment variables when running `pnpm infra:up`: `MONGO_PORT`, `REDIS_PORT`, `S3_PORT`, `S3_CONSOLE_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`.
 
@@ -99,6 +113,22 @@ All host ports can be changed with environment variables when running `pnpm infr
 | `Unsupported engine` / wrong Node            | Run `fnm use` or `nvm use` in the repo (reads `.nvmrc`).                                                                                                        |
 | MongoDB container keeps restarting           | MongoDB 8.0 and 8.3+ do not start on Linux kernels 6.19.0–7.0.13 (SERVER-121912). The compose file pins `mongo:8.2`, which works. Check with `pnpm infra:logs`. |
 | API says `Invalid environment configuration` | Copy `apps/api/.env.example` to `apps/api/.env`, or add the variable it names.                                                                                  |
+
+## Database
+
+- Every collection, its links and its indexes: [docs/data-model.md](docs/data-model.md). Models live in `apps/api/src/modules/<module>/<name>.model.ts` and are listed in `apps/api/src/models.ts`.
+- Migrations are TypeScript files in `apps/api/src/migrations`, listed in order in `index.ts`. Create one with `pnpm --filter @adspherio/api db:migrate create <name>`. Never edit a migration that has run anywhere.
+- `sanitizeFilter` is on: wrap query operators with `trusted()` from `mongoose`, e.g. `{ _id: trusted({ $in: ids }) }`.
+- KYC numbers are encrypted with `DATA_ENCRYPTION_KEY` (`lib/crypto.ts`). Use a different key per environment and never change it once data exists.
+
+## Web UI
+
+- Tailwind CSS v4. The brand tokens are in `apps/web/src/styles/globals.css`, for example:
+  - colours: `bg-brand-blue`, `text-brand-navy`, `text-muted-foreground`, `bg-success/10`
+  - corners: `rounded-control` (8px), `rounded-card` (12px)
+  - fonts: `font-heading`
+- shadcn/ui components are in `apps/web/src/components/ui`, with `components.json` for `pnpm dlx shadcn@latest add <component>`. Combine classes with `cn()` from `@/lib/utils`.
+- Data fetching uses TanStack Query (`src/lib/queryClient.ts`): 4xx errors are never retried, and neither are mutations.
 
 ## Background jobs
 

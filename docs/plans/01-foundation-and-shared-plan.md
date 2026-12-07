@@ -390,6 +390,7 @@ adspherio/
    | `SUPPORT_EMAIL`, `SUPPORT_PHONE`           | (values)                                                    | FND-08                                                                               |
    | `SENTRY_DSN`                               | empty locally                                               | FND-11                                                                               |
    | `METRICS_TOKEN`                            | (secret)                                                    | FND-11                                                                               |
+   | `DATA_ENCRYPTION_KEY`                      | (secret, `pnpm gen:secret`)                                 | DB-01 (added in plan 02)                                                             |
 
 5. Required-ness depends on the environment. For example, `RESEND_API_KEY` is required only when `EMAIL_PROVIDER=resend`, and `SENTRY_DSN` only in staging and production.
 6. Later tasks add their own variables here (JWT secrets in AUTH, Razorpay in WAL, MaxMind in GEO). **Rule:** every new variable goes into the schema **and** `.env.example` in the same commit.

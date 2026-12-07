@@ -1,45 +1,74 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Activity, CircleCheck, CircleX } from 'lucide-react';
 
 import { VERSION } from '@adspherio/shared';
 import { formatINR, paise } from '@adspherio/shared/money';
 
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { webEnv } from '@/config/env';
+import { BRAND_LOGO_URL } from '@/lib/brand';
 
-type HealthState =
-  { status: 'loading' } | { status: 'ok'; body: unknown } | { status: 'error'; message: string };
+async function fetchHealth(): Promise<unknown> {
+  const res = await fetch(`${webEnv.VITE_API_URL}/health`);
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  return res.json() as Promise<unknown>;
+}
 
+/** Temporary home page until the auth layouts (UI-03). Shows that web, shared and API work. */
 export function App() {
-  const [health, setHealth] = useState<HealthState>({ status: 'loading' });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${webEnv.VITE_API_URL}/health`, { signal: controller.signal })
-      .then(async (res) => setHealth({ status: 'ok', body: (await res.json()) as unknown }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setHealth({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Request failed',
-        });
-      });
-    return () => controller.abort();
-  }, []);
+  const health = useQuery({ queryKey: ['health'], queryFn: fetchHealth });
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 32 }}>
-      <h1>Adspherio web is running</h1>
-      <p>
-        Shared package v{VERSION} works:{' '}
-        <strong data-testid="money">{formatINR(paise(118_000))}</strong>
-      </p>
-      <p>API health:</p>
-      <pre data-testid="health">
-        {health.status === 'loading'
-          ? 'loading…'
-          : health.status === 'ok'
-            ? JSON.stringify(health.body)
-            : `error: ${health.message}`}
-      </pre>
+    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 p-6">
+      <img src={BRAND_LOGO_URL} alt="Adspherio" className="h-10 w-fit" />
+      <div className="space-y-2">
+        <h1 className="text-3xl">Adspherio web is running</h1>
+        <p className="text-muted-foreground">
+          Ad platform for advertisers and publishers. Panels arrive with the login milestone.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>System check</CardTitle>
+          <CardDescription>Shared package v{VERSION} and the API health endpoint.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Money formatting</span>
+            <strong data-testid="money" className="text-lg text-brand-navy">
+              {formatINR(paise(118_000))}
+            </strong>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-sm text-muted-foreground">API health</span>
+            {health.isPending ? (
+              <Badge variant="outline">
+                <Activity /> checking…
+              </Badge>
+            ) : health.isSuccess ? (
+              <Badge variant="success">
+                <CircleCheck /> up
+              </Badge>
+            ) : (
+              <Badge variant="error">
+                <CircleX /> down
+              </Badge>
+            )}
+          </div>
+          <pre
+            data-testid="health"
+            className="overflow-x-auto rounded-control bg-muted p-3 text-xs text-muted-foreground"
+          >
+            {health.isPending
+              ? 'loading…'
+              : health.isSuccess
+                ? JSON.stringify(health.data)
+                : `error: ${health.error.message}`}
+          </pre>
+        </CardContent>
+      </Card>
     </main>
   );
 }

@@ -26,6 +26,7 @@ const valid = {
   SMTP_PORT: '1026',
   SUPPORT_EMAIL: 'support@adspherio.com',
   SUPPORT_PHONE: '+91 00000 00000',
+  DATA_ENCRYPTION_KEY: 'test-only-data-encryption-key-not-a-secret-0123456789',
 };
 
 describe('parseEnv', () => {
@@ -81,6 +82,29 @@ describe('parseEnv', () => {
         BULL_BOARD_PASSWORD: 'longenough',
       }).ok,
     ).toBe(true);
+  });
+
+  it('requires a long DATA_ENCRYPTION_KEY and never prints it', () => {
+    const { DATA_ENCRYPTION_KEY: _key, ...withoutKey } = valid;
+    const missing = parseEnv(withoutKey);
+    expect(missing.ok).toBe(false);
+    if (!missing.ok) expect(missing.problems.join()).toContain('DATA_ENCRYPTION_KEY');
+    const short = parseEnv({ ...valid, DATA_ENCRYPTION_KEY: 'too-short-secret' });
+    expect(short.ok).toBe(false);
+    if (!short.ok) {
+      expect(short.problems.join()).toContain('at least 32 characters');
+      expect(short.problems.join()).not.toContain('too-short-secret');
+    }
+  });
+
+  it('accepts optional seed admin values', () => {
+    const result = parseEnv({
+      ...valid,
+      SEED_ADMIN_EMAIL: 'root@example.com',
+      SEED_ADMIN_PASSWORD: '',
+    });
+    expect(result.ok && result.env.SEED_ADMIN_EMAIL).toBe('root@example.com');
+    expect(parseEnv({ ...valid, SEED_ADMIN_EMAIL: 'not-an-email' }).ok).toBe(false);
   });
 
   it('rejects a non-mongodb URI', () => {
