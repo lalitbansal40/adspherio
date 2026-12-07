@@ -5,3 +5,4 @@ export * from './uploadPurposes';
 export * from './categories';
 export * from './targeting';
 export * from './defaults';
+export * from './legal';

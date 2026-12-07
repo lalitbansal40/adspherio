@@ -96,7 +96,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   // 9. Routes
   app.use(healthRouter);
-  app.use('/api/v1', createApiRouter({ appEnv, metricsToken }));
+  app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
   options.configure?.(app);
 
   // 10–11. 404 and errors

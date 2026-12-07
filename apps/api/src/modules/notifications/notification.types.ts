@@ -1,0 +1,314 @@
+/**
+ * Every notification type (NTF-01, decision L10). One entry gives the in-app text, the email text
+ * and whether the email can be switched off. NTF-03 adds the money, campaign and payout types.
+ */
+import type { NotificationTypeInfo } from '@adspherio/shared';
+
+export type NotificationCategory = NotificationTypeInfo['category'];
+export type NotificationLevel = 'info' | 'success' | 'warning' | 'error';
+
+export interface BuiltNotification {
+  title: string;
+  body: string;
+  /** Path in the web app, for example `/settings/security`. */
+  link?: string;
+  level: NotificationLevel;
+  email: {
+    paragraphs: string[];
+    details?: { label: string; value: string }[];
+    notice?: { tone: 'info' | 'warning'; text: string };
+    ctaLabel?: string;
+  };
+}
+
+interface TypeDefinition<D> {
+  label: string;
+  category: NotificationCategory;
+  /** Security, money and account-decision emails are always sent. */
+  emailRequired: boolean;
+  /** Who can receive it (shown in that role's settings). */
+  audience: readonly ('admin' | 'advertiser' | 'publisher')[];
+  build: (data: D) => BuiltNotification;
+}
+
+const define = <D>(definition: TypeDefinition<D>) => definition;
+const EVERYONE = ['admin', 'advertiser', 'publisher'] as const;
+const CUSTOMERS = ['advertiser', 'publisher'] as const;
+const NOT_YOU =
+  'Not you? Change your password now and log out of all devices from the security settings.';
+
+export const NOTIFICATION_TYPES = {
+  'security.new_login': define<{ device: string; time: string; location?: string }>({
+    label: 'Login from a new device',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: (data) => ({
+      title: 'New login to your account',
+      body: `${data.device} · ${data.time}`,
+      link: '/settings/security',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          'We noticed a login to your Adspherio account from a device you have not used before.',
+        ],
+        details: [
+          { label: 'Device', value: data.device },
+          { label: 'Time', value: data.time },
+          ...(data.location ? [{ label: 'Location', value: data.location }] : []),
+        ],
+        notice: { tone: 'warning', text: NOT_YOU },
+        ctaLabel: 'Review security',
+      },
+    }),
+  }),
+  'security.password_changed': define<{ time: string }>({
+    label: 'Password changed',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: (data) => ({
+      title: 'Your password was changed',
+      body: `Changed on ${data.time}. Other devices were logged out.`,
+      link: '/settings/security',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `The password of your Adspherio account was changed on ${data.time}. You were logged out on your other devices.`,
+        ],
+        notice: {
+          tone: 'warning',
+          text: 'Not you? Reset your password at once from the login page and contact support.',
+        },
+        ctaLabel: 'Open security settings',
+      },
+    }),
+  }),
+  'security.email_changed': define<{ newEmail: string; time: string }>({
+    label: 'Email address changed',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: (data) => ({
+      title: 'Your login email was changed',
+      body: `Your account now uses ${data.newEmail}.`,
+      link: '/settings/profile',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `The login email of your Adspherio account was changed to ${data.newEmail} on ${data.time}. This address will no longer receive account emails.`,
+        ],
+        notice: {
+          tone: 'warning',
+          text: 'Not you? Contact support straight away so we can secure your account.',
+        },
+      },
+    }),
+  }),
+  'security.account_locked': define<{ minutes: number }>({
+    label: 'Account temporarily locked',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: (data) => ({
+      title: 'Too many wrong passwords',
+      body: `Login is locked for ${data.minutes} minutes.`,
+      link: '/forgot-password',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Someone entered the wrong password for your account several times, so logging in is locked for ${data.minutes} minutes.`,
+        ],
+        notice: {
+          tone: 'warning',
+          text: 'If this was not you, reset your password after the lock ends.',
+        },
+        ctaLabel: 'Reset password',
+      },
+    }),
+  }),
+  'security.two_factor_enabled': define<Record<string, never>>({
+    label: 'Two-factor login turned on',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: () => ({
+      title: 'Two-factor login is on',
+      body: 'Logging in now also needs a code from your authenticator app.',
+      link: '/settings/security',
+      level: 'success',
+      email: {
+        paragraphs: [
+          'Two-factor login is now on for your account. Keep your backup codes somewhere safe: each works once if you lose your phone.',
+        ],
+        notice: { tone: 'warning', text: NOT_YOU },
+      },
+    }),
+  }),
+  'security.two_factor_disabled': define<Record<string, never>>({
+    label: 'Two-factor login turned off',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: () => ({
+      title: 'Two-factor login is off',
+      body: 'Your account is now protected by your password only.',
+      link: '/settings/security',
+      level: 'warning',
+      email: {
+        paragraphs: ['Two-factor login was turned off for your account.'],
+        notice: { tone: 'warning', text: NOT_YOU },
+        ctaLabel: 'Turn it on again',
+      },
+    }),
+  }),
+  'security.two_factor_reset': define<Record<string, never>>({
+    label: 'Two-factor login reset by an admin',
+    category: 'security',
+    emailRequired: true,
+    audience: EVERYONE,
+    build: () => ({
+      title: 'Your two-factor login was reset',
+      body: 'An Adspherio admin reset it at your request. Set it up again.',
+      link: '/settings/security',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          'An Adspherio admin reset the two-factor login of your account, usually because you lost your phone. Your old codes and backup codes no longer work.',
+        ],
+        notice: { tone: 'warning', text: 'Did not ask for this? Contact support straight away.' },
+        ctaLabel: 'Set up two-factor login',
+      },
+    }),
+  }),
+  'account.under_review': define<{ role: string }>({
+    label: 'Profile sent for review',
+    category: 'account',
+    emailRequired: false,
+    audience: CUSTOMERS,
+    build: () => ({
+      title: 'Your profile is under review',
+      body: 'We usually review new accounts within 1 working day.',
+      link: '/pending',
+      level: 'info',
+      email: {
+        paragraphs: [
+          'Thanks for completing your profile. Our team usually reviews new accounts within 1 working day, and we will email you as soon as it is done.',
+        ],
+      },
+    }),
+  }),
+  'account.approved': define<{ role: string }>({
+    label: 'Account approved',
+    category: 'account',
+    emailRequired: true,
+    audience: CUSTOMERS,
+    build: (data) => ({
+      title: 'Your account is approved',
+      body:
+        data.role === 'publisher'
+          ? 'Add your first website to start earning.'
+          : 'Add funds and create your first campaign.',
+      link: '/',
+      level: 'success',
+      email: {
+        paragraphs: [
+          'Good news: your Adspherio account has been approved.',
+          data.role === 'publisher'
+            ? 'Next, add your website and verify that you own it. Each website is reviewed before ads run on it.'
+            : 'Next, add funds to your wallet and create your first campaign.',
+        ],
+        ctaLabel: 'Open Adspherio',
+      },
+    }),
+  }),
+  'account.rejected': define<{ reason: string; note?: string }>({
+    label: 'Account not approved',
+    category: 'account',
+    emailRequired: true,
+    audience: CUSTOMERS,
+    build: (data) => ({
+      title: 'Your account needs changes',
+      body: data.note ? `${data.reason}: ${data.note}` : data.reason,
+      link: '/rejected',
+      level: 'error',
+      email: {
+        paragraphs: [
+          'We could not approve your Adspherio account yet. You can fix the details and send it again.',
+        ],
+        details: [
+          { label: 'Reason', value: data.reason },
+          ...(data.note ? [{ label: 'Note', value: data.note }] : []),
+        ],
+        ctaLabel: 'Edit and resubmit',
+      },
+    }),
+  }),
+  'account.suspended': define<{ reason: string }>({
+    label: 'Account suspended',
+    category: 'account',
+    emailRequired: true,
+    audience: CUSTOMERS,
+    build: (data) => ({
+      title: 'Your account is suspended',
+      body: data.reason,
+      link: '/suspended',
+      level: 'error',
+      email: {
+        paragraphs: [
+          'Your Adspherio account has been suspended. While it is suspended, campaigns do not run and ads are not shown on your sites.',
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        notice: {
+          tone: 'info',
+          text: 'If you think this is a mistake, reply to this email or contact support.',
+        },
+      },
+    }),
+  }),
+  'account.reactivated': define<Record<string, never>>({
+    label: 'Account reactivated',
+    category: 'account',
+    emailRequired: true,
+    audience: CUSTOMERS,
+    build: () => ({
+      title: 'Your account is active again',
+      body: 'Everything paused by the suspension has been restored.',
+      link: '/',
+      level: 'success',
+      email: {
+        paragraphs: [
+          'Your Adspherio account is active again. Campaigns and ads paused by the suspension have been restored.',
+        ],
+        ctaLabel: 'Open Adspherio',
+      },
+    }),
+  }),
+  'admin.approval_needed': define<{ name: string; role: string; userId: string }>({
+    label: 'New account waiting for approval',
+    category: 'account',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `New ${data.role} waiting for approval`,
+      body: data.name,
+      link: `/admin/users/${data.userId}`,
+      level: 'info',
+      email: {
+        paragraphs: [
+          `${data.name} completed their ${data.role} profile and is waiting for approval.`,
+        ],
+        ctaLabel: 'Review account',
+      },
+    }),
+  }),
+} as const;
+
+export type NotificationType = keyof typeof NOTIFICATION_TYPES;
+export type NotificationData<T extends NotificationType> = Parameters<
+  (typeof NOTIFICATION_TYPES)[T]['build']
+>[0];
+
+export function isNotificationType(type: string): type is NotificationType {
+  return Object.hasOwn(NOTIFICATION_TYPES, type);
+}

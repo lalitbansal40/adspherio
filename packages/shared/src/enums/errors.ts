@@ -5,6 +5,10 @@ export const ErrorCode = {
   ValidationError: 'VALIDATION_ERROR',
   Unauthorized: 'UNAUTHORIZED',
   Forbidden: 'FORBIDDEN',
+  /** Logged in, but the account is not active yet (or suspended): show the status screen. */
+  AccountNotActive: 'ACCOUNT_NOT_ACTIVE',
+  /** Admin without 2FA: only 2FA setup, /me and logout work until it is on (AUTH-04). */
+  TwoFactorSetupRequired: 'TWO_FACTOR_SETUP_REQUIRED',
   NotFound: 'NOT_FOUND',
   Conflict: 'CONFLICT',
   PayloadTooLarge: 'PAYLOAD_TOO_LARGE',
@@ -20,6 +24,8 @@ export const ERROR_HTTP_STATUS = {
   VALIDATION_ERROR: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
+  ACCOUNT_NOT_ACTIVE: 403,
+  TWO_FACTOR_SETUP_REQUIRED: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
   PAYLOAD_TOO_LARGE: 413,

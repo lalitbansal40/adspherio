@@ -7,6 +7,9 @@ export const SESSION_REVOKE_REASONS = [
   'token_reuse',
   'admin',
   'account_suspended',
+  /** Replaced by a newer session in the same family on refresh (decision L2). */
+  'rotated',
+  'admin_disabled',
 ] as const;
 
 /**
@@ -24,6 +27,8 @@ const sessionSchema = new Schema(
     ipHash: { type: String },
     /** Coarse location from GEO-02, for the sessions list and new-device emails. */
     location: { type: String, maxlength: 100 },
+    /** When the user logged in on this device (kept across refresh rotations). */
+    familyStartedAt: { type: Date, required: true, default: () => new Date() },
     lastUsedAt: { type: Date, required: true, default: () => new Date() },
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date },

@@ -2,7 +2,6 @@
  * The ONLY file allowed to read `process.env` (enforced by ESLint).
  *
  * Variables are added by the task that first needs them:
- * - AUTH:   JWT / session secrets
  * - WAL:    Razorpay keys
  * - GEO:    MaxMind licence key
  * Rule: every new variable goes into this schema AND apps/api/.env.example in the same commit.
@@ -76,6 +75,11 @@ const baseSchema = z.object({
   // Changing it makes stored encrypted fields unreadable: rotate with a re-encrypt migration.
   DATA_ENCRYPTION_KEY: z.string().min(32, 'must be at least 32 characters (pnpm gen:secret)'),
 
+  // AUTH-02: access tokens (JWT HS256) and the refresh cookie
+  JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters (pnpm gen:secret)'),
+  /** Secure flag on the refresh cookie. Only `false` locally over http; forced on in staging/production. */
+  AUTH_COOKIE_SECURE: booleanString.default(true),
+
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
@@ -106,6 +110,23 @@ export const envSchema = baseSchema.superRefine((value, ctx) => {
         });
       }
     }
+  }
+  if (
+    (value.APP_ENV === 'staging' || value.APP_ENV === 'production') &&
+    !value.AUTH_COOKIE_SECURE
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['AUTH_COOKIE_SECURE'],
+      message: `must be true when APP_ENV=${value.APP_ENV}`,
+    });
+  }
+  if (value.JWT_ACCESS_SECRET === value.DATA_ENCRYPTION_KEY) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['JWT_ACCESS_SECRET'],
+      message: 'must be different from DATA_ENCRYPTION_KEY',
+    });
   }
   if (value.APP_ENV === 'local' && (!value.BULL_BOARD_USER || !value.BULL_BOARD_PASSWORD)) {
     ctx.addIssue({

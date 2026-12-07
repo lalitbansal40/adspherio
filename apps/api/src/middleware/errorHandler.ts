@@ -90,6 +90,9 @@ export function createErrorHandler(options: { exposeInternal: boolean }): ErrorR
       captureRequestError(error, requestId);
     } else log.debug({ code: normalised.code, requestId }, 'request rejected');
 
+    if (error instanceof AppError && error.retryAfterSeconds) {
+      res.setHeader('Retry-After', String(Math.max(1, Math.ceil(error.retryAfterSeconds))));
+    }
     const body: ApiError = { success: false, error: { ...normalised, requestId } };
     res.status(status).json(body);
   };

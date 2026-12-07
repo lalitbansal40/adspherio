@@ -2,7 +2,7 @@ import { render, toPlainText } from '@react-email/render';
 import { createElement } from 'react';
 
 import type { Brand } from './brand';
-import { templates, type TemplateName, type TemplateProps } from './registry';
+import { templateFor, type TemplateName, type TemplateProps } from './registry';
 
 export interface RenderedEmail {
   subject: string;
@@ -16,7 +16,7 @@ export async function renderEmail<N extends TemplateName>(
   props: TemplateProps<N>,
   brand: Brand,
 ): Promise<RenderedEmail> {
-  const template = templates[name];
+  const template = templateFor(name);
   const parsed = template.propsSchema.parse(props);
   const html = await render(createElement(template.Component, { ...parsed, brand }));
   return { subject: template.subject(parsed), html, text: toPlainText(html) };
