@@ -24,6 +24,7 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>): Router {
     controller.resendVerification,
   );
   router.post('/login', validate(schemas.loginSchemas), controller.login);
+  router.post('/login/2fa', validate(schemas.twoFactorLoginSchemas), controller.loginTwoFactor);
   router.post('/refresh', csrf, controller.refresh);
   router.post('/logout', csrf, controller.logout);
   router.post('/logout-all', loggedIn, controller.logoutAll);
@@ -39,6 +40,7 @@ export function createAuthRouter(allowedOrigins: ReadonlySet<string>): Router {
     validate(schemas.changePasswordSchemas),
     controller.changePassword,
   );
+  router.post('/accept-invite', validate(schemas.acceptInviteSchemas), controller.acceptInvite);
   router.post(
     '/confirm-email-change',
     validate(schemas.confirmEmailChangeSchemas),

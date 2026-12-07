@@ -6,11 +6,13 @@ import { requestContext } from '@/lib/requestContext';
 import { verifyAccessToken } from '@/lib/tokens';
 import { authOf } from '@/middleware/auth';
 import { valid } from '@/middleware/validate';
+import { acceptInvite as acceptAdminInvite } from '@/modules/admin/adminUsers.service';
 import { confirmEmailChange } from '@/modules/me/me.service';
 
 import * as schemas from './auth.schemas';
 import * as authService from './auth.service';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from './cookies';
+import * as twoFactor from './twoFactor.service';
 
 const ACCEPTED_MESSAGE = 'If the details are correct, you will get an email shortly.';
 
@@ -107,4 +109,20 @@ export const changePassword: RequestHandler = async (req, res) => {
 export const confirmEmail: RequestHandler = async (req, res) => {
   const { body } = valid(req, schemas.confirmEmailChangeSchemas);
   ok(res, await confirmEmailChange(body.token, requestContext(req)));
+};
+
+export const loginTwoFactor: RequestHandler = async (req, res) => {
+  const { body } = valid(req, schemas.twoFactorLoginSchemas);
+  const result = await twoFactor.completeLogin(body, requestContext(req));
+  const data: LoginResponse = {
+    step: 'done',
+    ...sendTokens(res, result.tokens),
+    user: result.user,
+  };
+  ok(res, data);
+};
+
+export const acceptInvite: RequestHandler = async (req, res) => {
+  const { body } = valid(req, schemas.acceptInviteSchemas);
+  ok(res, await acceptAdminInvite(body, requestContext(req)));
 };

@@ -7,6 +7,7 @@ import type { Model } from 'mongoose';
 import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
 import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model';
 import { AdModel } from '@/modules/ads/ad.model';
+import { AdminNoteModel } from '@/modules/admin/adminNote.model';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { AuthTokenModel } from '@/modules/auth/authToken.model';
 import { SessionModel } from '@/modules/auth/session.model';
@@ -76,6 +77,7 @@ export const ALL_MODELS: readonly Model<never>[] = [
   NotificationModel,
   EmailLogModel,
   AuditLogModel,
+  AdminNoteModel,
   BlocklistModel,
   FraudAlertModel,
 ] as unknown as readonly Model<never>[];

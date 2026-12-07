@@ -5,3 +5,5 @@ export * from './pagination';
 export * from './auth';
 export * from './account';
 export * from './notification';
+export * from './profile';
+export * from './admin';

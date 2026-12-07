@@ -1,5 +1,8 @@
 import {
   changeEmailRequestSchema,
+  regenerateBackupCodesRequestSchema,
+  twoFactorConfirmRequestSchema,
+  twoFactorDisableRequestSchema,
   objectIdSchema,
   updateMeRequestSchema,
   updateNotificationPrefsRequestSchema,
@@ -12,6 +15,7 @@ import { requestContext } from '@/lib/requestContext';
 import { ALL_ROLES, authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
 import { getMe } from '@/modules/auth/auth.service';
+import * as twoFactor from '@/modules/auth/twoFactor.service';
 import { listPreferences, updatePreferences } from '@/modules/notifications/notification.service';
 
 import * as meService from './me.service';
@@ -20,6 +24,37 @@ const updateSchemas = { body: updateMeRequestSchema };
 const emailSchemas = { body: changeEmailRequestSchema };
 const sessionParams = { params: z.strictObject({ id: objectIdSchema }) };
 const prefsSchemas = { body: updateNotificationPrefsRequestSchema };
+const confirm2faSchemas = { body: twoFactorConfirmRequestSchema };
+const disable2faSchemas = { body: twoFactorDisableRequestSchema };
+const backupSchemas = { body: regenerateBackupCodesRequestSchema };
+
+const setup2faHandler: RequestHandler = async (req, res) => {
+  ok(res, await twoFactor.startSetup(authOf(req).userId));
+};
+
+const confirm2faHandler: RequestHandler = async (req, res) => {
+  const { body } = valid(req, confirm2faSchemas);
+  ok(res, {
+    backupCodes: await twoFactor.confirmSetup(authOf(req).userId, body.code, requestContext(req)),
+  });
+};
+
+const disable2faHandler: RequestHandler = async (req, res) => {
+  const { body } = valid(req, disable2faSchemas);
+  await twoFactor.disable(authOf(req).userId, body, requestContext(req));
+  res.status(204).end();
+};
+
+const backupCodesHandler: RequestHandler = async (req, res) => {
+  const { body } = valid(req, backupSchemas);
+  ok(res, {
+    backupCodes: await twoFactor.regenerateBackupCodes(
+      authOf(req).userId,
+      body.code,
+      requestContext(req),
+    ),
+  });
+};
 
 const getMeHandler: RequestHandler = async (req, res) => ok(res, await getMe(authOf(req).userId));
 
@@ -69,11 +104,11 @@ const updatePrefsHandler: RequestHandler = async (req, res) => {
  * GET /me also works for admins who have not set up 2FA yet (the web app needs it to redirect).
  */
 export const meRouter: Router = Router();
-meRouter.get(
-  '/',
-  authorize({ roles: ALL_ROLES, active: false, allowWithoutTwoFactor: true }),
-  getMeHandler,
-);
+const beforeTwoFactor = authorize({ roles: ALL_ROLES, active: false, allowWithoutTwoFactor: true });
+meRouter.get('/', beforeTwoFactor, getMeHandler);
+// 2FA setup must work for admins who do not have it yet (AUTH-04).
+meRouter.post('/2fa/setup', beforeTwoFactor, setup2faHandler);
+meRouter.post('/2fa/confirm', beforeTwoFactor, validate(confirm2faSchemas), confirm2faHandler);
 meRouter.use(authorize({ roles: ALL_ROLES, active: false }));
 meRouter.patch('/', validate(updateSchemas), updateMeHandler);
 meRouter.post('/email', validate(emailSchemas), changeEmailHandler);
@@ -82,3 +117,5 @@ meRouter.get('/sessions', sessionsHandler);
 meRouter.delete('/sessions/:id', validate(sessionParams), revokeSessionHandler);
 meRouter.get('/notification-preferences', prefsHandler);
 meRouter.put('/notification-preferences', validate(prefsSchemas), updatePrefsHandler);
+meRouter.post('/2fa/disable', validate(disable2faSchemas), disable2faHandler);
+meRouter.post('/2fa/backup-codes', validate(backupSchemas), backupCodesHandler);

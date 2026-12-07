@@ -70,6 +70,8 @@ const userSchema = new Schema(
           reason: { type: String, required: true, maxlength: 2_000 },
           at: { type: Date, required: true },
           by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+          /** Status before the suspension, restored on reactivation (ADM-02). */
+          previousStatus: { type: String, enum: Object.values(AccountStatus) },
         },
         { _id: false },
       ),

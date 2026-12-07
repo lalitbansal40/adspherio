@@ -1,6 +1,8 @@
 import { Router } from 'express';
 
 import type { AppEnv } from '@/app';
+import { advertiserProfileRouter, publisherProfileRouter } from '@/modules/accounts/profile.routes';
+import { adminRouter } from '@/modules/admin/admin.routes';
 import { createAuthRouter } from '@/modules/auth/auth.routes';
 import { meRouter } from '@/modules/me/me.routes';
 import { notificationsRouter } from '@/modules/notifications/notification.routes';
@@ -24,6 +26,9 @@ export function createApiRouter({
   router.use('/auth', createAuthRouter(allowedOrigins));
   router.use('/me', meRouter);
   router.use('/notifications', notificationsRouter);
+  router.use('/advertiser/profile', advertiserProfileRouter);
+  router.use('/publisher/profile', publisherProfileRouter);
+  router.use('/admin', adminRouter);
   if (isSystemMounted(appEnv)) {
     router.use('/system', createSystemRouter(appEnv, metricsToken));
   }
