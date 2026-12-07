@@ -219,6 +219,24 @@ export const routes: RouteObject[] = [
                     element: <RequireRole roles={['advertiser']} />,
                     children: [
                       { path: 'advertiser', ...page(homes, 'AdvertiserHome'), ...title('Home') },
+                      {
+                        path: 'advertiser/wallet',
+                        ...title('Wallet'),
+                        children: [
+                          {
+                            index: true,
+                            ...page(() => import('./pages/wallet/WalletPage'), 'WalletPage'),
+                          },
+                          {
+                            path: 'payments/:orderId',
+                            ...page(
+                              () => import('./pages/wallet/PaymentStatusPage'),
+                              'PaymentStatusPage',
+                            ),
+                            ...title('Payment'),
+                          },
+                        ],
+                      },
                     ],
                   },
                   {
@@ -266,6 +284,22 @@ export const routes: RouteObject[] = [
                         path: 'audit-log',
                         ...page(() => import('./pages/admin/AuditLogPage'), 'AuditLogPage'),
                         ...title('Audit log'),
+                      },
+                      {
+                        path: 'invoices',
+                        ...page(
+                          () => import('./pages/admin/AdminInvoicesPage'),
+                          'AdminInvoicesPage',
+                        ),
+                        ...title('Invoices'),
+                      },
+                      {
+                        path: 'settings',
+                        ...page(
+                          () => import('./pages/admin/AdminSettingsPage'),
+                          'AdminSettingsPage',
+                        ),
+                        ...title('Platform settings'),
                       },
                     ],
                   },

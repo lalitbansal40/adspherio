@@ -525,55 +525,55 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### WAL-01 · Wallet ledger · M · Needs: DB-01, SHR-04
 
-- [ ] One wallet per advertiser
-- [ ] Ledger entries are never edited or deleted. Types:
-  - [ ] Top-up credit
-  - [ ] Ad spend debit
-  - [ ] Invalid-traffic reversal credit
-  - [ ] Refund debit
-  - [ ] Admin adjustment (credit or debit)
-  - [ ] Promotional credit
-- [ ] Balance equals the sum of entries. A cached balance is updated in the same MongoDB transaction as each entry
-- [ ] Idempotency keys, so the same entry is never written twice
-- [ ] Balance never goes negative (spend is capped, see SRV-04)
-- [ ] Promotional and paid credit are tracked separately (only paid credit is refundable)
+- [x] One wallet per advertiser
+- [x] Ledger entries are never edited or deleted. Types:
+  - [x] Top-up credit
+  - [x] Ad spend debit
+  - [x] Invalid-traffic reversal credit
+  - [x] Refund debit
+  - [x] Admin adjustment (credit or debit)
+  - [x] Promotional credit
+- [x] Balance equals the sum of entries. A cached balance is updated in the same MongoDB transaction as each entry
+- [x] Idempotency keys, so the same entry is never written twice
+- [x] Balance never goes negative (spend is capped in `spendFromWallet`; SRV-04 stops serving at zero)
+- [x] Promotional and paid credit are tracked separately (only paid credit is refundable)
 
 **Done when:** tests prove the balance always equals the ledger sum, even with parallel writes.
 
 ### WAL-02 · Razorpay integration · M · Needs: WAL-01
 
-- [ ] Create a Razorpay order for the top-up amount plus GST
-- [ ] Checkout with UPI, cards and net banking
-- [ ] Verify the payment signature on return
-- [ ] **Webhooks** (`payment.captured`, `payment.failed`, `refund.processed`): signature checked, safe to receive twice
-- [ ] The wallet is credited only once per payment, even if the page return and the webhook both arrive
-- [ ] Pending, failed and success screens
-- [ ] Razorpay test mode for development
+- [x] Create a Razorpay order for the top-up amount plus GST
+- [x] Checkout with UPI, cards and net banking
+- [x] Verify the payment signature on return
+- [x] **Webhooks** (`payment.captured`, `payment.failed`, `refund.processed`): signature checked, safe to receive twice
+- [x] The wallet is credited only once per payment, even if the page return and the webhook both arrive
+- [x] Pending, failed and success screens
+- [x] Razorpay test mode for development (plus a local `test` gateway that needs no keys)
 
 ### WAL-03 · Wallet page (advertiser) · S · Needs: WAL-02, UI-04
 
-- [ ] Current balance; amount reserved by running campaigns today (shown only)
-- [ ] "Add funds":
-  - [ ] Minimum amount from settings
-  - [ ] Quick amount buttons
-  - [ ] GST breakdown shown before payment
-- [ ] Transaction history: filter by type and date, CSV export
-- [ ] Advertiser sets their own low-balance alert amount
+- [x] Current balance; amount reserved by running campaigns today (shown only: sum of their daily budgets, capped at the balance)
+- [x] "Add funds":
+  - [x] Minimum amount from settings
+  - [x] Quick amount buttons
+  - [x] GST breakdown shown before payment
+- [x] Transaction history: filter by type and date, CSV export
+- [x] Advertiser sets their own low-balance alert amount (the alert itself is sent by WAL-05)
 
 ### WAL-04 · GST invoices · M · Needs: WAL-02
 
-- [ ] One invoice for every successful top-up
-- [ ] Invoice number series per financial year, for example `ADS/2026-27/000123`, with no gaps
-- [ ] Company details from settings: name, address, GSTIN, state
-- [ ] Advertiser details: name, address, GSTIN if given
-- [ ] Place of supply:
-  - [ ] Same state: CGST 9% + SGST 9%
-  - [ ] Other state: IGST 18%
-- [ ] SAC code from settings (confirm with your CA)
-- [ ] Amount in words
-- [ ] PDF with the logo; download from the wallet page; attached to the payment email
-- [ ] **Credit note** when a refund is made
-- [ ] Admin can see and download all invoices (ADM-07)
+- [x] One invoice for every successful top-up
+- [x] Invoice number series per financial year, for example `ADS/2026-27/000123`, with no gaps
+- [x] Company details from settings: name, address, GSTIN, state
+- [x] Advertiser details: name, address, GSTIN if given
+- [x] Place of supply:
+  - [x] Same state: CGST 9% + SGST 9%
+  - [x] Other state: IGST 18%
+- [x] SAC code from settings (confirm with your CA)
+- [x] Amount in words
+- [x] PDF with the logo; download from the wallet page; attached to the payment email
+- [x] **Credit note** when a refund is made (series, GST reversal and PDF built; WAL-06 refunds call `issueCreditNote`)
+- [x] Admin can see and download all invoices (ADM-07: `/admin/invoices`)
 
 ### WAL-05 · Spend deduction and low balance · M · Needs: WAL-01, TRK-03
 
@@ -595,12 +595,12 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### WAL-07 · Admin wallet adjustments · S · Needs: WAL-01, ADM-08
 
-- [ ] Admin credits or debits a wallet; a reason is required
-- [ ] Types:
-  - [ ] Promotional credit (not refundable, no GST invoice)
-  - [ ] Goodwill
-  - [ ] Correction
-- [ ] Audit logged
+- [x] Admin credits or debits a wallet; a reason is required
+- [x] Types:
+  - [x] Promotional credit (not refundable, no GST invoice)
+  - [x] Goodwill
+  - [x] Correction
+- [x] Audit logged
 
 ---
 
@@ -1333,31 +1333,31 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 Every rule in section 0.3 can be edited here, with change history:
 
-- [ ] **Money:**
-  - [ ] Commission % (with per-publisher override)
-  - [ ] GST rate, SAC code
-  - [ ] Company invoice details (name, address, GSTIN, state, logo)
-  - [ ] Invoice number prefix
-- [ ] **Limits:**
-  - [ ] Minimum top-up
-  - [ ] Minimum total and daily budget
-  - [ ] Floor price per format and pricing model
-- [ ] **Ads:**
-  - [ ] CPV view rule
-  - [ ] Skip-after seconds
-  - [ ] Banner and video file limits
-- [ ] **Payouts:**
-  - [ ] Threshold
-  - [ ] Payout day
-  - [ ] Hold days
-  - [ ] TDS %
-- [ ] **Fraud:**
-  - [ ] Click and impression limits
-  - [ ] Time windows
-  - [ ] Minimum time before a click counts
-  - [ ] Alert thresholds
-- [ ] **Data:** raw event retention days
-- [ ] **Support:** support email and phone shown in panels and emails
+- [x] **Money:**
+  - [x] Commission % (with per-publisher override)
+  - [x] GST rate, SAC code
+  - [x] Company invoice details (name, address, GSTIN, state, logo)
+  - [x] Invoice number prefix
+- [x] **Limits:**
+  - [x] Minimum top-up
+  - [x] Minimum total and daily budget
+  - [x] Floor price per format and pricing model
+- [x] **Ads:**
+  - [x] CPV view rule
+  - [x] Skip-after seconds
+  - [x] Banner and video file limits
+- [x] **Payouts:**
+  - [x] Threshold
+  - [x] Payout day
+  - [x] Hold days
+  - [x] TDS %
+- [x] **Fraud:**
+  - [x] Click and impression limits
+  - [x] Time windows
+  - [x] Minimum time before a click counts
+  - [x] Alert thresholds
+- [x] **Data:** raw event retention days
+- [x] **Support:** support email and phone shown in panels and emails
 
 ### ADM-06 · Category management · S · Needs: DB-01
 

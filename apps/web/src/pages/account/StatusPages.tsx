@@ -12,7 +12,7 @@ import { useCurrentUser } from '@/app/guards';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/feedback';
 import { Stepper } from '@/components/ui/stepper';
-import { webEnv } from '@/config/env';
+import { usePublicConfig } from '@/lib/publicConfig';
 import { ProfileEditor, useProfile } from '@/features/ProfileForm';
 import { TwoFactorSetup } from '@/features/TwoFactorSetup';
 import { AuthHeading } from '@/layouts/AuthLayout';
@@ -34,13 +34,14 @@ function LogoutLink() {
 }
 
 function SupportLine() {
+  const { supportEmail, supportPhone } = usePublicConfig();
   return (
     <p className="text-center text-xs text-muted-foreground">
       Questions? Write to{' '}
-      <a href={`mailto:${webEnv.VITE_SUPPORT_EMAIL}`} className="text-brand-blue hover:underline">
-        {webEnv.VITE_SUPPORT_EMAIL}
+      <a href={`mailto:${supportEmail}`} className="text-brand-blue hover:underline">
+        {supportEmail}
       </a>{' '}
-      or call {webEnv.VITE_SUPPORT_PHONE}.
+      or call {supportPhone}.
     </p>
   );
 }

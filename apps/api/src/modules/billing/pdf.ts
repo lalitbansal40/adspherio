@@ -213,18 +213,26 @@ export function renderBillingPdf(document: Document_, extras: PdfExtras): Promis
       );
   }
 
-  // Footer
-  const footerY = doc.page.height - 70;
+  // Footer (the bottom margin is lifted so it never spills onto a second page)
+  doc.page.margins.bottom = 0;
+  const footerY = doc.page.height - 64;
   doc.moveTo(left, footerY).lineTo(right, footerY).strokeColor(LINE).stroke();
   doc.font('regular').fontSize(8).fillColor(MUTED);
   doc.text(
     'This is a computer-generated document and does not need a signature.',
     left,
     footerY + 8,
-    { width },
+    { width: width - 120, lineBreak: false },
   );
-  doc.text(`Questions: ${extras.supportEmail} · ${extras.supportPhone}`, { width });
-  doc.fillColor(BLUE).text('adspherio.com', { width, align: 'right' });
+  doc.text(`Questions: ${extras.supportEmail} · ${extras.supportPhone}`, left, footerY + 20, {
+    width: width - 120,
+    lineBreak: false,
+  });
+  doc.fillColor(BLUE).text('adspherio.com', right - 120, footerY + 8, {
+    width: 120,
+    align: 'right',
+    lineBreak: false,
+  });
 
   doc.end();
   return done;

@@ -160,6 +160,8 @@ export interface RequestOptions {
   auth?: boolean;
   /** Send the CSRF headers (cookie endpoints). */
   csrf?: boolean;
+  /** Extra headers, for example `Idempotency-Key`. */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -183,6 +185,7 @@ async function rawRequest(path: string, options: RequestOptions = {}): Promise<R
         Accept: 'application/json',
         ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(options.csrf ? CSRF_HEADERS : {}),
+        ...options.headers,
         ...(auth && tokenStore.get() ? { Authorization: `Bearer ${tokenStore.get()}` } : {}),
       },
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),

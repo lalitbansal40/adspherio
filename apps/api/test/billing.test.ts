@@ -90,6 +90,8 @@ describe('invoice PDF (WAL-04)', () => {
     expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
     expect(bytes.length).toBeGreaterThan(20_000);
     expect(bytes.toString('latin1')).toMatch(/Inter/);
+    // One A4 page: the footer must not spill over.
+    expect(bytes.toString('latin1').match(/\/Type \/Page[^s]/g)).toHaveLength(1);
     expect(billingFileName('invoice', invoice.number)).toMatch(
       /^Invoice-ADS-\d{4}-\d{2}-000001\.pdf$/,
     );

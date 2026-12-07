@@ -7,6 +7,9 @@ import {
   LayoutDashboard,
   LogOut,
   Megaphone,
+  ReceiptText,
+  SlidersHorizontal,
+  Wallet as WalletIcon,
   Menu,
   MonitorSmartphone,
   Settings,
@@ -50,6 +53,7 @@ interface NavItem {
 export const NAV: Record<Role, NavItem[]> = {
   advertiser: [
     { to: '/advertiser', label: 'Home', icon: LayoutDashboard, end: true },
+    { to: '/advertiser/wallet', label: 'Wallet', icon: WalletIcon },
     { to: '/notifications', label: 'Notifications', icon: Bell },
     { to: '/settings', label: 'Settings', icon: Settings },
   ],
@@ -62,8 +66,10 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/advertisers', label: 'Advertisers', icon: Megaphone },
     { to: '/admin/publishers', label: 'Publishers', icon: MonitorSmartphone },
+    { to: '/admin/invoices', label: 'Invoices', icon: ReceiptText },
     { to: '/admin/team', label: 'Admin team', icon: UserCog },
     { to: '/admin/audit-log', label: 'Audit log', icon: FileClock },
+    { to: '/admin/settings', label: 'Platform settings', icon: SlidersHorizontal },
     { to: '/notifications', label: 'Notifications', icon: Bell },
     { to: '/settings', label: 'Settings', icon: Settings },
   ],

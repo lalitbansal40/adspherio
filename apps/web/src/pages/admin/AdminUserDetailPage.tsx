@@ -37,6 +37,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { PageHeader } from '@/layouts/PanelLayout';
 import { NotFoundPage } from '@/pages/errors/ErrorPages';
+
+import { WalletAdjustDialog } from './WalletAdjustDialog';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { formatDate, formatDateTime } from '@/lib/format';
 
@@ -134,6 +136,18 @@ interface Detail {
       submittedAt: string | null;
     } | null;
   };
+}
+
+function AdjustButton({ userId }: { userId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        Adjust wallet
+      </Button>
+      {open ? <WalletAdjustDialog userId={userId} open={open} onOpenChange={setOpen} /> : null}
+    </>
+  );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -506,8 +520,9 @@ export function AdminUserDetailPage() {
         {data.advertiser ? (
           <TabsContent value="wallet">
             <Card>
-              <CardHeader>
+              <CardHeader className="flex-row items-center justify-between">
                 <CardTitle>Wallet</CardTitle>
+                <AdjustButton userId={data.user.id} />
               </CardHeader>
               <CardContent className="space-y-4">
                 {data.advertiser.wallet ? (

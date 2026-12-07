@@ -145,6 +145,13 @@ All host ports can be changed with environment variables when running `pnpm infr
 - Every router declares its roles with `authorize({ roles })` (`apps/api/src/middleware/auth.ts`). Records of other users are reported as not found.
 - Notifications: `notify(userId, type, data)` (`modules/notifications`), with the types in `notification.types.ts`. Admin actions: `audit(ctx, …)` (`modules/audit`).
 
+## Payments and invoices
+
+- Wallet changes only through `postLedgerEntries` / `spendFromWallet` (`apps/api/src/modules/wallet/ledger.service.ts`): one transaction, idempotency keys, never negative.
+- `PAYMENTS_PROVIDER=test` (default locally) gives a "Test payment" dialog with Pay and Fail, and no money moves. For Razorpay test mode, set `PAYMENTS_PROVIDER=razorpay` and the three `RAZORPAY_*` values in `apps/api/.env` (see `.env.example`).
+- Top-ups need the company invoice details in **Admin → Platform settings → Company**. `db:seed:demo` fills in fake ones locally.
+- Invoices: gap-free numbers per financial year, made in the payment transaction. The PDF (pdfkit) is stored in the private bucket and emailed by the `billing` queue. Fonts and logo for PDFs are in `apps/api/assets`.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.

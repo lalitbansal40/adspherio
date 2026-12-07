@@ -98,3 +98,28 @@
 - Paying twice for the same order, or replaying the webhook, never credits twice (tests).
 - 50 parallel ledger writes leave balance = ledger sum (test).
 - CI green on `main`.
+
+---
+
+## Changes found while building (2026-12-08)
+
+| Planned                               | Actual                                                                                                     | Why                                                                                                            |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Inter for PDFs from Fontsource        | **Inter 4.1 TTF** in `apps/api/assets/fonts` (from `inter-ui`, converted from WOFF2, OFL licence included) | Fontsource splits Inter into subsets (₹ and A–Z are in different files), and pdfkit cannot subset WOFF2 fonts  |
+| GST from the settings at capture time | **GST split fixed on the payment order** when it is created                                                | The invoice must match what was paid, even if the GST rate or company state changes before the payment arrives |
+| —                                     | `maxTopupPaise` setting (default ₹10 lakh)                                                                 | A ceiling per payment for risk and gateway limits                                                              |
+| —                                     | `POST /advertiser/wallet/topups/quote`                                                                     | The add-funds dialog shows the exact GST split (CGST+SGST or IGST) from the server before paying               |
+| Webhook dedupe only                   | **The dedupe row is removed when handling fails**                                                          | Razorpay retries a failed delivery; a kept row would silently drop it                                          |
+| A repeated adjustment is idempotent   | **…and is not audited again**                                                                              | The audit log must show one row per real change (found by a test)                                              |
+| PDF footer at the page bottom         | **Bottom margin lifted for the footer**                                                                    | pdfkit added a second page (found in the local run); a test now checks the PDF has one page                    |
+| Support contact from env              | **Settings first, env as fallback**, in emails (`brandFromSettings`) and the web footer (`/public/config`) | ADM-05 support item                                                                                            |
+
+## Verified on the local stack (2026-12-08)
+
+- `db:reset` → demo advertiser adds ₹1,000 with the test gateway:
+  - the quote shows CGST ₹90 and SGST ₹90 (₹1,180 to pay)
+  - the payment is captured and the wallet goes up by exactly ₹1,000
+  - invoice `ADS/2026-27/000001` is made
+  - Mailpit has the receipt email with `Invoice-ADS-2026-27-000001.pdf` attached
+  - the PDF downloads through a signed link and shows the logo, both parties, SAC 998365, CGST and SGST, the total and the amount in words
+- Browser screenshots: wallet, add funds with the GST breakdown, test payment, payment success, platform settings, invoices.

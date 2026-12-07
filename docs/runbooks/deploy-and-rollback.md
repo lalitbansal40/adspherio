@@ -23,6 +23,16 @@ Render settings for both services: **Auto-Deploy: Off** (only deploy hooks deplo
 
 Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` value per environment, never changed once data exists) and `JWT_ACCESS_SECRET` (another `pnpm gen:secret` value; changing it logs everyone out within 15 minutes). Keep `AUTH_COOKIE_SECURE=true`.
 
+**Payments:** set `PAYMENTS_PROVIDER=razorpay` and the Razorpay values on both services:
+
+- Staging uses the `rzp_test_…` keys; production must use `rzp_live_…`.
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` come from Dashboard → Settings → API keys.
+- `RAZORPAY_WEBHOOK_SECRET` comes from Dashboard → Settings → Webhooks.
+  - URL: `https://api.<domain>/api/v1/payments/webhooks/razorpay`
+  - events: `payment.captured`, `payment.failed`, `refund.processed`
+
+Before the first top-up, fill in the company invoice details in Admin → Platform settings (GSTIN, address, state and SAC code: confirm with your CA).
+
 **First super admin** (once per environment): open the API service's Render shell and run `node dist/seed-admin.js --email <your email>`. It asks for the password (hidden) and refuses if a super admin already exists. 2FA is set up at the first login.
 
 **Migration went wrong:** a failed migration is not marked as applied, and the deploy stops before the new release gets traffic. Fix it in a new commit. To undo the last applied migration, run `node dist/migrate.js down 1` in the Render shell (only for migrations that have a `down` step).
