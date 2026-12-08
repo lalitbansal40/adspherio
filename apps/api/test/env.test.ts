@@ -124,7 +124,7 @@ describe('parseEnv', () => {
       ...valid,
       PAYMENTS_PROVIDER: 'razorpay',
       RAZORPAY_KEY_ID: 'rzp_test_abc123',
-      RAZORPAY_KEY_SECRET: 'secret-0123456789',
+      RAZORPAY_KEY_SECRET: 'secret-0123456789', // gitleaks:allow (fake test value)
       RAZORPAY_WEBHOOK_SECRET: 'hook-0123456789',
     });
     expect(withKeys.ok).toBe(true);
@@ -164,7 +164,7 @@ describe('parseEnv', () => {
           METRICS_TOKEN: 'a-long-metrics-token-123',
           PAYMENTS_PROVIDER: 'razorpay',
           RAZORPAY_KEY_ID: appEnv === 'production' ? 'rzp_live_abc123' : 'rzp_test_abc123',
-          RAZORPAY_KEY_SECRET: 'secret-0123456789',
+          RAZORPAY_KEY_SECRET: 'secret-0123456789', // gitleaks:allow (fake test value)
           RAZORPAY_WEBHOOK_SECRET: 'hook-0123456789',
         }).ok,
       ).toBe(true);

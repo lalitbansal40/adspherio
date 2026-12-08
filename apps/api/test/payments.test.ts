@@ -37,7 +37,7 @@ const app = testApp();
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 const KEYS = {
   keyId: 'rzp_test_abc123',
-  keySecret: 'key-secret-0123456789',
+  keySecret: 'key-secret-0123456789', // gitleaks:allow (fake test value)
   webhookSecret: 'hook-secret-0123456789',
 };
 
