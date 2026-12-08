@@ -58,8 +58,8 @@ erDiagram
 `categories` are linked by `slug` (from sites, ads, campaign placement and advertiser industry). Geo data is linked by code:
 
 - country: ISO code
-- state: `INDIAN_STATES` code
-- city: city `code`
+- state: `INDIAN_STATES` code (campaign rules store `IN-MH`: country and state)
+- city: city `code`, `gn-<GeoNames id>`
 - pincode: the pincode itself
 
 ## Collections
@@ -73,7 +73,7 @@ erDiagram
 | `authTokens`         | Email verify, password reset, email change and admin invite links. Hashed, single use (`usedAt`)                                                                                                                                                                                                                      | `userId` → users                  | **unique** `tokenHash`; `userId+purpose+createdAt`; **TTL** `expiresAt`                                                                 |
 | `advertiserProfiles` | Business name, contact, phone, address (its state decides the GST type), website, industry, optional GSTIN                                                                                                                                                                                                            | `userId` → users (1:1)            | **unique** `userId`; `gstin`; `businessName`                                                                                            |
 | `publisherProfiles`  | Individual or business, name, phone, address, commission override, earnings hold, `sellerId` (12 characters, used in the ads.txt line)                                                                                                                                                                                | `userId` → users (1:1)            | **unique** `userId`; **unique sparse** `sellerId`; `displayName`                                                                        |
-| `kyc`                | PAN (encrypted, last 4, keyed hash, name), bank account (encrypted), IFSC, UPI (encrypted, masked), documents in the private bucket, review                                                                                                                                                                           | `userId` → users (1:1)            | **unique** `userId`; `status+submittedAt` (review queue); `pan.hash` (duplicate PAN check)                                              |
+| `kyc`                | PAN (encrypted, last 4, keyed hash, name), bank account (encrypted), IFSC, UPI (encrypted, masked), documents in the private bucket, review                                                                                                                                                                           | `userId` → users (1:1)            | **unique** `userId`; `status+submittedAt` (review queue); sparse `pendingChange.submittedAt`; `pan.hash` (duplicate PAN check)          |
 
 ### Settings
 
@@ -105,19 +105,19 @@ erDiagram
 
 ### Advertiser side
 
-| Collection  | Holds                                                                                                                                                                                                                             | Links                                       | Indexes                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `campaigns` | Format, pricing model, bid (paise per pricing unit), total and daily budget, cached spend, pacing, schedule with day parts, placement, targeting (geo include and exclude, devices, OS, languages, frequency cap), status history | `advertiserId`; `placement.siteIds` → sites | `advertiserId+status+createdAt`; `advertiserId+createdAt`; `status+schedule.startAt`; `status+schedule.endAt` |
-| `ads`       | Banner images per size, or video (file, poster, 720p copy, processing state, skip rule, CTA, companion banner); landing URL and domain; category; review; status history                                                          | `campaignId`, `advertiserId`                | `campaignId+status`; `advertiserId+createdAt`; `status+submittedAt` (review queue)                            |
+| Collection  | Holds                                                                                                                                                                                                                                                                                                                                  | Links                                       | Indexes                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `campaigns` | Format, pricing model, bid (paise per pricing unit), total and daily budget (bid, budgets and start may be empty in drafts), cached spend, pacing, schedule, placement (with excluded site categories), targeting (geo include and exclude, devices, OS, languages, day parts, frequency cap), wizard step, admin hold, status history | `advertiserId`; `placement.siteIds` → sites | `advertiserId+status+createdAt`; `advertiserId+createdAt`; `status+schedule.startAt`; `status+schedule.endAt`          |
+| `ads`       | Banner images per size (with the size key), or video (file, poster, 720p copy, processing state, skip rule, CTA, companion banner); landing URL and domain; category; policy version; review; `pendingChange` (edits to an approved ad waiting for review); admin hold; status history                                                 | `campaignId`, `advertiserId`                | `campaignId+status`; `advertiserId+createdAt`; `status+submittedAt` (review queue); sparse `pendingChange.submittedAt` |
 
 ### Geo master data
 
-| Collection     | Holds                                                                                  | Indexes                                                                                                |
-| -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `geoCountries` | 249 countries (ISO code, English name). Migration 003                                  | **unique** `code`; `nameLower` (typeahead)                                                             |
-| `geoStates`    | The 36 Indian states and UTs with GST codes (migration 003). Other countries in GEO-01 | **unique** `countryCode+code`; `countryCode+nameLower`                                                 |
-| `geoCities`    | Cities with a centre point. GEO-01 import; the demo seed adds 8 metros                 | **unique** `code`; `countryCode+stateCode+nameLower`; `countryCode+nameLower`; **2dsphere** `location` |
-| `geoPincodes`  | Indian pincodes with district, city and centre point (GEO-01 import)                   | **unique** `pincode`; `stateCode+district`; `cityCode`; **2dsphere** `location`                        |
+| Collection     | Holds                                                                                                                                               | Indexes                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `geoCountries` | 249 countries (ISO code, English name). Migration 003                                                                                               | **unique** `code`; `nameLower` (typeahead)                                                             |
+| `geoStates`    | The 36 Indian states and UTs with GST codes (migration 003); other countries from GeoNames (`geo:import`)                                           | **unique** `countryCode+code`; `countryCode+nameLower`                                                 |
+| `geoCities`    | Cities with a centre point and population: world cities over 15,000 people and Indian places over 1,000 (`geo:import`); the demo seed adds 8 metros | **unique** `code`; `countryCode+stateCode+nameLower`; `countryCode+nameLower`; **2dsphere** `location` |
+| `geoPincodes`  | Indian pincodes with district, nearest city (within 25 km) and centre point (`geo:import`)                                                          | **unique** `pincode`; `stateCode+district`; `cityCode`; **2dsphere** `location`                        |
 
 ### Traffic and reports
 

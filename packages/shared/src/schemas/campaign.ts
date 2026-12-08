@@ -268,6 +268,24 @@ export interface CampaignDetail extends CampaignInfo {
   statusHistory: CampaignStatusChange[];
 }
 
+/** Limits the campaign wizard shows and checks before the API does (from the settings). */
+export interface CampaignLimits {
+  floors: {
+    bannerCpmPaise: number;
+    bannerCpcPaise: number;
+    videoCpmPaise: number;
+    cpvPaise: number;
+  };
+  minCampaignBudgetPaise: number;
+  minDailyBudgetPaise: number;
+  bannerMaxBytes: number;
+  videoMaxBytes: number;
+  videoMaxDurationSeconds: number;
+  skipAfterSeconds: number;
+  cpvViewSeconds: number;
+  adPolicyVersion: string;
+}
+
 // --- Floors (A4) ---
 
 /** Lowest bid allowed for a format and pricing model, from the business settings. */

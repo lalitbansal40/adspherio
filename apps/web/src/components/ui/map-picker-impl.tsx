@@ -25,7 +25,7 @@ interface Place {
  * Place search with OpenStreetMap Nominatim (decision L16). Usage policy: at most one request a
  * second (typing is debounced) and visible attribution. Only the typed text is sent.
  */
-async function searchPlaces(query: string, signal: AbortSignal): Promise<Place[]> {
+async function nominatimSearch(query: string, signal: AbortSignal): Promise<Place[]> {
   const url = new URL('https://nominatim.openstreetmap.org/search');
   url.search = new URLSearchParams({
     q: query,
@@ -76,6 +76,8 @@ export default function MapPickerImpl({
   defaultRadiusKm = 10,
   disabled,
   height = 360,
+  searchPlaces = nominatimSearch,
+  searchPlaceholder = 'Search a place in India (for example Koramangala, Bengaluru)',
 }: MapPickerProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>([]);
@@ -92,7 +94,7 @@ export default function MapPickerImpl({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, searching]);
+  }, [query, searching, searchPlaces]);
   const visibleResults = searching ? results : [];
 
   const add = (pin: Omit<RadiusPin, 'radiusKm'>) => {
@@ -113,7 +115,7 @@ export default function MapPickerImpl({
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search a place in India (for example Koramangala, Bengaluru)"
+          placeholder={searchPlaceholder}
           className="pl-9"
           disabled={disabled}
           aria-label="Search a place"

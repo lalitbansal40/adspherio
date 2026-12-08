@@ -1,5 +1,7 @@
 import {
+  AD_POLICY_VERSION,
   Role,
+  type CampaignLimits,
   adRequestSchema,
   adminAdListQuerySchema,
   adminCampaignListQuerySchema,
@@ -20,6 +22,7 @@ import { created, ok } from '@/lib/http';
 import { requestContext } from '@/lib/requestContext';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
+import { getSettings } from '@/modules/settings/settings.service';
 import * as adminAds from '@/modules/ads/adminAds.service';
 import * as ads from '@/modules/ads/ad.service';
 
@@ -58,6 +61,29 @@ advertiserCampaignsRouter.get(
       advertiserId: authOf(req).userId,
     });
     ok(res, items, meta);
+  }),
+);
+advertiserCampaignsRouter.get(
+  '/limits',
+  h(async (_req, res) => {
+    const settings = await getSettings('business');
+    const limits: CampaignLimits = {
+      floors: {
+        bannerCpmPaise: settings.floorBannerCpmPaise,
+        bannerCpcPaise: settings.floorBannerCpcPaise,
+        videoCpmPaise: settings.floorVideoCpmPaise,
+        cpvPaise: settings.floorCpvPaise,
+      },
+      minCampaignBudgetPaise: settings.minCampaignBudgetPaise,
+      minDailyBudgetPaise: settings.minDailyBudgetPaise,
+      bannerMaxBytes: settings.bannerMaxBytes,
+      videoMaxBytes: settings.videoMaxBytes,
+      videoMaxDurationSeconds: settings.videoMaxDurationSeconds,
+      skipAfterSeconds: settings.skipAfterSeconds,
+      cpvViewSeconds: settings.cpvViewSeconds,
+      adPolicyVersion: AD_POLICY_VERSION,
+    };
+    ok(res, limits);
   }),
 );
 advertiserCampaignsRouter.post(

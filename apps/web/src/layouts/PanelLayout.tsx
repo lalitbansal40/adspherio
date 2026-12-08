@@ -17,6 +17,7 @@ import {
   MonitorSmartphone,
   Settings,
   ShieldCheck,
+  Target,
   UserCog,
   Users,
   type LucideIcon,
@@ -56,6 +57,7 @@ interface NavItem {
 export const NAV: Record<Role, NavItem[]> = {
   advertiser: [
     { to: '/advertiser', label: 'Home', icon: LayoutDashboard, end: true },
+    { to: '/advertiser/campaigns', label: 'Campaigns', icon: Megaphone },
     { to: '/advertiser/wallet', label: 'Wallet', icon: WalletIcon },
     { to: '/notifications', label: 'Notifications', icon: Bell },
     { to: '/settings', label: 'Settings', icon: Settings },
@@ -72,6 +74,8 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/admin/advertisers', label: 'Advertisers', icon: Megaphone },
     { to: '/admin/publishers', label: 'Publishers', icon: MonitorSmartphone },
     { to: '/admin/sites', label: 'Websites', icon: Globe },
+    { to: '/admin/ads', label: 'Ad review', icon: ShieldCheck },
+    { to: '/admin/campaigns', label: 'Campaigns', icon: Target },
     { to: '/admin/categories', label: 'Categories', icon: Tags },
     { to: '/admin/invoices', label: 'Invoices', icon: ReceiptText },
     { to: '/admin/team', label: 'Admin team', icon: UserCog },

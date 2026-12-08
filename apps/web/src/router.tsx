@@ -34,6 +34,11 @@ const status = () => import('./pages/account/StatusPages');
 const settings = () => import('./pages/settings/SettingsPages');
 const homes = () => import('./pages/home/HomePages');
 const adminSites = () => import('./pages/admin/AdminSitesPage');
+const adminAds = () => import('./pages/admin/AdminAdsPage');
+const adminCampaigns = () => import('./pages/admin/AdminCampaignsPage');
+const campaignsList = () => import('./pages/campaigns/CampaignsPage');
+const campaignWizard = () => import('./pages/campaigns/CampaignWizard');
+const campaignDetail = () => import('./pages/campaigns/CampaignPage');
 
 const title = (text: string, crumb?: string): { handle: RouteHandle } => ({
   handle: { title: text, ...(crumb ? { crumb } : {}) },
@@ -130,6 +135,14 @@ export const routes: RouteObject[] = [
             ...title('Terms of Service'),
           },
           {
+            path: 'legal/ad-policy',
+            lazy: async () => {
+              const { LegalPage } = await import('./pages/legal/LegalPage');
+              return { element: <LegalPage page="ad-policy" /> };
+            },
+            ...title('Ad content policy'),
+          },
+          {
             path: 'legal/privacy',
             lazy: async () => {
               const { LegalPage } = await import('./pages/legal/LegalPage');
@@ -221,6 +234,28 @@ export const routes: RouteObject[] = [
                     children: [
                       { path: 'advertiser', ...page(homes, 'AdvertiserHome'), ...title('Home') },
                       {
+                        path: 'advertiser/campaigns',
+                        ...title('Campaigns'),
+                        children: [
+                          { index: true, ...page(campaignsList, 'CampaignsPage') },
+                          {
+                            path: 'new',
+                            ...page(campaignWizard, 'CampaignWizardPage'),
+                            ...title('New campaign'),
+                          },
+                          {
+                            path: ':campaignId',
+                            ...page(campaignDetail, 'CampaignPage'),
+                            ...title('Campaign'),
+                          },
+                          {
+                            path: ':campaignId/setup',
+                            ...page(campaignWizard, 'CampaignWizardPage'),
+                            ...title('Campaign setup'),
+                          },
+                        ],
+                      },
+                      {
                         path: 'advertiser/wallet',
                         ...title('Wallet'),
                         children: [
@@ -308,6 +343,26 @@ export const routes: RouteObject[] = [
                             path: ':id',
                             ...page(adminSites, 'AdminSiteDetailPage'),
                             ...title('Website'),
+                          },
+                        ],
+                      },
+                      {
+                        path: 'ads',
+                        ...title('Ad review'),
+                        children: [
+                          { index: true, ...page(adminAds, 'AdminAdsPage') },
+                          { path: ':id', ...page(adminAds, 'AdminAdDetailPage'), ...title('Ad') },
+                        ],
+                      },
+                      {
+                        path: 'campaigns',
+                        ...title('Campaigns'),
+                        children: [
+                          { index: true, ...page(adminCampaigns, 'AdminCampaignsPage') },
+                          {
+                            path: ':id',
+                            ...page(adminCampaigns, 'AdminCampaignDetailPage'),
+                            ...title('Campaign'),
                           },
                         ],
                       },

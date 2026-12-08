@@ -673,33 +673,33 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CRE-01 · Banner ads · M · Needs: FND-07, SHR-03
 
-- [ ] Upload one image for each size the advertiser wants to run (from the standard sizes list)
-- [ ] JPG, PNG, GIF or WebP; file size limit; **exact size check**
-- [ ] Preview at real size
-- [ ] Landing URL: https and valid. Option to add UTM tags automatically
-- [ ] Alt text
-- [ ] Ad category (from the master list)
-- [ ] Ad policy checkbox (REV-02)
+- [x] Upload one image for each size the advertiser wants to run (from the standard sizes list)
+- [x] JPG, PNG, GIF or WebP; file size limit; **exact size check**
+- [x] Preview at real size
+- [x] Landing URL: https and valid. Option to add UTM tags automatically
+- [x] Alt text
+- [x] Ad category (from the master list)
+- [x] Ad policy checkbox (REV-02)
 
 ### CRE-02 · Video ads · L · Needs: FND-07, FND-06
 
-- [ ] MP4 (H.264) or WebM; size and length limits; 16:9, 9:16 or 1:1
-- [ ] Direct upload to storage with a progress bar
-- [ ] Background job:
-  - [ ] Check the file with ffprobe (codec, length, size)
-  - [ ] Make a **poster image**
-  - [ ] Optional: convert to 720p H.264
-- [ ] Skippable or non-skippable; for skippable, the skip button appears after N seconds (from settings)
-- [ ] Call-to-action button text, landing URL
-- [ ] Optional companion banner, shown if the video cannot play
-- [ ] Ad category, ad policy checkbox
+- [x] MP4 (H.264) or WebM; size and length limits; 16:9, 9:16 or 1:1
+- [x] Direct upload to storage with a progress bar
+- [x] Background job:
+  - [x] Check the file with ffprobe (codec, length, size)
+  - [x] Make a **poster image**
+  - [x] Optional: convert to 720p H.264
+- [x] Skippable or non-skippable; for skippable, the skip button appears after N seconds (from settings)
+- [x] Call-to-action button text, landing URL
+- [x] Optional companion banner, shown if the video cannot play
+- [x] Ad category, ad policy checkbox
 
 ### CRE-03 · Ads inside a campaign · S · Needs: CRE-01, CRE-02, CMP-01
 
-- [ ] A campaign can have several ads; they rotate evenly (SRV-02)
-- [ ] Each ad has its own status: draft → pending review → approved / rejected (reason shown)
-- [ ] Add, pause or remove an ad in a running campaign
-- [ ] **Editing an approved ad's image, video or landing URL sends it for review again.** The old approved version keeps running until the new one is approved
+- [ ] A campaign can have several ads; they rotate evenly (SRV-02) (several ads: done in M5; even rotation comes with SRV-02 in M6)
+- [x] Each ad has its own status: draft → pending review → approved / rejected (reason shown)
+- [x] Add, pause or remove an ad in a running campaign
+- [x] **Editing an approved ad's image, video or landing URL sends it for review again.** The old approved version keeps running until the new one is approved
 
 ---
 
@@ -707,44 +707,44 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-01 · Campaign statuses · S · Needs: DB-01
 
-- [ ] Statuses:
-  - [ ] `draft`, `pending_review`, `rejected`, `scheduled`, `active`
-  - [ ] `paused` (by advertiser), `paused_by_admin`, `paused_insufficient_funds`
-  - [ ] `daily_budget_reached` (resumes the next day)
-  - [ ] `completed` (end date reached or total budget used), `stopped` (ended by advertiser)
-- [ ] One place in the code decides which status changes are allowed
-- [ ] Every change is recorded in history: who, when, why
+- [x] Statuses:
+  - [x] `draft`, `pending_review`, `rejected`, `scheduled`, `active`
+  - [x] `paused` (by advertiser), `paused_by_admin`, `paused_insufficient_funds`
+  - [x] `daily_budget_reached` (resumes the next day)
+  - [x] `completed` (end date reached or total budget used), `stopped` (ended by advertiser)
+- [x] One place in the code decides which status changes are allowed
+- [x] Every change is recorded in history: who, when, why
 
 ### CMP-02 · Create campaign wizard · L · Needs: CMP-01, CRE-01, CRE-02, GEO-03, TGT-01–04, UI-04
 
-- [ ] **Step 1, Basics:**
-  - [ ] Campaign name
-  - [ ] Format: banner or video
-  - [ ] Pricing:
-    - [ ] Banner: CPM or CPC
-    - [ ] Video: CPM or CPV
-  - [ ] Bid (at least the floor price; suggested bid shown)
-- [ ] **Step 2, Ads:** upload or add ads (CRE)
-- [ ] **Step 3, Budget and schedule:**
-  - [ ] Total budget and daily budget (within settings limits; daily budget not above total)
-  - [ ] Start and end date and time in IST; end date optional
-  - [ ] Delivery: even through the day (default) or as fast as possible
-- [ ] **Step 4, Placement:**
-  - [ ] All sites, chosen categories, or specific sites (from the site directory, CMP-07)
-  - [ ] Exclude site categories (brand safety, REV-03)
-- [ ] **Step 5, Targeting:**
-  - [ ] Location (GEO-03)
-  - [ ] Device and OS (TGT-01)
-  - [ ] Language (TGT-02)
-  - [ ] Days and hours (TGT-03)
-  - [ ] Frequency cap (TGT-04)
-- [ ] **Step 6, Review:**
-  - [ ] Full summary
-  - [ ] **Estimated reach** (CMP-05)
-  - [ ] Wallet check: warning if balance is below the daily budget, with an "Add funds" link
-  - [ ] Submit
-- [ ] Saved as a draft at every step; can be resumed later
-- [ ] Each step is checked before moving on
+- [x] **Step 1, Basics:**
+  - [x] Campaign name
+  - [x] Format: banner or video
+  - [x] Pricing:
+    - [x] Banner: CPM or CPC
+    - [x] Video: CPM or CPV
+  - [x] Bid (at least the floor price; suggested bid shown)
+- [x] **Step 2, Ads:** upload or add ads (CRE)
+- [x] **Step 3, Budget and schedule:**
+  - [x] Total budget and daily budget (within settings limits; daily budget not above total)
+  - [x] Start and end date and time in IST; end date optional
+  - [x] Delivery: even through the day (default) or as fast as possible
+- [x] **Step 4, Placement:**
+  - [x] All sites, chosen categories, or specific sites (from the site directory, CMP-07)
+  - [x] Exclude site categories (brand safety, REV-03)
+- [x] **Step 5, Targeting:**
+  - [x] Location (GEO-03)
+  - [x] Device and OS (TGT-01)
+  - [x] Language (TGT-02)
+  - [x] Days and hours (TGT-03)
+  - [x] Frequency cap (TGT-04)
+- [x] **Step 6, Review:**
+  - [x] Full summary
+  - [ ] **Estimated reach** (CMP-05) (M7: the review step shows "estimate available once there is traffic data" until then)
+  - [x] Wallet check: warning if balance is below the daily budget, with an "Add funds" link
+  - [x] Submit
+- [x] Saved as a draft at every step; can be resumed later
+- [x] Each step is checked before moving on
 
 ### CMP-03 · Campaign list and detail · M · Needs: CMP-02, RPT-01
 
@@ -759,13 +759,13 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-04 · Pause, resume, stop, edit, duplicate · M · Needs: CMP-02
 
-- [ ] Pause and resume at any time
-- [ ] Stop (final) → `stopped`
-- [ ] Edit budget: up or down, but never below what is already spent
-- [ ] Edit dates: extend or change the end date
-- [ ] Placement and targeting changes apply at once, without re-review
-- [ ] Ad image, video or landing URL changes → re-review (CRE-03)
-- [ ] Duplicate a campaign as a new draft
+- [x] Pause and resume at any time
+- [x] Stop (final) → `stopped`
+- [x] Edit budget: up or down, but never below what is already spent
+- [x] Edit dates: extend or change the end date
+- [x] Placement and targeting changes apply at once, without re-review
+- [x] Ad image, video or landing URL changes → re-review (CRE-03)
+- [x] Duplicate a campaign as a new draft
 
 ### CMP-05 · Estimated reach · M · Needs: TRK-04, GEO-04
 
@@ -777,16 +777,16 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-06 · Campaign scheduled jobs · S · Needs: FND-06, CMP-01
 
-- [ ] Start campaigns automatically at their start time (`scheduled` → `active`)
-- [ ] End them at the end time (`completed`)
-- [ ] Reset daily budgets at 00:00 IST
-- [ ] Notifications: campaign started, daily budget reached, total budget finished, completed
+- [x] Start campaigns automatically at their start time (`scheduled` → `active`)
+- [x] End them at the end time (`completed`)
+- [x] Reset daily budgets at 00:00 IST
+- [ ] Notifications: campaign started, daily budget reached, total budget finished, completed (started and completed are sent; the daily and total budget ones are defined and sent by WAL-05 in M6)
 
 ### CMP-07 · Site directory for advertisers · S · Needs: PUB-03, RPT-01
 
-- [ ] List of approved, active sites: name, domain, category, approximate daily impressions
-- [ ] Search and filter by category
-- [ ] Used in CMP-02 step 4
+- [ ] List of approved, active sites: name, domain, category, approximate daily impressions (list done; approximate daily impressions come from the M7 stats)
+- [x] Search and filter by category
+- [x] Used in CMP-02 step 4
 
 ---
 
@@ -794,32 +794,32 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### GEO-01 · Location master data · M · Needs: DB-01
 
-- [ ] Data:
-  - [ ] Countries (ISO codes)
-  - [ ] States and regions (India in full; other countries from GeoNames)
-  - [ ] Cities
-  - [ ] **Indian pincodes with latitude and longitude** (India Post / data.gov.in)
-- [ ] Import scripts that can be run again, plus update steps
-- [ ] Search APIs (typeahead) for country, state, city and pincode
+- [x] Data:
+  - [x] Countries (ISO codes)
+  - [x] States and regions (India in full; other countries from GeoNames)
+  - [x] Cities
+  - [x] **Indian pincodes with latitude and longitude** (India Post / data.gov.in)
+- [x] Import scripts that can be run again, plus update steps
+- [x] Search APIs (typeahead) for country, state, city and pincode
 
 ### GEO-02 · IP to location lookup · M · Needs: FND-05
 
-- [ ] MaxMind GeoLite2 City database (licence key; automatic weekly update)
-- [ ] IP → country, state, city, postal code, latitude and longitude, accuracy radius → our master data IDs
-- [ ] IPv4 and IPv6
-- [ ] Real client IP behind the CDN
-- [ ] Cache the lookups
+- [x] MaxMind GeoLite2 City database (licence key; automatic weekly update)
+- [x] IP → country, state, city, postal code, latitude and longitude, accuracy radius → our master data IDs
+- [x] IPv4 and IPv6
+- [x] Real client IP behind the CDN
+- [x] Cache the lookups
 
 ### GEO-03 · Location targeting screen · M · Needs: GEO-01, UI-04
 
-- [ ] **Include:**
-  - [ ] Country, state and city: searchable multi-select
-  - [ ] Pincode: paste many at once, checked against master data, invalid ones listed
-  - [ ] Radius: map with place search, drop one or more pins, 1–50 km slider
-- [ ] **Exclude** list with the same levels (for example "All of India except Delhi")
-- [ ] Selections shown as chips with a summary
-- [ ] Contradictions blocked (for example excluding the only included area)
-- [ ] **Accuracy note** in the screen: pincode and radius targeting from an IP address is approximate (usually city level). Exact location comes with the mobile SDK in Phase 2
+- [x] **Include:**
+  - [x] Country, state and city: searchable multi-select
+  - [x] Pincode: paste many at once, checked against master data, invalid ones listed
+  - [x] Radius: map with place search, drop one or more pins, 1–50 km slider
+- [x] **Exclude** list with the same levels (for example "All of India except Delhi")
+- [x] Selections shown as chips with a summary
+- [x] Contradictions blocked (for example excluding the only included area)
+- [x] **Accuracy note** in the screen: pincode and radius targeting from an IP address is approximate (usually city level). Exact location comes with the mobile SDK in Phase 2
 
 ### GEO-04 · Location matching logic · M · Needs: GEO-02
 
@@ -835,27 +835,27 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### TGT-01 · Device and OS · S · Needs: FND-05
 
-- [ ] Read the user agent and client hints (ua-parser-js)
-- [ ] Device: mobile, tablet, desktop
-- [ ] OS: Android, iOS, Windows, Mac, other
-- [ ] Choices in the campaign targeting step, and checked in the ad server
+- [x] Read the user agent and client hints (ua-parser-js)
+- [x] Device: mobile, tablet, desktop
+- [x] OS: Android, iOS, Windows, Mac, other
+- [ ] Choices in the campaign targeting step, and checked in the ad server (step done; the ad server check comes with SRV-01 in M6)
 
 ### TGT-02 · Language · S · Needs: FND-05
 
-- [ ] From the browser language (sent by the tag) or the Accept-Language header
-- [ ] Choices: English, Hindi and other Indian languages
+- [x] From the browser language (sent by the tag) or the Accept-Language header
+- [x] Choices: English, Hindi and other Indian languages
 
 ### TGT-03 · Days and hours · S · Needs: FND-05
 
-- [ ] 7-day × 24-hour grid in IST, with presets (for example "6 PM to 10 PM", "weekdays only")
-- [ ] Checked in the ad server
+- [x] 7-day × 24-hour grid in IST, with presets (for example "6 PM to 10 PM", "weekdays only")
+- [ ] Checked in the ad server (`isInDayParts` is done and tested; SRV-01 calls it in M6)
 
 ### TGT-04 · Frequency cap · M · Needs: FND-05
 
-- [ ] Maximum N impressions per person per day or per week, for each campaign
-- [ ] Person identified by a first-party ID stored by the tag; if not available, a hash of IP and user agent
-- [ ] Counters in Redis that expire automatically
-- [ ] Note: the ID is approximate because browsers limit cross-site storage
+- [x] Maximum N impressions per person per day or per week, for each campaign
+- [x] Person identified by a first-party ID stored by the tag; if not available, a hash of IP and user agent
+- [x] Counters in Redis that expire automatically
+- [x] Note: the ID is approximate because browsers limit cross-site storage
 
 ---
 
@@ -863,37 +863,37 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### REV-01 · Ad review queue (admin) · M · Needs: CRE-03, ADM-02
 
-- [ ] Queue of pending ads, oldest first, showing how long each has waited
-- [ ] **Real preview:**
-  - [ ] Each banner size
-  - [ ] Video in the actual player
-- [ ] Landing URL check: opens, uses https. Optional Google Safe Browsing check
-- [ ] Advertiser details and the ad category they chose; admin can correct the category
-- [ ] **Approve** or **Reject** with reason codes:
-  - [ ] Misleading
-  - [ ] Prohibited content
-  - [ ] Broken link
-  - [ ] Low quality
-  - [ ] Wrong category
-  - [ ] Other
-- [ ] Optional note on any decision
-- [ ] Bulk approve
-- [ ] Re-review flow for edited ads (CRE-03)
-- [ ] Emails to the advertiser; audit log
+- [x] Queue of pending ads, oldest first, showing how long each has waited
+- [x] **Real preview:**
+  - [x] Each banner size
+  - [x] Video in the actual player
+- [x] Landing URL check: opens, uses https. Optional Google Safe Browsing check (link check done; Safe Browsing not used: its free API is for non-commercial use only, plan 06 A8)
+- [x] Advertiser details and the ad category they chose; admin can correct the category
+- [x] **Approve** or **Reject** with reason codes:
+  - [x] Misleading
+  - [x] Prohibited content
+  - [x] Broken link
+  - [x] Low quality
+  - [x] Wrong category
+  - [x] Other
+- [x] Optional note on any decision
+- [x] Bulk approve
+- [x] Re-review flow for edited ads (CRE-03)
+- [x] Emails to the advertiser; audit log
 
 ### REV-02 · Ad content policy · S
 
-- [ ] Written policy:
-  - [ ] **Prohibited:** illegal products, adult content, weapons, drugs, hate, scams, fake claims
-  - [ ] **Restricted:** alcohol, gambling, dating, crypto, political, health
-- [ ] Shown as a checkbox at ad upload and as a public page (SEC-03)
+- [x] Written policy:
+  - [x] **Prohibited:** illegal products, adult content, weapons, drugs, hate, scams, fake claims
+  - [x] **Restricted:** alcohol, gambling, dating, crypto, political, health
+- [x] Shown as a checkbox at ad upload and as a public page (SEC-03)
 
 ### REV-03 · Brand safety rules · S · Needs: PUB-05, CMP-02
 
-- [ ] Publisher side: blocked categories and blocked advertiser domains (PUB-05)
-- [ ] Advertiser side: excluded site categories (CMP-02 step 4)
-- [ ] Sensitive-category ads run only on sites that allow them
-- [ ] Applied in SRV-01, with unit tests
+- [x] Publisher side: blocked categories and blocked advertiser domains (PUB-05)
+- [x] Advertiser side: excluded site categories (CMP-02 step 4)
+- [x] Sensitive-category ads run only on sites that allow them
+- [ ] Applied in SRV-01, with unit tests (the check `brandSafetyCheck` and its tests are done; SRV-01 calls it in M6)
 
 ---
 
@@ -1325,9 +1325,9 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### ADM-04 · Campaign and ad oversight · S · Needs: CMP-03
 
-- [ ] All campaigns: filter by advertiser, status, format
-- [ ] Open any campaign
-- [ ] **Pause or stop any campaign or ad with a reason** (advertiser is notified)
+- [x] All campaigns: filter by advertiser, status, format
+- [x] Open any campaign
+- [x] **Pause or stop any campaign or ad with a reason** (advertiser is notified)
 
 ### ADM-05 · Platform settings · M · Needs: DB-01
 

@@ -33,6 +33,10 @@ Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` val
 
 **Publisher tag:** `AD_TAG_URL` (the script URL in the code publishers copy, default `https://cdn.adspherio.com/tag.js`) and `ADS_TXT_DOMAIN` (default `adspherio.com`). Do not change `ADS_TXT_DOMAIN` once publishers have added their ads.txt line. Never set `SITE_CHECK_DEV_ORIGIN` outside local development; the API refuses to start if it is set with another `APP_ENV`.
 
+**Location data (M5):** after the first deploy, run `node dist/geo-import.js` once in the API shell (downloads GeoNames, about a minute). For IP locations, add `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY` and `GEOIP_DB_PATH` (for example `/var/data/GeoLite2-City.mmdb` on a persistent disk shared by the API and worker), then run `node dist/geoip-download.js`; the worker refreshes it every Wednesday. Show "This product includes GeoLite2 data created by MaxMind" wherever locations are shown, as the licence asks.
+
+**Video ads:** the API image includes ffmpeg. The `media` queue runs one video at a time per worker.
+
 Before the first top-up, fill in the company invoice details in Admin → Platform settings (GSTIN, address, state and SAC code: confirm with your CA).
 
 **First super admin** (once per environment): open the API service's Render shell and run `node dist/seed-admin.js --email <your email>`. It asks for the password (hidden) and refuses if a super admin already exists. 2FA is set up at the first login.

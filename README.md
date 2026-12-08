@@ -159,6 +159,13 @@ All host ports can be changed with environment variables when running `pnpm infr
 - `AD_TAG_URL` is the script in the code publishers copy; `ADS_TXT_DOMAIN` is the first field of their ads.txt line (`adspherio.com, <sellerId>, DIRECT`).
 - A weekly job (Mondays 03:00 IST) checks ownership again and warns the publisher once if it is lost.
 
+## Campaigns and ads
+
+- Campaigns, ads and the review queue live in `apps/api/src/modules/campaigns` and `modules/ads`. Every allowed campaign status change is listed in `campaign.status.ts`.
+- Video ads are checked by the `media` queue with **ffmpeg/ffprobe** (`brew install ffmpeg` locally; the Docker image and CI install it). The job makes a poster and, for videos above 720p or not in H.264, a 720p copy.
+- Location data: `pnpm --filter @adspherio/api geo:import` downloads GeoNames (cities and about 19,000 Indian pincodes) and loads it; run it once after `db:reset`. It can run again safely. `--dir <folder>` reads files you already downloaded.
+- IP to location uses MaxMind GeoLite2 when `GEOIP_DB_PATH` points to the database (`geo:download-ip` with `MAXMIND_LICENSE_KEY`). Without it, every visitor's location is "unknown".
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.

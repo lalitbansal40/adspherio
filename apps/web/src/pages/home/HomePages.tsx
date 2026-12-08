@@ -2,7 +2,7 @@
  * First home pages for each role. They show what works today and what comes next; the full
  * dashboards arrive with reports (RPT, PUB-06).
  */
-import type { AdminUserListItem, SiteInfo } from '@adspherio/shared';
+import type { AdminUserListItem, CampaignInfo, SiteInfo } from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -102,11 +102,25 @@ function TwoFactorTip() {
 export function AdvertiserHome() {
   const me = useCurrentUser();
   const summary = useSummary();
+  const campaigns = useQuery({
+    queryKey: ['advertiser', 'campaigns', 'home'],
+    queryFn: () => apiList<CampaignInfo>('/advertiser/campaigns', { query: { limit: 100 } }),
+  });
+  const items = campaigns.data?.items;
+  const list = Array.isArray(items) ? items : [];
+  const running = list.filter((campaign) => campaign.status === 'active').length;
+  const funded = (summary.data?.wallet?.availablePaise ?? 0) > 0;
+  const submitted = list.some((campaign) => campaign.status !== 'draft');
   return (
     <>
       <PageHeader
         title={`Welcome, ${me.name.split(' ')[0] ?? me.name}`}
         description="Your advertiser account is active."
+        actions={
+          <Button asChild>
+            <Link to="/advertiser/campaigns/new">New campaign</Link>
+          </Button>
+        }
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
@@ -115,21 +129,36 @@ export function AdvertiserHome() {
           loading={summary.isPending}
           value={<Money paise={summary.data?.wallet?.availablePaise ?? 0} />}
         />
+        <Link
+          to="/advertiser/campaigns?status=active"
+          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <StatCard
+            label="Running campaigns"
+            icon={Megaphone}
+            loading={campaigns.isPending}
+            value={running}
+            hint={`${list.length.toString()} in total`}
+          />
+        </Link>
         <StatCard
-          label="Active campaigns"
-          icon={Megaphone}
-          value="0"
-          hint="Campaigns arrive soon"
+          label="Spend today"
+          icon={IndianRupee}
+          value={<Money paise={0} />}
+          hint="Reports arrive soon"
         />
-        <StatCard label="Spend today" icon={IndianRupee} value={<Money paise={0} />} />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <NextSteps
           steps={[
             { label: 'Create your account', done: true },
             { label: 'Get approved', done: true },
-            { label: 'Add funds to your wallet', soon: 'Coming soon' },
-            { label: 'Create your first campaign', soon: 'Coming soon' },
+            { label: 'Add funds to your wallet', done: funded, to: '/advertiser/wallet' },
+            {
+              label: 'Create your first campaign',
+              done: submitted,
+              to: list.length ? '/advertiser/campaigns' : '/advertiser/campaigns/new',
+            },
           ]}
         />
         <TwoFactorTip />
@@ -219,6 +248,11 @@ function usePendingCount(role: 'advertiser' | 'publisher') {
 export function AdminHome() {
   const advertisers = usePendingCount('advertiser');
   const publishers = usePendingCount('publisher');
+  const ads = useQuery({
+    queryKey: ['admin', 'ads', 'queue-count'],
+    queryFn: () => apiRequest<{ count: number }>('/admin/ads/queue-count'),
+    select: (result) => result.count,
+  });
   const sites = useQuery({
     queryKey: ['admin', 'sites', 'pending-count'],
     queryFn: () =>
@@ -231,7 +265,7 @@ export function AdminHome() {
         title="Admin dashboard"
         description="Accounts waiting for you, and quick links."
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           to="/admin/advertisers?status=pending_approval"
           className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
@@ -266,6 +300,15 @@ export function AdminHome() {
             loading={sites.isPending}
             value={sites.data ?? 0}
             hint="Open the queue"
+          />
+        </Link>
+        <Link to="/admin/ads" className="rounded-card focus-visible:ring-2 focus-visible:ring-ring">
+          <StatCard
+            label="Ads waiting for review"
+            icon={ShieldCheck}
+            loading={ads.isPending}
+            value={ads.data ?? 0}
+            hint="Open the review queue"
           />
         </Link>
       </div>

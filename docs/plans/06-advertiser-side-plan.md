@@ -164,3 +164,17 @@
 - **ffmpeg:** I will install it locally with `brew install ffmpeg` for video tests (A23).
 - **MaxMind:** needs a free GeoLite2 account and licence key. IP lookup is built and tested without it, and returns "unknown" until `MAXMIND_LICENSE_KEY` is added to `apps/api/.env` (with 5B or whenever you like). Nothing in M5 is blocked by it.
 - **ua-parser-js:** moves to the MIT version 1.x because 2.x is AGPL (A16).
+
+## Changes found while building (2026-12-08)
+
+| Planned                                          | Actual                                                                         | Why                                                                                                            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Indian states matched by name with aliases (A12) | **Fixed map from the GeoNames admin1 code to our code** (`GEONAMES_IN_ADMIN1`) | The GeoNames postal file carries the same admin1 code, so a code map is exact and needs no name guessing       |
+| Pincode centre = average of its offices          | Same, but **points outside India's bounding box are ignored**                  | A few GeoNames postal rows have latitude and longitude swapped (found by the first local import)               |
+| City `code` `IN-MH-pune` in the demo seed        | **`gn-<geonameid>`** everywhere; state rules store `IN-MH`                     | One code scheme for imported and seeded cities; state codes are only unique within a country                   |
+| Day parts under `schedule`                       | **`targeting.dayParts`**                                                       | Days and hours are targeting, edited in step 5 with the other rules                                            |
+| Category changes of an approved ad               | **Go into `pendingChange` too**                                                | The category decides brand safety on publisher sites, so it needs review like the creative                     |
+| —                                                | `GET /advertiser/campaigns/limits`                                             | The wizard shows floors, minimum budgets and file limits before the API checks them                            |
+| —                                                | `MAXMIND_ACCOUNT_ID` (optional)                                                | MaxMind's newer download URL uses the account id with basic auth; without it the older licence-key URL is used |
+| Map place search via OpenStreetMap Nominatim     | **The radius map searches our own cities and pincodes** (`searchPlaces` prop)  | Plan A13: no outside geocoder for campaign targeting; other uses keep Nominatim                                |
+| —                                                | Small ZIP and tar.gz readers in `lib/archive.ts`                               | GeoNames and MaxMind files are archives; no new package needed for two simple formats                          |

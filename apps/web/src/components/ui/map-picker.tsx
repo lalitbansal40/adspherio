@@ -10,7 +10,16 @@ export interface RadiusPin {
   label?: string;
 }
 
+export interface MapPlace {
+  label: string;
+  lat: number;
+  lng: number;
+}
+
 export interface MapPickerProps {
+  /** Place search; default OpenStreetMap Nominatim. Campaign targeting uses our own data. */
+  searchPlaces?: (query: string, signal: AbortSignal) => Promise<MapPlace[]>;
+  searchPlaceholder?: string;
   value: readonly RadiusPin[];
   onChange: (value: RadiusPin[]) => void;
   maxPins?: number;
