@@ -42,6 +42,10 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 # 4. Final image
 FROM node:${NODE_VERSION}-slim AS runner
 ENV NODE_ENV=production
+# ffmpeg/ffprobe for the video ad job (CRE-02). The worker runs from this same image.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg \
+  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules

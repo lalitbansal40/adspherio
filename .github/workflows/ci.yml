@@ -81,6 +81,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Video ads are checked with ffprobe and get a poster from ffmpeg (CRE-02)
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+
       - name: Create test buckets in S3 storage
         env:
           AWS_ACCESS_KEY_ID: adspherio

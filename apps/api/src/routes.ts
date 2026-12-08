@@ -3,6 +3,13 @@ import { Router } from 'express';
 import type { AppEnv } from '@/app';
 import { advertiserProfileRouter, publisherProfileRouter } from '@/modules/accounts/profile.routes';
 import { adminRouter } from '@/modules/admin/admin.routes';
+import {
+  adminAdsRouter,
+  adminCampaignsRouter,
+  advertiserAdsRouter,
+  advertiserCampaignsRouter,
+  advertiserDirectoryRouter,
+} from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
 import {
@@ -37,6 +44,11 @@ export function createApiRouter({
   router.use('/advertiser/profile', advertiserProfileRouter);
   router.use('/publisher/profile', publisherProfileRouter);
   router.use('/advertiser/wallet', walletRouter);
+  router.use('/advertiser/campaigns', advertiserCampaignsRouter);
+  router.use('/advertiser/ads', advertiserAdsRouter);
+  router.use('/advertiser/directory', advertiserDirectoryRouter);
+  router.use('/admin/campaigns', adminCampaignsRouter);
+  router.use('/admin/ads', adminAdsRouter);
   router.use('/admin/settings', adminSettingsRouter);
   router.use('/admin/sites', adminSitesRouter);
   router.use('/admin/categories', adminCategoriesRouter);

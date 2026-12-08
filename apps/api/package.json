@@ -38,8 +38,10 @@
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
+    "image-size": "^2.3.0",
     "ioredis": "^6.1.1",
     "jose": "^6.3.0",
+    "maxmind": "^5.1.1",
     "mongodb": "~7.9.1",
     "mongoose": "^9.13.2",
     "nodemailer": "^10.6.3",
@@ -53,7 +55,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "resend": "^6.42.0",
-    "ua-parser-js": "^2.0.10",
+    "ua-parser-js": "^1.0.42",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -68,6 +70,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/supertest": "^7.2.1",
+    "@types/ua-parser-js": "^0.7.39",
     "concurrently": "^10.1.0",
     "mongodb-memory-server": "^11.4.0",
     "pino-pretty": "^13.2.0",

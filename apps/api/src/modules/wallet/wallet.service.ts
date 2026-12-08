@@ -44,7 +44,7 @@ export async function walletSummary(advertiserId: string): Promise<WalletSummary
     heldPaise: wallet?.heldPaise ?? 0,
   };
   const available = availableOf(balances);
-  const dailyTotal = campaigns.reduce((sum, campaign) => sum + campaign.dailyBudgetPaise, 0);
+  const dailyTotal = campaigns.reduce((sum, campaign) => sum + (campaign.dailyBudgetPaise ?? 0), 0);
   return {
     availablePaise: available,
     ...balances,

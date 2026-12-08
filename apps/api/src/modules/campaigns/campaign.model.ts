@@ -19,7 +19,7 @@ import { geoPointSchema, paiseField, statusChangeSchema } from '@/db/fields';
 const geoRuleSchema = new Schema(
   {
     level: { type: String, enum: Object.values(GeoLevel), required: true },
-    /** Country ISO code, state code, city id or pincode. Empty for radius rules. */
+    /** `IN`, `IN-MH`, `gn-<geonameid>` or a pincode (plan 06 A12). Empty for radius rules. */
     code: { type: String, maxlength: 40 },
     /** Label shown in the chips, for example "Pune, Maharashtra". */
     label: { type: String, maxlength: 200 },
@@ -42,7 +42,8 @@ const dayPartSchema = new Schema(
 /**
  * Advertiser campaign (CMP-01, CMP-02). Budgets and the bid are in paise. The bid is per pricing
  * unit: per 1,000 impressions (CPM), per click (CPC) or per view (CPV). `spentPaise` is a cache;
- * the truth is the ledger and the stats rollups.
+ * the truth is the ledger and the stats rollups. Bid, budgets and the start date may be empty
+ * while the campaign is a draft; submit checks them (plan 06 A3).
  */
 const campaignSchema = new Schema(
   {
@@ -50,9 +51,9 @@ const campaignSchema = new Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     format: { type: String, enum: Object.values(AdFormat), required: true },
     pricingModel: { type: String, enum: Object.values(PricingModel), required: true },
-    bidPaise: paiseField({ required: true, min: 1 }),
-    totalBudgetPaise: paiseField({ required: true, min: 1 }),
-    dailyBudgetPaise: paiseField({ required: true, min: 1 }),
+    bidPaise: paiseField({ min: 1 }),
+    totalBudgetPaise: paiseField({ min: 1 }),
+    dailyBudgetPaise: paiseField({ min: 1 }),
     spentPaise: paiseField({ required: true, default: 0 }),
     pacing: {
       type: String,
@@ -63,14 +64,14 @@ const campaignSchema = new Schema(
     schedule: {
       type: new Schema(
         {
-          startAt: { type: Date, required: true },
+          startAt: { type: Date },
           /** Empty = runs until the budget ends or it is stopped. */
           endAt: { type: Date },
-          dayParts: { type: [dayPartSchema], default: [] },
         },
         { _id: false },
       ),
       required: true,
+      default: () => ({}),
     },
     placement: {
       type: new Schema(
@@ -78,6 +79,8 @@ const campaignSchema = new Schema(
           type: { type: String, enum: Object.values(PlacementType), required: true },
           categorySlugs: { type: [String], default: [] },
           siteIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Site' }], default: [] },
+          /** Site categories this campaign never runs on (REV-03). */
+          excludedCategorySlugs: { type: [String], default: [] },
         },
         { _id: false },
       ),
@@ -93,6 +96,8 @@ const campaignSchema = new Schema(
           devices: { type: [{ type: String, enum: Object.values(DeviceType) }], default: [] },
           os: { type: [{ type: String, enum: Object.values(OperatingSystem) }], default: [] },
           languages: { type: [String], default: [] },
+          /** Empty = always (TGT-03). */
+          dayParts: { type: [dayPartSchema], default: [] },
           frequencyCap: {
             type: new Schema(
               {
@@ -115,6 +120,24 @@ const campaignSchema = new Schema(
       default: CampaignStatus.Draft,
     },
     statusHistory: { type: [statusChangeSchema], default: [] },
+    /** Wizard step the advertiser last saved (CMP-02 drafts). */
+    wizardStep: {
+      type: String,
+      enum: ['basics', 'ads', 'budget', 'placement', 'targeting', 'review'],
+      required: true,
+      default: 'basics',
+    },
+    /** Set while an admin has paused the campaign (ADM-04). */
+    adminHold: {
+      type: new Schema(
+        {
+          reason: { type: String, required: true, maxlength: 500 },
+          at: { type: Date, required: true },
+          by: { type: Schema.Types.ObjectId, ref: 'User' },
+        },
+        { _id: false },
+      ),
+    },
     submittedAt: { type: Date },
     completedAt: { type: Date },
   },

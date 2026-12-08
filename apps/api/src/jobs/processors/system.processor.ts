@@ -33,6 +33,18 @@ export async function processSystemJob(
       logger.info({ jobId: job.id, ...result }, 'sites re-verified');
       return { ok: true };
     }
+    case SYSTEM_JOB.campaignsTick: {
+      systemJobSchemas[SYSTEM_JOB.campaignsTick].parse(job.data);
+      const { campaignsTick } = await import('@/modules/campaigns/campaign.jobs');
+      await campaignsTick();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.campaignsDailyReset: {
+      systemJobSchemas[SYSTEM_JOB.campaignsDailyReset].parse(job.data);
+      const { campaignsDailyReset } = await import('@/modules/campaigns/campaign.jobs');
+      await campaignsDailyReset();
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

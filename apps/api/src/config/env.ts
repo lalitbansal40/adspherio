@@ -102,6 +102,13 @@ const baseSchema = z.object({
    * APP_ENV=local.
    */
   SITE_CHECK_DEV_ORIGIN: z.url().optional(),
+  /** Video checks, posters and 720p copies (CRE-02, plan 06 A6). Default: found on the PATH. */
+  FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+  FFPROBE_PATH: z.string().min(1).default('ffprobe'),
+  /** MaxMind GeoLite2 City database file (GEO-02). Empty = every IP lookup returns "unknown". */
+  GEOIP_DB_PATH: z.string().min(1).optional(),
+  /** Free GeoLite2 licence key, used by `geo:download-ip` and the weekly refresh job. */
+  MAXMIND_LICENSE_KEY: z.string().min(1).optional(),
 
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),

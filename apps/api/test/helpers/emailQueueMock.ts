@@ -7,6 +7,8 @@ export const sentEmails: {
   props: Record<string, unknown>;
   attachments?: unknown[];
 }[] = [];
+/** Video jobs queued in this test file. */
+export const queuedMedia: { adId: string; target: 'live' | 'pending'; key: string }[] = [];
 /** Billing jobs queued in this test file. */
 export const queuedBilling: { documentId: string; kind: string }[] = [];
 
@@ -16,6 +18,10 @@ export function mockEmailQueue(actual: typeof Queues): typeof Queues {
     enqueueEmail: (data: { emailLogId: string; props: Record<string, unknown> }) => {
       sentEmails.push(data);
       return Promise.resolve(`email-${data.emailLogId}`);
+    },
+    enqueueMedia: (data: { adId: string; target: 'live' | 'pending'; key: string }) => {
+      queuedMedia.push(data);
+      return Promise.resolve(`video-${data.adId}`);
     },
     enqueueBilling: (data: { documentId: string; kind: string }) => {
       queuedBilling.push(data);

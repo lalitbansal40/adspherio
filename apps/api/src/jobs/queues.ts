@@ -9,6 +9,8 @@ export const QUEUE = {
   system: 'system',
   email: 'email',
   billing: 'billing',
+  /** Video checks, posters and 720p copies (CRE-02). */
+  media: 'media',
 } as const;
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
 
@@ -30,6 +32,10 @@ export const SYSTEM_JOB = {
   test: 'system.test',
   /** Weekly ownership and ads.txt re-check of publisher sites (PUB-02). */
   sitesReverify: 'sites.reverify',
+  /** Start and end campaigns on time (CMP-06). */
+  campaignsTick: 'campaigns.tick',
+  /** 00:00 IST: campaigns at their daily budget run again (CMP-06). */
+  campaignsDailyReset: 'campaigns.dailyReset',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -41,6 +47,8 @@ export const systemJobSchemas = {
     fail: z.boolean().optional(),
   }),
   [SYSTEM_JOB.sitesReverify]: z.strictObject({}),
+  [SYSTEM_JOB.campaignsTick]: z.strictObject({}),
+  [SYSTEM_JOB.campaignsDailyReset]: z.strictObject({}),
 } satisfies Record<SystemJobName, z.ZodType>;
 export type SystemJobData<N extends SystemJobName> = z.infer<(typeof systemJobSchemas)[N]>;
 
@@ -140,6 +148,31 @@ export async function enqueueBilling(
   const parsed = billingJobSchema.parse(data);
   const job = await queue.add(BILLING_JOB.deliverInvoice, parsed, {
     jobId: `${parsed.kind}-${parsed.documentId}`,
+  });
+  return job.id as string;
+}
+
+// ---------- Media (CRE-02) ----------
+
+export const MEDIA_JOB = { processVideo: 'media.processVideo' } as const;
+export const mediaJobSchema = z.strictObject({
+  adId: objectIdSchema,
+  /** `live` = the ad's own video; `pending` = the video in a change waiting for review. */
+  target: z.enum(['live', 'pending']),
+  /** The file this job was queued for; the job does nothing if the ad has another file by then. */
+  key: z.string().min(1).max(300),
+});
+export type MediaJobData = z.infer<typeof mediaJobSchema>;
+
+/** Queues the check of one uploaded video. jobId = ad + file, so a file is processed once. */
+export async function enqueueMedia(
+  data: MediaJobData,
+  queue: Queue = getQueue(QUEUE.media),
+): Promise<string> {
+  const parsed = mediaJobSchema.parse(data);
+  const job = await queue.add(MEDIA_JOB.processVideo, parsed, {
+    jobId: `video-${parsed.adId}-${parsed.key.replace(/[^A-Za-z0-9]/g, '_')}`,
+    attempts: 3,
   });
   return job.id as string;
 }

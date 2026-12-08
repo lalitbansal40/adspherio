@@ -3,7 +3,7 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 import { geoPointSchema } from '@/db/fields';
 
 /**
- * Cities (GEO-01). `code` is stable across imports (`IN-MH-pune`, or the GeoNames id later);
+ * Cities (GEO-01). `code` is `gn-<geonameid>`, stable across imports (plan 06 A12);
  * campaigns and stats store it.
  */
 const geoCitySchema = new Schema(

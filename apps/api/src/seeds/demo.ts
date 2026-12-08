@@ -14,6 +14,7 @@
 import { randomBytes } from 'node:crypto';
 
 import {
+  AD_POLICY_VERSION,
   AccountStatus,
   AdFormat,
   AdStatus,
@@ -84,14 +85,14 @@ export const DEMO_EMAILS = {
 } as const;
 
 export const DEMO_CITIES = [
-  { code: 'IN-MH-mumbai', stateCode: 'MH', name: 'Mumbai', lng: 72.8777, lat: 19.076 },
-  { code: 'IN-DL-delhi', stateCode: 'DL', name: 'Delhi', lng: 77.209, lat: 28.6139 },
-  { code: 'IN-KA-bengaluru', stateCode: 'KA', name: 'Bengaluru', lng: 77.5946, lat: 12.9716 },
-  { code: 'IN-TG-hyderabad', stateCode: 'TG', name: 'Hyderabad', lng: 78.4867, lat: 17.385 },
-  { code: 'IN-TN-chennai', stateCode: 'TN', name: 'Chennai', lng: 80.2707, lat: 13.0827 },
-  { code: 'IN-WB-kolkata', stateCode: 'WB', name: 'Kolkata', lng: 88.3639, lat: 22.5726 },
-  { code: 'IN-MH-pune', stateCode: 'MH', name: 'Pune', lng: 73.8567, lat: 18.5204 },
-  { code: 'IN-GJ-ahmedabad', stateCode: 'GJ', name: 'Ahmedabad', lng: 72.5714, lat: 23.0225 },
+  { code: 'gn-1275339', stateCode: 'MH', name: 'Mumbai', lng: 72.88261, lat: 19.07283 },
+  { code: 'gn-1273294', stateCode: 'DL', name: 'Delhi', lng: 77.23149, lat: 28.65195 },
+  { code: 'gn-1277333', stateCode: 'KA', name: 'Bengaluru', lng: 77.59369, lat: 12.97194 },
+  { code: 'gn-1269843', stateCode: 'TG', name: 'Hyderabad', lng: 78.45636, lat: 17.38405 },
+  { code: 'gn-1264527', stateCode: 'TN', name: 'Chennai', lng: 80.27847, lat: 13.08784 },
+  { code: 'gn-1275004', stateCode: 'WB', name: 'Kolkata', lng: 88.36304, lat: 22.56263 },
+  { code: 'gn-1259229', stateCode: 'MH', name: 'Pune', lng: 73.85535, lat: 18.51957 },
+  { code: 'gn-1279233', stateCode: 'GJ', name: 'Ahmedabad', lng: 72.58727, lat: 23.02579 },
 ] as const;
 
 const DAYS = 7;
@@ -439,7 +440,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       placement: { type: PlacementType.All },
       targeting: {
         geoInclude: [{ level: 'country', code: 'IN', label: 'India' }],
-        geoExclude: [{ level: 'state', code: 'JK', label: 'Jammu and Kashmir' }],
+        geoExclude: [{ level: 'state', code: 'IN-JK', label: 'Jammu and Kashmir' }],
         devices: [],
         os: [],
         languages: [],
@@ -468,7 +469,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
             center: { type: 'Point', coordinates: [72.8777, 19.076] },
             radiusKm: 25,
           },
-          { level: 'city', code: 'IN-KA-bengaluru', label: 'Bengaluru' },
+          { level: 'city', code: 'gn-1277333', label: 'Bengaluru, Karnataka' },
         ],
         devices: ['mobile', 'tablet'],
         os: [],
@@ -513,14 +514,17 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       format: AdFormat.Banner,
       banners: [
         {
+          sizeKey: '300x250',
           size: { width: 300, height: 250 },
           file: demoFile('diwali-300x250.png', 'image/png', 48_000),
         },
         {
+          sizeKey: '728x90',
           size: { width: 728, height: 90 },
           file: demoFile('diwali-728x90.png', 'image/png', 36_000),
         },
         {
+          sizeKey: '320x50',
           size: { width: 320, height: 50 },
           file: demoFile('diwali-320x50.png', 'image/png', 12_000),
         },
@@ -530,6 +534,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       altText: 'Diwali sale: 40% off ethnic wear',
       categorySlug: 'fashion',
       policyAcceptedAt: start,
+      policyVersion: AD_POLICY_VERSION,
       status: AdStatus.Approved,
       statusHistory: adStatusHistory(start),
       submittedAt: start,
@@ -555,6 +560,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       landingDomain: 'shreefashion.example',
       categorySlug: 'fashion',
       policyAcceptedAt: start,
+      policyVersion: AD_POLICY_VERSION,
       status: AdStatus.Approved,
       statusHistory: adStatusHistory(start),
       submittedAt: start,
@@ -570,8 +576,8 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
     desktop: ['windows', 'windows', 'macos'],
     other: ['other'],
   };
-  const cpmCost = cpmBidToMicrosPerImpression(paise(bannerCampaign!.bidPaise));
-  const cpvCost = bidToMicrosPerEvent(paise(videoCampaign!.bidPaise));
+  const cpmCost = cpmBidToMicrosPerImpression(paise(bannerCampaign!.bidPaise!));
+  const cpvCost = bidToMicrosPerEvent(paise(videoCampaign!.bidPaise!));
   const expiresAfterMs = DEFAULT_SETTINGS.rawEventRetentionDays * DAY_MS;
 
   const events: Record<string, unknown>[] = [];

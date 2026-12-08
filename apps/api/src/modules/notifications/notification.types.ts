@@ -331,6 +331,206 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'campaigns.ad_approved': define<{ adName: string; campaignName: string; campaignId: string }>({
+    label: 'Ad approved',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.adName} is approved`,
+      body: `It can now run in ${data.campaignName}.`,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Your ad "${data.adName}" in the campaign "${data.campaignName}" is approved.`,
+          'It runs whenever the campaign is running and your wallet has money.',
+        ],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.ad_rejected': define<{
+    adName: string;
+    campaignName: string;
+    campaignId: string;
+    reason: string;
+    note?: string;
+    /** True when an edit was rejected and the approved version keeps running. */
+    changeOnly?: boolean;
+  }>({
+    label: 'Ad not approved',
+    category: 'campaigns',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: data.changeOnly
+        ? `Your change to ${data.adName} was not approved`
+        : `${data.adName} was not approved`,
+      body: data.note ? `${data.reason}: ${data.note}` : data.reason,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'error',
+      email: {
+        paragraphs: [
+          data.changeOnly
+            ? `We could not approve your change to the ad "${data.adName}" in "${data.campaignName}". The version approved earlier keeps running.`
+            : `We could not approve the ad "${data.adName}" in "${data.campaignName}". Fix it and send it for review again.`,
+        ],
+        details: [
+          { label: 'Reason', value: data.reason },
+          ...(data.note ? [{ label: 'Note', value: data.note }] : []),
+        ],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.ad_held': define<{
+    adName: string;
+    campaignName: string;
+    campaignId: string;
+    action: 'paused' | 'removed' | 'released';
+    reason?: string;
+  }>({
+    label: 'Ad paused or removed by Adspherio',
+    category: 'campaigns',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title:
+        data.action === 'released'
+          ? `${data.adName} can run again`
+          : `${data.adName} was ${data.action} by Adspherio`,
+      body: data.reason ?? 'An admin released the hold.',
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: data.action === 'released' ? 'success' : 'warning',
+      email: {
+        paragraphs: [
+          data.action === 'released'
+            ? `The ad "${data.adName}" in "${data.campaignName}" can run again.`
+            : `The ad "${data.adName}" in "${data.campaignName}" was ${data.action} by our team.`,
+        ],
+        ...(data.reason ? { details: [{ label: 'Reason', value: data.reason }] } : {}),
+        notice: { tone: 'info', text: 'If you have questions, contact support.' },
+      },
+    }),
+  }),
+  'campaigns.started': define<{ campaignName: string; campaignId: string }>({
+    label: 'Campaign started',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.campaignName} is running`,
+      body: 'Your ads can now be shown.',
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'success',
+      email: {
+        paragraphs: [`Your campaign "${data.campaignName}" has started.`],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.completed': define<{ campaignName: string; campaignId: string; why: string }>({
+    label: 'Campaign completed',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.campaignName} has ended`,
+      body: data.why,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'info',
+      email: {
+        paragraphs: [
+          `Your campaign "${data.campaignName}" has ended: ${data.why}`,
+          'To run it again, duplicate it from the campaign page.',
+        ],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.daily_budget_reached': define<{ campaignName: string; campaignId: string }>({
+    label: 'Daily budget reached',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.campaignName} reached its daily budget`,
+      body: 'It starts again at midnight (IST).',
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'info',
+      email: {
+        paragraphs: [
+          `"${data.campaignName}" has spent today's budget and starts again at midnight (IST).`,
+          'Raise the daily budget if you want it to keep running today.',
+        ],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.budget_finished': define<{ campaignName: string; campaignId: string }>({
+    label: 'Total budget used',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `${data.campaignName} used its total budget`,
+      body: 'Raise the budget to keep it running.',
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'warning',
+      email: {
+        paragraphs: [`"${data.campaignName}" has spent its whole budget.`],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
+  'campaigns.admin_action': define<{
+    campaignName: string;
+    campaignId: string;
+    action: 'paused' | 'stopped' | 'released';
+    reason?: string;
+  }>({
+    label: 'Campaign paused or stopped by Adspherio',
+    category: 'campaigns',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title:
+        data.action === 'released'
+          ? `${data.campaignName} can run again`
+          : `${data.campaignName} was ${data.action} by Adspherio`,
+      body: data.reason ?? 'An admin released the hold.',
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: data.action === 'released' ? 'success' : 'warning',
+      email: {
+        paragraphs: [
+          data.action === 'released'
+            ? `Your campaign "${data.campaignName}" can run again.`
+            : `Your campaign "${data.campaignName}" was ${data.action} by our team.`,
+        ],
+        ...(data.reason ? { details: [{ label: 'Reason', value: data.reason }] } : {}),
+        notice: { tone: 'info', text: 'If you have questions, contact support.' },
+      },
+    }),
+  }),
+  'admin.ad_review_needed': define<{ count: number; advertiser: string }>({
+    label: 'Ads waiting for review',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `${data.count.toString()} ad${data.count === 1 ? '' : 's'} waiting for review`,
+      body: `From ${data.advertiser}`,
+      link: '/admin/ads',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `${data.advertiser} sent ${data.count.toString()} ad${data.count === 1 ? '' : 's'} for review.`,
+        ],
+        ctaLabel: 'Review ads',
+      },
+    }),
+  }),
   'account.under_review': define<{ role: string }>({
     label: 'Profile sent for review',
     category: 'account',

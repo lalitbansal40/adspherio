@@ -10,3 +10,5 @@ export * from './admin';
 export * from './settings';
 export * from './wallet';
 export * from './site';
+export * from './campaign';
+export * from './ad';

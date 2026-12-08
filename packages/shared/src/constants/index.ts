@@ -6,3 +6,5 @@ export * from './categories';
 export * from './targeting';
 export * from './defaults';
 export * from './legal';
+export * from './dayParts';
+export * from './utm';

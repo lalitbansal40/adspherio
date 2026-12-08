@@ -20,6 +20,20 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.sitesReverify,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.campaignsTick,
+    queue: QUEUE.system,
+    pattern: '* * * * *', // every minute
+    jobName: SYSTEM_JOB.campaignsTick,
+    data: {},
+  },
+  {
+    id: SYSTEM_JOB.campaignsDailyReset,
+    queue: QUEUE.system,
+    pattern: '0 0 * * *', // 00:00 IST
+    jobName: SYSTEM_JOB.campaignsDailyReset,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';
