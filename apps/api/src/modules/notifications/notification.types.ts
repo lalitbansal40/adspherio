@@ -220,6 +220,117 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'publishing.site_approved': define<{ domain: string; siteId: string }>({
+    label: 'Website approved',
+    category: 'publishing',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.domain} is approved`,
+      body: 'Create ad units and add the tag code to start earning.',
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Your website ${data.domain} is approved for Adspherio ads.`,
+          'Next, create ad units and add the tag code to your pages. Ads start showing as soon as the tag is live.',
+        ],
+        ctaLabel: 'Create ad units',
+      },
+    }),
+  }),
+  'publishing.site_rejected': define<{
+    domain: string;
+    siteId: string;
+    reason: string;
+    note?: string;
+  }>({
+    label: 'Website not approved',
+    category: 'publishing',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.domain} was not approved`,
+      body: data.note ? `${data.reason}: ${data.note}` : data.reason,
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'error',
+      email: {
+        paragraphs: [
+          `We could not approve ${data.domain} yet. Once you have fixed it, ask for a new review from the site page.`,
+        ],
+        details: [
+          { label: 'Reason', value: data.reason },
+          ...(data.note ? [{ label: 'Note', value: data.note }] : []),
+        ],
+        ctaLabel: 'Open the site',
+      },
+    }),
+  }),
+  'publishing.site_blocked': define<{ domain: string; siteId: string; reason: string }>({
+    label: 'Website blocked',
+    category: 'publishing',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.domain} is blocked`,
+      body: data.reason,
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'error',
+      email: {
+        paragraphs: [`Ads have stopped on ${data.domain}.`],
+        details: [{ label: 'Reason', value: data.reason }],
+        notice: { tone: 'info', text: 'If you think this is a mistake, contact support.' },
+      },
+    }),
+  }),
+  'publishing.site_unblocked': define<{ domain: string; siteId: string }>({
+    label: 'Website unblocked',
+    category: 'publishing',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.domain} is unblocked`,
+      body: 'Ads can show on it again.',
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'success',
+      email: { paragraphs: [`${data.domain} is no longer blocked.`], ctaLabel: 'Open the site' },
+    }),
+  }),
+  'publishing.verification_lost': define<{ domain: string; siteId: string; method: string }>({
+    label: 'Website verification lost',
+    category: 'publishing',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `We could not verify ${data.domain}`,
+      body: `The ${data.method} check failed. Put it back so ads keep running.`,
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Our weekly check could not find the ${data.method} that proves you own ${data.domain}.`,
+          'Please put it back and press "Verify now" on the site page.',
+        ],
+        ctaLabel: 'Open the site',
+      },
+    }),
+  }),
+  'admin.site_review_needed': define<{ domain: string; siteId: string }>({
+    label: 'Website waiting for approval',
+    category: 'publishing',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: 'Website waiting for approval',
+      body: data.domain,
+      link: `/admin/sites/${data.siteId}`,
+      level: 'info',
+      email: {
+        paragraphs: [`${data.domain} is verified and waiting for approval.`],
+        ctaLabel: 'Review site',
+      },
+    }),
+  }),
   'account.under_review': define<{ role: string }>({
     label: 'Profile sent for review',
     category: 'account',

@@ -98,6 +98,14 @@ describe('parseEnv', () => {
     }
   });
 
+  it('allows the local site-check origin only when APP_ENV=local', () => {
+    const origin = { SITE_CHECK_DEV_ORIGIN: 'http://127.0.0.1:4599' };
+    const local = { APP_ENV: 'local', BULL_BOARD_USER: 'admin', BULL_BOARD_PASSWORD: 'longenough' };
+    expect(parseEnv({ ...valid, ...origin, ...local }).ok).toBe(true);
+    expect(parseEnv({ ...valid, ...origin }).ok).toBe(false);
+    expect(parseEnv({ ...valid, ...origin, APP_ENV: 'production' }).ok).toBe(false);
+  });
+
   it('accepts optional seed admin values', () => {
     const result = parseEnv({
       ...valid,

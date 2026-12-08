@@ -26,6 +26,13 @@ export async function processSystemJob(
       if (data.fail) throw new Error('system.test was asked to fail (payload.fail = true)');
       return { ok: true };
     }
+    case SYSTEM_JOB.sitesReverify: {
+      systemJobSchemas[SYSTEM_JOB.sitesReverify].parse(job.data);
+      const { reverifyAllSites } = await import('@/modules/sites/site.service');
+      const result = await reverifyAllSites();
+      logger.info({ jobId: job.id, ...result }, 'sites re-verified');
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

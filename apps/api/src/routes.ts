@@ -3,7 +3,13 @@ import { Router } from 'express';
 import type { AppEnv } from '@/app';
 import { advertiserProfileRouter, publisherProfileRouter } from '@/modules/accounts/profile.routes';
 import { adminRouter } from '@/modules/admin/admin.routes';
+import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
+import {
+  adminSitesRouter,
+  publisherSitesRouter,
+  publisherUnitsRouter,
+} from '@/modules/sites/site.routes';
 import { walletRouter } from '@/modules/wallet/wallet.routes';
 import { createAuthRouter } from '@/modules/auth/auth.routes';
 import { meRouter } from '@/modules/me/me.routes';
@@ -32,6 +38,11 @@ export function createApiRouter({
   router.use('/publisher/profile', publisherProfileRouter);
   router.use('/advertiser/wallet', walletRouter);
   router.use('/admin/settings', adminSettingsRouter);
+  router.use('/admin/sites', adminSitesRouter);
+  router.use('/admin/categories', adminCategoriesRouter);
+  router.use('/publisher/sites', publisherSitesRouter);
+  router.use('/publisher/units', publisherUnitsRouter);
+  router.use('/categories', categoriesRouter);
   router.use('/admin', adminRouter);
   router.use('/public', publicRouter);
   if (isSystemMounted(appEnv)) {

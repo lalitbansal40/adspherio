@@ -28,6 +28,8 @@ export const DEFAULT_JOB_OPTIONS = {
 export const SYSTEM_JOB = {
   heartbeat: 'system.heartbeat',
   test: 'system.test',
+  /** Weekly ownership and ads.txt re-check of publisher sites (PUB-02). */
+  sitesReverify: 'sites.reverify',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -38,6 +40,7 @@ export const systemJobSchemas = {
     /** When true the processor throws, to prove retries and backoff. */
     fail: z.boolean().optional(),
   }),
+  [SYSTEM_JOB.sitesReverify]: z.strictObject({}),
 } satisfies Record<SystemJobName, z.ZodType>;
 export type SystemJobData<N extends SystemJobName> = z.infer<(typeof systemJobSchemas)[N]>;
 

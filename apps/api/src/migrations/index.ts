@@ -7,5 +7,11 @@ import type { Migration } from '@/db/migrator';
 import { seedCategories } from './20261207-001-seed-categories';
 import { seedSettings } from './20261207-002-seed-settings';
 import { seedGeo } from './20261207-003-seed-geo';
+import { publisherSellerIds } from './20261208-001-publisher-seller-ids';
 
-export const MIGRATIONS: readonly Migration[] = [seedCategories, seedSettings, seedGeo];
+export const MIGRATIONS: readonly Migration[] = [
+  seedCategories,
+  seedSettings,
+  seedGeo,
+  publisherSellerIds,
+];

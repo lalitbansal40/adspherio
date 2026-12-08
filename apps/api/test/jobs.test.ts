@@ -14,7 +14,7 @@ import {
   createQueue,
   enqueueSystemJob,
 } from '@/jobs/queues';
-import { SCHEDULER_TZ, registerSchedules } from '@/jobs/scheduler';
+import { SCHEDULER_TZ, SCHEDULES, registerSchedules } from '@/jobs/scheduler';
 import { closeWorkers, startWorkers } from '@/jobs/workers';
 import { checkEvictionPolicy, createRedis, pingRedis } from '@/lib/redis';
 
@@ -97,12 +97,21 @@ describe.skipIf(!redisUp)('jobs (real Redis)', () => {
     await registerSchedules(() => queue);
     await registerSchedules(() => queue);
     const schedulers = await queue.getJobSchedulers();
-    expect(schedulers).toHaveLength(1);
-    expect(schedulers[0]).toMatchObject({
-      key: SYSTEM_JOB.heartbeat,
-      pattern: '*/5 * * * *',
-      tz: SCHEDULER_TZ,
-    });
+    expect(schedulers).toHaveLength(SCHEDULES.length);
+    expect(schedulers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          key: SYSTEM_JOB.heartbeat,
+          pattern: '*/5 * * * *',
+          tz: SCHEDULER_TZ,
+        }),
+        expect.objectContaining({
+          key: SYSTEM_JOB.sitesReverify,
+          pattern: '0 3 * * 1',
+          tz: SCHEDULER_TZ,
+        }),
+      ]),
+    );
   });
 
   it('pings Redis and reads the eviction policy', async () => {

@@ -88,6 +88,21 @@ const baseSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
 
+  // PUB-02/PUB-04: publisher tag and ads.txt
+  /** Script URL in the tag code publishers copy (TAG-01 is served from the CDN). */
+  AD_TAG_URL: z.url().default('https://cdn.adspherio.com/tag.js'),
+  /** Ad system domain in the ads.txt line publishers add. */
+  ADS_TXT_DOMAIN: z
+    .string()
+    .regex(/^[a-z0-9.-]+\.[a-z]{2,}$/)
+    .default('adspherio.com'),
+  /**
+   * Local development only: send every website check (verification page, HTML file, ads.txt) to
+   * this origin instead of the real website, so a local test server can answer. Refused outside
+   * APP_ENV=local.
+   */
+  SITE_CHECK_DEV_ORIGIN: z.url().optional(),
+
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),
@@ -107,6 +122,13 @@ export const envSchema = baseSchema.superRefine((value, ctx) => {
         ctx.addIssue({ code: 'custom', path: [key], message: 'required when EMAIL_PROVIDER=smtp' });
       }
     }
+  }
+  if (value.SITE_CHECK_DEV_ORIGIN && value.APP_ENV !== 'local') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SITE_CHECK_DEV_ORIGIN'],
+      message: 'only allowed when APP_ENV=local',
+    });
   }
   if (value.APP_ENV === 'staging' || value.APP_ENV === 'production') {
     for (const key of ['SENTRY_DSN', 'METRICS_TOKEN'] as const) {

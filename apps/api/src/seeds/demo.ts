@@ -50,6 +50,7 @@ import { Types, trusted } from 'mongoose';
 
 import { env } from '@/config/env';
 import { hashIp } from '@/lib/crypto';
+import { newSellerId } from '@/lib/ids';
 import { hashPassword } from '@/lib/password';
 import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
 import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model';
@@ -302,6 +303,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       userId: publisher!._id,
       publisherType: PublisherType.Business,
       displayName: 'Nair Digital Media',
+      sellerId: newSellerId(),
       phone: '+919876500003',
       address: address('KA', 'Bengaluru', '560001'),
       submittedAt: now,
@@ -311,6 +313,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
       userId: publisherPending!._id,
       publisherType: PublisherType.Individual,
       displayName: 'Meera Iyer',
+      sellerId: newSellerId(),
       phone: '+919876500004',
       address: address('TN', 'Chennai', '600001'),
       submittedAt: now,

@@ -14,6 +14,7 @@ import {
 } from '@adspherio/shared';
 import { badRequest, forbidden, unauthorized } from '@/lib/errors';
 import type { RequestContext } from '@/lib/requestContext';
+import { newSellerId } from '@/lib/ids';
 import { audit } from '@/modules/audit/audit.service';
 import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { UserModel } from '@/modules/users/user.model';
@@ -146,6 +147,8 @@ export async function savePublisherProfile(
         phone: input.phone,
         address: { ...input.address, countryCode: 'IN' },
       },
+      // The ads.txt seller id is made once, with the profile (PUB-02).
+      $setOnInsert: { sellerId: newSellerId() },
     },
     { upsert: true, runValidators: true },
   );

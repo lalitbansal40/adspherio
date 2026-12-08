@@ -8,6 +8,8 @@ const publisherProfileSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     publisherType: { type: String, enum: Object.values(PublisherType), required: true },
+    /** Seller account id in the publisher's ads.txt line (PUB-02). Random, never changes. */
+    sellerId: { type: String, match: /^[a-z0-9]{12}$/ },
     /** Person's name or business name. */
     displayName: { type: String, required: true, trim: true, maxlength: 200 },
     phone: { type: String, required: true, trim: true, maxlength: 16 },
@@ -33,6 +35,7 @@ const publisherProfileSchema = new Schema(
 );
 
 publisherProfileSchema.index({ userId: 1 }, { unique: true });
+publisherProfileSchema.index({ sellerId: 1 }, { unique: true, sparse: true });
 publisherProfileSchema.index({ displayName: 1 });
 
 export type PublisherProfile = InferSchemaType<typeof publisherProfileSchema> & {

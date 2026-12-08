@@ -13,6 +13,13 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.heartbeat,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.sitesReverify,
+    queue: QUEUE.system,
+    pattern: '0 3 * * 1', // Mondays 03:00 IST
+    jobName: SYSTEM_JOB.sitesReverify,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';

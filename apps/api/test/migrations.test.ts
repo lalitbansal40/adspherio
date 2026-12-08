@@ -102,9 +102,15 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
   });
 
   it('down rolls back the last migration, and up runs it again', async () => {
-    expect(await createMigrator().down(1)).toEqual(['20261207-003-seed-geo']);
+    expect(await createMigrator().down(2)).toEqual([
+      '20261208-001-publisher-seller-ids',
+      '20261207-003-seed-geo',
+    ]);
     expect(await GeoCountryModel.countDocuments()).toBe(0);
-    expect(await createMigrator().up()).toEqual(['20261207-003-seed-geo']);
+    expect(await createMigrator().up()).toEqual([
+      '20261207-003-seed-geo',
+      '20261208-001-publisher-seller-ids',
+    ]);
     expect(await GeoCountryModel.countDocuments()).toBe(249);
   });
 

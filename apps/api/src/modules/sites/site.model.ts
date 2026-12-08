@@ -74,6 +74,17 @@ const siteSchema = new Schema(
       ),
     },
     approvedAt: { type: Date },
+    /** Set while the site is blocked (ADM-03). */
+    block: {
+      type: new Schema(
+        {
+          reason: { type: String, required: true, maxlength: 2_000 },
+          at: { type: Date, required: true },
+          by: { type: Schema.Types.ObjectId, ref: 'User' },
+        },
+        { _id: false },
+      ),
+    },
     /** Tag health (PUB-04): updated at most once a minute by the tracking pipeline. */
     lastImpressionAt: { type: Date },
   },
