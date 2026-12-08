@@ -436,6 +436,11 @@ export function PublisherHome() {
               done: list.some((site) => site.adUnitCount > 0),
               to: '/publisher/install-guide',
             },
+            {
+              label: 'Add your PAN and payout details (KYC)',
+              done: !data?.alerts.some((alert) => alert.kind === 'kyc_needed'),
+              to: '/publisher/payouts/kyc',
+            },
           ]}
         />
         <TwoFactorTip />
@@ -499,9 +504,9 @@ export function AdminHome() {
     { label: 'Websites to approve', value: data?.waiting.sites, to: '/admin/sites' },
     { label: 'Ads to review', value: data?.waiting.ads, to: '/admin/ads' },
     { label: 'Fraud alerts', value: data?.waiting.fraudAlerts, to: '/admin/fraud' },
-    { label: 'KYC to review', value: data?.waiting.kyc, soon: 'With payouts' },
-    { label: 'Refund requests', value: data?.waiting.refunds, soon: 'With payouts' },
-    { label: 'Payouts to approve', value: data?.waiting.payouts, soon: 'With payouts' },
+    { label: 'KYC to review', value: data?.waiting.kyc, to: '/admin/finance?tab=kyc' },
+    { label: 'Refund requests', value: data?.waiting.refunds, to: '/admin/finance?tab=refunds' },
+    { label: 'Payouts to approve', value: data?.waiting.payouts, to: '/admin/finance?tab=payouts' },
   ];
   return (
     <>

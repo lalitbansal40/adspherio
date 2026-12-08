@@ -586,12 +586,12 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### WAL-06 · Refunds · M · Needs: WAL-02, WAL-04
 
-- [ ] Advertiser requests a refund of unused **paid** balance, with a reason
-- [ ] Amount is held while waiting, so it cannot be spent
-- [ ] Admin approves or rejects with a reason
-- [ ] Refund to the original payment through Razorpay (split across payments if needed), or a manual bank refund with a reference
-- [ ] Ledger entry, credit note, emails
-- [ ] Statuses: requested → approved → processing → completed / rejected / failed
+- [x] Advertiser requests a refund of unused **paid** balance, with a reason
+- [x] Amount is held while waiting, so it cannot be spent
+- [x] Admin approves or rejects with a reason
+- [x] Refund to the original payment through Razorpay (split across payments if needed), or a manual bank refund with a reference
+- [x] Ledger entry, credit note, emails
+- [x] Statuses: requested → approved → processing → completed / rejected / failed
 
 ### WAL-07 · Admin wallet adjustments · S · Needs: WAL-01, ADM-08
 
@@ -1188,7 +1188,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 - [x] Measures: earnings, impressions, viewable impressions, clicks, CTR, eCPM, fill rate
 - [x] Group by site, ad unit, country, device, date, hour
 - [x] Export
-- [ ] Monthly earnings statement (PDF, from PAY-05) (comes with PAY-05 in M8)
+- [x] Monthly earnings statement (PDF, from PAY-05)
 
 ### RPT-04 · Admin platform reports · M · Needs: RPT-01
 
@@ -1196,7 +1196,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
   - [x] Total ad spend (revenue)
   - [x] Publisher earnings
   - [x] **Platform profit (commission)**
-  - [ ] Wallet top-ups, refunds, payouts (top-ups on the admin dashboard in M7; refunds and payouts come with M8)
+  - [x] Wallet top-ups, refunds, payouts (dashboard and Admin → Finance)
 - [x] Top lists: advertisers, publishers, sites
 - [x] Split by ad format and pricing model
 - [x] Invalid traffic summary
@@ -1226,55 +1226,55 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### PAY-01 · Earnings balances · M · Needs: TRK-03
 
-- [ ] Each earning goes through these stages:
-  - [ ] **Estimated** (live)
-  - [ ] **Finalised** after month close and the invalid-traffic hold period
-  - [ ] **Available**
-  - [ ] **Paid**
-- [ ] Earnings can be put **on hold** (fraud review, KYC missing)
-- [ ] Balance cards on the publisher dashboard (PUB-06)
-- [ ] Monthly job to finalise last month's earnings after the hold period
+- [x] Each earning goes through these stages:
+  - [x] **Estimated** (live)
+  - [x] **Finalised** after month close and the invalid-traffic hold period
+  - [x] **Available**
+  - [x] **Paid**
+- [x] Earnings can be put **on hold** (fraud review, KYC missing)
+- [x] Balance cards on the publisher dashboard (PUB-06)
+- [x] Monthly job to finalise last month's earnings after the hold period
 
 ### PAY-02 · KYC · M · Needs: FND-07, ACC-02
 
-- [ ] Publisher submits:
-  - [ ] PAN number (format checked) and name as on PAN
-  - [ ] Address
-  - [ ] GSTIN (optional)
-  - [ ] Bank account: holder name, account number entered twice, IFSC with bank and branch lookup
-  - [ ] UPI ID
-  - [ ] Uploads: PAN card, cancelled cheque or bank proof
-- [ ] Files kept in the private bucket; PAN and account numbers encrypted; numbers masked on screen
-- [ ] Admin KYC queue: view documents, approve or reject with reason (every view and decision audit logged)
-- [ ] **KYC must be approved before the first payout**
-- [ ] Changing bank details sends KYC for review again
-- [ ] Optional: bank account check through Razorpay (penny drop)
+- [x] Publisher submits:
+  - [x] PAN number (format checked) and name as on PAN
+  - [x] Address
+  - [x] GSTIN (optional)
+  - [x] Bank account: holder name, account number entered twice, IFSC with bank and branch lookup
+  - [x] UPI ID
+  - [x] Uploads: PAN card, cancelled cheque or bank proof
+- [x] Files kept in the private bucket; PAN and account numbers encrypted; numbers masked on screen
+- [x] Admin KYC queue: view documents, approve or reject with reason (every view and decision audit logged)
+- [x] **KYC must be approved before the first payout**
+- [x] Changing bank details sends KYC for review again
+- [ ] Optional: bank account check through Razorpay (penny drop) (left for later: needs RazorpayX; admins check the bank proof by hand, plan 10)
 
 ### PAY-03 · Payout method · S · Needs: PAY-02
 
-- [ ] Publisher chooses bank transfer or UPI as the default
+- [x] Publisher chooses bank transfer or UPI as the default
 
 ### PAY-04 · Monthly payouts · M · Needs: PAY-01, PAY-02, ADM-07
 
-- [ ] Monthly job creates a payout for every publisher with:
-  - [ ] Available balance at or above the threshold
-  - [ ] Approved KYC
-  - [ ] Account not on hold
-- [ ] Amount: gross, minus **TDS** (rate from settings, confirm with your CA), equals net
-- [ ] Admin payout queue:
-  - [ ] Review, approve, hold or reject with reason
-  - [ ] **Mark as paid with UTR or reference** (Phase 1 is a manual bank or UPI transfer)
-  - [ ] Bulk export CSV for bank upload
-- [ ] Statuses: `pending` → `approved` → `processing` → `paid` / `failed` / `on_hold`
-- [ ] A failed payout goes back to the available balance
-- [ ] Balance below the threshold carries forward to next month
+- [x] Monthly job creates a payout for every publisher with:
+  - [x] Available balance at or above the threshold
+  - [x] Approved KYC
+  - [x] Account not on hold
+- [x] Amount: gross, minus **TDS** (rate from settings, confirm with your CA), equals net
+- [x] Admin payout queue:
+  - [x] Review, approve, hold or reject with reason
+  - [x] **Mark as paid with UTR or reference** (Phase 1 is a manual bank or UPI transfer)
+  - [x] Bulk export CSV for bank upload
+- [x] Statuses: `pending` → `approved` → `processing` → `paid` / `failed` / `on_hold`
+- [x] A failed payout goes back to the available balance
+- [x] Balance below the threshold carries forward to next month
 
 ### PAY-05 · Payout history and statements · S · Needs: PAY-04
 
-- [ ] Publisher sees each payout: period, gross, TDS, net, method, UTR, status
-- [ ] PDF statement per payout and a monthly earnings statement, with the logo
-- [ ] Email when a payout is paid, failed or on hold
-- [ ] Yearly TDS summary download, to help the publisher with tax filing
+- [x] Publisher sees each payout: period, gross, TDS, net, method, UTR, status
+- [x] PDF statement per payout and a monthly earnings statement, with the logo
+- [x] Email when a payout is paid, failed or on hold
+- [x] Yearly TDS summary download, to help the publisher with tax filing
 
 ---
 
@@ -1366,14 +1366,14 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### ADM-07 · Finance centre · M · Needs: WAL-04, WAL-06, PAY-04
 
-- [ ] Tabs, all with filters and export:
-  - [ ] Payments and top-ups
-  - [ ] Ledger (all wallets)
-  - [ ] Invoices and credit notes (download)
-  - [ ] Refund requests
-  - [ ] KYC queue
-  - [ ] Payout queue
-- [ ] Reconciliation results (TRK-05)
+- [x] Tabs, all with filters and export:
+  - [x] Payments and top-ups
+  - [x] Ledger (all wallets)
+  - [x] Invoices and credit notes (download)
+  - [x] Refund requests
+  - [x] KYC queue
+  - [x] Payout queue
+- [x] Reconciliation results (TRK-05)
 
 ### ADM-08 · Audit log · S · Needs: DB-01
 

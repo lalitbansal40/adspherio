@@ -58,5 +58,19 @@ The models (`refunds`, `kyc`, `payouts`, `payoutBatches`, `publisherEarnings`) a
 
 ## Changes found while building
 
-| #   | Change | Why |
-| --- | ------ | --- |
+| #   | Change                                                                                                                                                  | Why                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1   | One refund in progress per advertiser at a time                                                                                                         | Keeps holds, allocations and credit notes simple and easy to check                               |
+| 2   | `paymentOrders.refundedPaise` counts the credit refunded (without GST); the Razorpay refund is that credit plus its GST, which the credit note reverses | GST was paid on the credit, so it goes back with it                                              |
+| 3   | If a Razorpay refund fails after another part of it was processed, the hold is released and an error is logged for an admin to settle by hand           | Rare with one payment per refund; reversing a processed Razorpay refund is not possible          |
+| 4   | KYC uses the address in the publisher profile; there is no separate KYC address                                                                         | The profile address is already checked at signup approval                                        |
+| 5   | Penny-drop bank checks are not built                                                                                                                    | They need RazorpayX; admins check the uploaded bank proof                                        |
+| 6   | Admins can reveal the full PAN (audit logged); account numbers appear only in the bank CSV (audit logged)                                               | Needed to check the PAN card and to make the transfer                                            |
+| 7   | Earnings go from estimated straight to available or on hold; the `finalised` stage is not stored separately                                             | Finalising and releasing happen in the same daily run; a separate stage would only last a moment |
+| 8   | A payout is labelled with the month it is paid in and covers all available earnings, whatever their months (listed as periods)                          | Carried-forward balances join the next payout naturally                                          |
+| 9   | While the TDS rate is not set, payouts withhold nothing and the batch shows "TDS rate not set"                                                          | The rate must come from the CA; the warning keeps it visible                                     |
+| 10  | Statements are made on request and not stored; `payouts.statement` stays unused                                                                         | They are cheap to make and always show the latest status                                         |
+| 11  | The bank file is a generic CSV (beneficiary, account or UPI, IFSC, amount, narration)                                                                   | Each bank's bulk-upload format differs; the columns are easy to map                              |
+| 12  | The finance centre's invoices tab links to the existing invoices page                                                                                   | That page already has filters, downloads and resend                                              |
+| 13  | `payoutBatches.createdBy` is optional (the job makes batches) and `tdsNotSet` was added                                                                 | See P5                                                                                           |
+| 14  | `moneyout.test.ts` runs as its own Vitest project on Redis db 5                                                                                         | Same isolation as the other Redis-heavy test files                                               |

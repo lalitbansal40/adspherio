@@ -263,7 +263,7 @@ export async function publisherDashboard(
       kind: 'kyc_needed',
       level: 'info',
       text: 'Add your PAN and bank details (KYC) before your first payout.',
-      link: '/settings',
+      link: '/publisher/payouts/kyc',
     });
 
   const req = requests[0];

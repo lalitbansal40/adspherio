@@ -29,9 +29,11 @@ import { PageHeader } from '@/layouts/PanelLayout';
 import { apiDownload, apiList, apiRequest } from '@/lib/api/client';
 import { formatDate, formatDateTime, saveBlob } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { hasOpenRefund, useRefunds } from '@/lib/refunds';
 import { WALLET_KEY, openInvoice } from '@/lib/wallet';
 
 import { AddFundsDialog } from './AddFundsDialog';
+import { RefundDialog, RefundsList } from './Refunds';
 
 const ALL = 'all';
 
@@ -265,6 +267,8 @@ function LowBalanceAlert({ summary }: { summary: WalletSummary }) {
 export function WalletPage() {
   const wallet = useWallet();
   const [adding, setAdding] = useState(false);
+  const [refunding, setRefunding] = useState(false);
+  const refunds = useRefunds();
   const summary = wallet.data;
   return (
     <>
@@ -272,9 +276,21 @@ export function WalletPage() {
         title="Wallet"
         description="Prepaid balance for your campaigns."
         actions={
-          <Button onClick={() => setAdding(true)}>
-            <Plus /> Add funds
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              disabled={!summary?.refundablePaise || hasOpenRefund(refunds.data?.items)}
+              title={
+                hasOpenRefund(refunds.data?.items) ? 'A refund is already in progress' : undefined
+              }
+              onClick={() => setRefunding(true)}
+            >
+              Request refund
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <Plus /> Add funds
+            </Button>
+          </>
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -315,6 +331,7 @@ export function WalletPage() {
         <TabsList>
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          <TabsTrigger value="refunds">Refunds</TabsTrigger>
           <TabsTrigger value="alert">Alert</TabsTrigger>
         </TabsList>
         <TabsContent value="transactions">
@@ -323,6 +340,9 @@ export function WalletPage() {
         <TabsContent value="invoices">
           <Invoices />
         </TabsContent>
+        <TabsContent value="refunds">
+          <RefundsList />
+        </TabsContent>
         <TabsContent value="alert" className={cn(!summary && 'opacity-50')}>
           {summary ? (
             <LowBalanceAlert key={String(summary.lowBalanceAlertPaise)} summary={summary} />
@@ -330,6 +350,11 @@ export function WalletPage() {
         </TabsContent>
       </Tabs>
       <AddFundsDialog open={adding} onOpenChange={setAdding} />
+      <RefundDialog
+        open={refunding}
+        onOpenChange={setRefunding}
+        refundablePaise={summary?.refundablePaise ?? 0}
+      />
     </>
   );
 }

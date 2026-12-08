@@ -291,6 +291,21 @@ export const routes: RouteObject[] = [
                     children: [
                       { path: 'publisher', ...page(homes, 'PublisherHome'), ...title('Home') },
                       {
+                        path: 'publisher/payouts',
+                        ...title('Payouts'),
+                        children: [
+                          {
+                            index: true,
+                            ...page(() => import('./pages/publisher/PayoutsPage'), 'PayoutsPage'),
+                          },
+                          {
+                            path: 'kyc',
+                            ...page(() => import('./pages/publisher/KycPage'), 'KycPage'),
+                            ...title('Payout details'),
+                          },
+                        ],
+                      },
+                      {
                         path: 'publisher/reports',
                         ...page(reports, 'PublisherReportsPage'),
                         ...title('Reports'),
@@ -386,6 +401,11 @@ export const routes: RouteObject[] = [
                         path: 'reports',
                         ...page(reports, 'AdminReportsPage'),
                         ...title('Platform reports'),
+                      },
+                      {
+                        path: 'finance',
+                        ...page(() => import('./pages/admin/AdminFinancePage'), 'AdminFinancePage'),
+                        ...title('Finance'),
                       },
                       {
                         path: 'fraud',

@@ -216,6 +216,23 @@ All host ports can be changed with environment variables when running `pnpm infr
 - **Reconciliation:** `reconcile.daily` (01:30 IST) checks yesterday's money and notifies admins of any difference; results are in `reconciliations`.
 - **Fraud:** Admin → Fraud shows invalid traffic per site and publisher, alerts (CTR and invalid-traffic spikes, hourly), reversals and the earnings hold.
 
+## Money out (M8)
+
+- **Refunds:** advertisers ask from the wallet page. The amount is held at once, and admins approve or reject it in Admin → Finance → Refunds.
+  - **Razorpay:** the credit plus its GST goes back to the original payments. The test gateway processes refunds at once; real ones finish on the `refund.processed` webhook.
+  - **Bank:** the admin marks it paid with the UTR.
+  - Completion posts the ledger entries and one GST credit note per invoice.
+- **Earnings:** the `earnings.finalise` job (02:00 IST) moves a month from estimated to available once `earningsHoldDays` have passed after it. Held publishers' earnings stay on hold.
+- **KYC:** publishers add PAN, bank or UPI, and documents at `/publisher/payouts/kyc`. Numbers are encrypted and documents are private. Admins review them in Finance → KYC (every view is audit logged).
+- **Payouts:** the `payouts.day` job runs on `payoutDayOfMonth`. It makes one payout per publisher who has:
+  - available earnings at or above the threshold
+  - approved KYC
+  - no hold
+
+  TDS is taken from settings. Admins approve each payout, download the bank CSV (the payouts move to processing), pay by hand, then mark each paid with its UTR or failed.
+
+- **Statements:** publishers download the payout PDF, the monthly earnings PDF and the yearly TDS CSV from `/publisher/payouts`.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.
