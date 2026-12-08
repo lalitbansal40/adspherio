@@ -489,16 +489,18 @@ export function AdminSiteDetailPage() {
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>Main topic</Label>
+            <Label htmlFor="adminsites-main-topic">Main topic</Label>
             <Combobox
+              id="adminsites-main-topic"
               options={options}
               value={primary ?? undefined}
               onChange={(value) => setPrimary(value ?? null)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Second topic</Label>
+            <Label htmlFor="adminsites-second-topic">Second topic</Label>
             <Combobox
+              id="adminsites-second-topic"
               options={options}
               value={secondary ?? undefined}
               onChange={(value) => setSecondary(value ?? null)}

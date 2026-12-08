@@ -754,8 +754,9 @@ export function PlacementFields({
       </RadioGroup>
       {value.type === 'categories' ? (
         <div className="space-y-1.5">
-          <Label>Website categories</Label>
+          <Label htmlFor="campaignwizard-website-categories">Website categories</Label>
           <MultiSelect
+            id="campaignwizard-website-categories"
             options={options}
             value={value.categorySlugs}
             onChange={(categorySlugs) => onChange({ ...value, categorySlugs })}
@@ -767,8 +768,11 @@ export function PlacementFields({
         <SitePicker value={value.siteIds} onChange={(siteIds) => onChange({ ...value, siteIds })} />
       ) : null}
       <div className="space-y-1.5">
-        <Label>Never show on websites about</Label>
+        <Label htmlFor="campaignwizard-never-show-on-websites-about">
+          Never show on websites about
+        </Label>
         <MultiSelect
+          id="campaignwizard-never-show-on-websites-about"
           options={options}
           value={value.excludedCategorySlugs}
           onChange={(excludedCategorySlugs) => onChange({ ...value, excludedCategorySlugs })}

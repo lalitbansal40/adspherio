@@ -740,7 +740,7 @@ Write one schema document, then create a Mongoose model for each collection:
   - [x] Frequency cap (TGT-04)
 - [x] **Step 6, Review:**
   - [x] Full summary
-  - [ ] **Estimated reach** (CMP-05) (M7: the review step shows "estimate available once there is traffic data" until then)
+  - [x] **Estimated reach** (CMP-05) (M7: from the last 30 days of rollups, a range with notes; `reach.service.ts`)
   - [x] Wallet check: warning if balance is below the daily budget, with an "Add funds" link
   - [x] Submit
 - [x] Saved as a draft at every step; can be resumed later
@@ -784,7 +784,7 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-07 · Site directory for advertisers · S · Needs: PUB-03, RPT-01
 
-- [ ] List of approved, active sites: name, domain, category, approximate daily impressions (list done; approximate daily impressions come from the M7 stats)
+- [x] List of approved, active sites: name, domain, category, approximate daily impressions (valid ad requests a day over the last 30 full days, after 3 days of data)
 - [x] Search and filter by category
 - [x] Used in CMP-02 step 4
 
@@ -963,7 +963,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 - [x] `?adspherio_test=1` shows a test ad that is never billed
 - [x] Debug logs in the browser console when debug is on
 - [x] Demo page in the repo with every unit type and size
-- [ ] Tested on Chrome, Safari, Firefox and Edge, and mobile Chrome and Safari (Chrome desktop and happy-dom tests done in M6; the other browsers in M9 QA, plan 07 G17)
+- [x] Tested on Chrome, Safari, Firefox and Edge, and mobile Chrome and Safari (Playwright `ad-tag-browsers`: Chrome, Firefox, WebKit, Android Chrome and iPhone sizes; Edge where installed, it is Chromium; real phones on staging in the launch checklist)
 
 ### TAG-08 · Publisher install guide · S · Needs: PUB-04
 
@@ -1132,7 +1132,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### FRD-05 · Invalid traffic handling · S · Needs: TRK-02
 
-- [ ] Invalid events: not charged, not earned, shown separately in reports ("invalid clicks filtered") (not charged or earned, stored with a reason, done in M6; the report view comes with M7)
+- [x] Invalid events: not charged, not earned, shown separately in reports ("invalid clicks filtered") (M6 stores them with a reason; M7 reports show the "Invalid filtered" column and rate)
 - [x] Fraud found after billing → reversal entries: credit back to the advertiser, deducted from the publisher's pending earnings
 - [x] All fraud thresholds editable in settings (ADM-05)
 
@@ -1517,11 +1517,11 @@ Playwright, one full happy path:
 
 - [x] Advertiser signs up → admin approves (Playwright `e2e/`)
 - [x] Advertiser tops up (Razorpay test mode) → invoice is created (test gateway locally)
-- [ ] Advertiser creates a campaign → admin approves the ad (API tests in `campaigns.test.ts`; the browser run uses the demo campaign)
-- [ ] Publisher signs up → adds and verifies a site → admin approves it → publisher creates an ad unit (API tests in `sites.test.ts`; the browser run uses the demo site)
+- [x] Advertiser creates a campaign → admin approves the ad (browser: `e2e/tests/campaign-review.spec.ts`; API: `campaigns.test.ts`)
+- [x] Publisher signs up → adds and verifies a site → admin approves it → publisher creates an ad unit (browser: `e2e/tests/publisher-journey.spec.ts`; API: `sites.test.ts`)
 - [x] Tag placed on the demo page → ad shows → impression and click recorded (impression recorded and billed in the browser run; clicks in `tracking.test.ts`)
 - [x] Reports update; wallet charged correctly; publisher earnings correct; platform commission correct (billing checked in the browser run; amounts in `tracking.test.ts` and `reports.test.ts`)
-- [ ] Month close → payout created → admin marks it paid (API test `moneyout.test.ts`: needs a finished month)
+- [x] Month close → payout created → admin marks it paid (browser: `publisher-journey.spec.ts`, with the finished month written to the database; finalising after the hold: `moneyout.test.ts`)
 
 ### QA-04 · Performance · S · Needs: SRV-08
 

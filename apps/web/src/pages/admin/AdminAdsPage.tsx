@@ -474,8 +474,9 @@ export function AdminAdDetailPage() {
       >
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Category</Label>
+            <Label htmlFor="adminads-category">Category</Label>
             <Combobox
+              id="adminads-category"
               options={(categories.data ?? []).map((item) => ({
                 value: item.slug,
                 label: item.name,
@@ -521,8 +522,9 @@ export function AdminAdDetailPage() {
       >
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Reason</Label>
+            <Label htmlFor="adminads-reason">Reason</Label>
             <Combobox
+              id="adminads-reason"
               options={REJECTION_OPTIONS}
               value={reason}
               onChange={(value) => setReason(value as AdRejectionReason | undefined)}

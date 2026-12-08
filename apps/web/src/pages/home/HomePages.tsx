@@ -10,6 +10,7 @@ import type {
   SiteInfo,
 } from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -139,6 +140,19 @@ function Alerts({ alerts }: { alerts: DashboardAlert[] | undefined }) {
   );
 }
 
+/**
+ * Mounts its children afresh when loading ends. The alerts arrive with the numbers and go above
+ * them; with new elements in place of the skeletons nothing on the page moves, so the alerts do
+ * not count as a layout shift (CLS).
+ */
+function Loaded({ loading, children }: { loading: boolean; children: ReactNode }) {
+  return (
+    <div key={loading ? 'loading' : 'ready'} className="contents">
+      {children}
+    </div>
+  );
+}
+
 function Updated({ iso }: { iso: string | null | undefined }) {
   // Keeps its line while loading, so the page does not jump when the time arrives.
   return <p className="mb-4 min-h-4 text-xs text-muted-foreground">{lastUpdatedText(iso)}</p>;
@@ -165,124 +179,131 @@ export function AdvertiserHome() {
         }
       />
       <Updated iso={data?.lastUpdated} />
-      <Alerts alerts={data?.alerts} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Wallet balance"
-          loading={loading}
-          value={rupeesOf(data?.walletPaise)}
-          hint={
-            <Link to="/advertiser/wallet" className="font-medium text-brand-blue hover:underline">
-              Add funds
-            </Link>
-          }
-        />
-        <StatCard label="Spend today" loading={loading} value={rupeesOf(data?.today.spendPaise)} />
-        <StatCard
-          label="Impressions today"
-          loading={loading}
-          value={countOf(data?.today.impressions)}
-        />
-        <StatCard label="Clicks today" loading={loading} value={countOf(data?.today.clicks)} />
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Last 30 days</CardTitle>
-            <CardDescription>
-              <Link to="/advertiser/reports" className="text-brand-blue hover:underline">
-                Open reports
+      <Loaded loading={loading}>
+        <Alerts alerts={data?.alerts} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Wallet balance"
+            loading={loading}
+            value={rupeesOf(data?.walletPaise)}
+            hint={
+              <Link to="/advertiser/wallet" className="font-medium text-brand-blue hover:underline">
+                Add funds
               </Link>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AreaChart
-              data={(data?.last30 ?? []).map((point) => ({
-                x: shortDay(point.date),
-                spend: Math.round(point.spendPaise) / 100,
-              }))}
-              xKey="x"
-              series={[{ key: 'spend', label: 'Spend (₹)' }]}
-              formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
-            />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Running campaigns</CardTitle>
-            <CardDescription>
-              {data?.adsInReview
-                ? `${String(data.adsInReview)} ad${data.adsInReview === 1 ? '' : 's'} waiting for review`
-                : 'Budget used so far'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {(data?.activeCampaigns ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No campaign is running right now.</p>
-            ) : (
-              <ul className="space-y-4">
-                {(data?.activeCampaigns ?? []).map((campaign) => {
-                  const used = campaign.totalBudgetPaise
-                    ? Math.min(
-                        100,
-                        Math.round((campaign.spentPaise / campaign.totalBudgetPaise) * 100),
-                      )
-                    : 0;
-                  return (
-                    <li key={campaign.id} className="text-sm">
-                      <Link
-                        to={`/advertiser/campaigns/${campaign.id}`}
-                        className="font-medium text-brand-navy hover:underline"
-                      >
-                        {campaign.name}
-                      </Link>
-                      <div
-                        className="mt-1 h-1.5 rounded-full bg-brand-light-blue"
-                        role="progressbar"
-                        aria-valuenow={used}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${campaign.name} budget used`}
-                      >
+            }
+          />
+          <StatCard
+            label="Spend today"
+            loading={loading}
+            value={rupeesOf(data?.today.spendPaise)}
+          />
+          <StatCard
+            label="Impressions today"
+            loading={loading}
+            value={countOf(data?.today.impressions)}
+          />
+          <StatCard label="Clicks today" loading={loading} value={countOf(data?.today.clicks)} />
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Last 30 days</CardTitle>
+              <CardDescription>
+                <Link to="/advertiser/reports" className="text-brand-blue hover:underline">
+                  Open reports
+                </Link>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AreaChart
+                data={(data?.last30 ?? []).map((point) => ({
+                  x: shortDay(point.date),
+                  spend: Math.round(point.spendPaise) / 100,
+                }))}
+                xKey="x"
+                series={[{ key: 'spend', label: 'Spend (₹)' }]}
+                formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Running campaigns</CardTitle>
+              <CardDescription>
+                {data?.adsInReview
+                  ? `${String(data.adsInReview)} ad${data.adsInReview === 1 ? '' : 's'} waiting for review`
+                  : 'Budget used so far'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {(data?.activeCampaigns ?? []).length === 0 ? (
+                <p className="text-sm text-muted-foreground">No campaign is running right now.</p>
+              ) : (
+                <ul className="space-y-4">
+                  {(data?.activeCampaigns ?? []).map((campaign) => {
+                    const used = campaign.totalBudgetPaise
+                      ? Math.min(
+                          100,
+                          Math.round((campaign.spentPaise / campaign.totalBudgetPaise) * 100),
+                        )
+                      : 0;
+                    return (
+                      <li key={campaign.id} className="text-sm">
+                        <Link
+                          to={`/advertiser/campaigns/${campaign.id}`}
+                          className="font-medium text-brand-navy hover:underline"
+                        >
+                          {campaign.name}
+                        </Link>
                         <div
-                          className="h-full rounded-full bg-brand-blue"
-                          style={{ width: `${String(used)}%` }}
-                        />
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {rupeesOf(campaign.spentPaise)} of {rupeesOf(campaign.totalBudgetPaise)} ·{' '}
-                        {rupeesOf(campaign.todaySpentPaise)} today
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <NextSteps
-          steps={[
-            { label: 'Create your account', done: true },
-            { label: 'Get approved', done: true },
-            {
-              label: 'Add funds to your wallet',
-              done:
-                (data?.walletPaise ?? 0) > 0 || (data?.last30 ?? []).some((p) => p.spendPaise > 0),
-              to: '/advertiser/wallet',
-            },
-            {
-              label: 'Start your first campaign',
-              done:
-                (data?.activeCampaigns.length ?? 0) > 0 ||
-                (data?.last30 ?? []).some((p) => p.impressions > 0),
-              to: '/advertiser/campaigns/new',
-            },
-          ]}
-        />
-        <TwoFactorTip />
-      </div>
+                          className="mt-1 h-1.5 rounded-full bg-brand-light-blue"
+                          role="progressbar"
+                          aria-valuenow={used}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-label={`${campaign.name} budget used`}
+                        >
+                          <div
+                            className="h-full rounded-full bg-brand-blue"
+                            style={{ width: `${String(used)}%` }}
+                          />
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {rupeesOf(campaign.spentPaise)} of {rupeesOf(campaign.totalBudgetPaise)} ·{' '}
+                          {rupeesOf(campaign.todaySpentPaise)} today
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <NextSteps
+            steps={[
+              { label: 'Create your account', done: true },
+              { label: 'Get approved', done: true },
+              {
+                label: 'Add funds to your wallet',
+                done:
+                  (data?.walletPaise ?? 0) > 0 ||
+                  (data?.last30 ?? []).some((p) => p.spendPaise > 0),
+                to: '/advertiser/wallet',
+              },
+              {
+                label: 'Start your first campaign',
+                done:
+                  (data?.activeCampaigns.length ?? 0) > 0 ||
+                  (data?.last30 ?? []).some((p) => p.impressions > 0),
+                to: '/advertiser/campaigns/new',
+              },
+            ]}
+          />
+          <TwoFactorTip />
+        </div>
+      </Loaded>
     </>
   );
 }
@@ -307,145 +328,147 @@ export function PublisherHome() {
         description="Estimated earnings, traffic and your best ad units."
       />
       <Updated iso={data?.lastUpdated} />
-      <Alerts alerts={data?.alerts} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Earnings today"
-          loading={loading}
-          value={rupeesOf(data?.earnings.todayPaise)}
-          hint="Estimated"
-        />
-        <StatCard
-          label="Yesterday"
-          loading={loading}
-          value={rupeesOf(data?.earnings.yesterdayPaise)}
-        />
-        <StatCard
-          label="Last 7 days"
-          loading={loading}
-          value={rupeesOf(data?.earnings.last7Paise)}
-        />
-        <StatCard
-          label="This month"
-          loading={loading}
-          value={rupeesOf(data?.earnings.monthPaise)}
-        />
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          label="Impressions (7 days)"
-          loading={loading}
-          value={countOf(data?.last7.impressions)}
-        />
-        <StatCard label="Clicks (7 days)" loading={loading} value={countOf(data?.last7.clicks)} />
-        <StatCard label="CTR" loading={loading} value={percentOf(data?.last7.ctr)} />
-        <StatCard
-          label="eCPM"
-          loading={loading}
-          value={rupeesOf(data?.last7.ecpmPaise)}
-          hint="Per 1,000 impressions"
-        />
-        <StatCard
-          label="Fill rate"
-          loading={loading}
-          value={percentOf(data?.last7.fillRate)}
-          hint="Requests with a paid ad"
-        />
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Earnings, last 30 days</CardTitle>
-            <CardDescription>
-              <Link to="/publisher/reports" className="text-brand-blue hover:underline">
-                Open reports
-              </Link>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AreaChart
-              data={(data?.last30 ?? []).map((point) => ({
-                x: shortDay(point.date),
-                earnings: Math.round(point.publisherRevenuePaise) / 100,
-              }))}
-              xKey="x"
-              series={[{ key: 'earnings', label: 'Earnings (₹)' }]}
-              formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
-            />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Balance</CardTitle>
-            <CardDescription>
-              Earnings are final after the monthly invalid-traffic review.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-2 text-sm">
-              {[
-                ['Pending', data?.balance.pendingPaise],
-                ['Available for payout', data?.balance.availablePaise],
-                ['On hold', data?.balance.onHoldPaise],
-                ['Paid', data?.balance.paidPaise],
-              ].map(([label, value]) => (
-                <div key={label as string} className="flex justify-between">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium tabular-nums">
-                    {rupeesOf(value as number | undefined)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <TopList
-          title="Top websites (7 days)"
-          rows={(data?.topSites ?? []).map((row) => ({
-            id: row.id,
-            label: row.label,
-            sub: `${countOf(row.impressions)} impressions`,
-            value: rupeesOf(row.earningsPaise),
-          }))}
-        />
-        <TopList
-          title="Top ad units (7 days)"
-          rows={(data?.topUnits ?? []).map((row) => ({
-            id: row.id,
-            label: row.label,
-            sub: `${row.site} · ${countOf(row.impressions)} impressions`,
-            value: rupeesOf(row.earningsPaise),
-          }))}
-        />
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <NextSteps
-          steps={[
-            { label: 'Create your account', done: true },
-            { label: 'Get approved', done: true },
-            { label: 'Add your website', done: list.length > 0, to: '/publisher/sites' },
-            {
-              label: 'Prove you own it',
-              done: list.some((site) => site.verification.verifiedAt),
-              to: list[0] ? `/publisher/sites/${list[0].id}` : '/publisher/sites',
-            },
-            { label: 'Get it approved', done: approved > 0 },
-            {
-              label: 'Create an ad unit and add the code',
-              done: list.some((site) => site.adUnitCount > 0),
-              to: '/publisher/install-guide',
-            },
-            {
-              label: 'Add your PAN and payout details (KYC)',
-              done: !data?.alerts.some((alert) => alert.kind === 'kyc_needed'),
-              to: '/publisher/payouts/kyc',
-            },
-          ]}
-        />
-        <TwoFactorTip />
-      </div>
+      <Loaded loading={loading}>
+        <Alerts alerts={data?.alerts} />
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Earnings today"
+            loading={loading}
+            value={rupeesOf(data?.earnings.todayPaise)}
+            hint="Estimated"
+          />
+          <StatCard
+            label="Yesterday"
+            loading={loading}
+            value={rupeesOf(data?.earnings.yesterdayPaise)}
+          />
+          <StatCard
+            label="Last 7 days"
+            loading={loading}
+            value={rupeesOf(data?.earnings.last7Paise)}
+          />
+          <StatCard
+            label="This month"
+            loading={loading}
+            value={rupeesOf(data?.earnings.monthPaise)}
+          />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <StatCard
+            label="Impressions (7 days)"
+            loading={loading}
+            value={countOf(data?.last7.impressions)}
+          />
+          <StatCard label="Clicks (7 days)" loading={loading} value={countOf(data?.last7.clicks)} />
+          <StatCard label="CTR" loading={loading} value={percentOf(data?.last7.ctr)} />
+          <StatCard
+            label="eCPM"
+            loading={loading}
+            value={rupeesOf(data?.last7.ecpmPaise)}
+            hint="Per 1,000 impressions"
+          />
+          <StatCard
+            label="Fill rate"
+            loading={loading}
+            value={percentOf(data?.last7.fillRate)}
+            hint="Requests with a paid ad"
+          />
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <Card className="lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Earnings, last 30 days</CardTitle>
+              <CardDescription>
+                <Link to="/publisher/reports" className="text-brand-blue hover:underline">
+                  Open reports
+                </Link>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AreaChart
+                data={(data?.last30 ?? []).map((point) => ({
+                  x: shortDay(point.date),
+                  earnings: Math.round(point.publisherRevenuePaise) / 100,
+                }))}
+                xKey="x"
+                series={[{ key: 'earnings', label: 'Earnings (₹)' }]}
+                formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Balance</CardTitle>
+              <CardDescription>
+                Earnings are final after the monthly invalid-traffic review.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-2 text-sm">
+                {[
+                  ['Pending', data?.balance.pendingPaise],
+                  ['Available for payout', data?.balance.availablePaise],
+                  ['On hold', data?.balance.onHoldPaise],
+                  ['Paid', data?.balance.paidPaise],
+                ].map(([label, value]) => (
+                  <div key={label as string} className="flex justify-between">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-medium tabular-nums">
+                      {rupeesOf(value as number | undefined)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <TopList
+            title="Top websites (7 days)"
+            rows={(data?.topSites ?? []).map((row) => ({
+              id: row.id,
+              label: row.label,
+              sub: `${countOf(row.impressions)} impressions`,
+              value: rupeesOf(row.earningsPaise),
+            }))}
+          />
+          <TopList
+            title="Top ad units (7 days)"
+            rows={(data?.topUnits ?? []).map((row) => ({
+              id: row.id,
+              label: row.label,
+              sub: `${row.site} · ${countOf(row.impressions)} impressions`,
+              value: rupeesOf(row.earningsPaise),
+            }))}
+          />
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <NextSteps
+            steps={[
+              { label: 'Create your account', done: true },
+              { label: 'Get approved', done: true },
+              { label: 'Add your website', done: list.length > 0, to: '/publisher/sites' },
+              {
+                label: 'Prove you own it',
+                done: list.some((site) => site.verification.verifiedAt),
+                to: list[0] ? `/publisher/sites/${list[0].id}` : '/publisher/sites',
+              },
+              { label: 'Get it approved', done: approved > 0 },
+              {
+                label: 'Create an ad unit and add the code',
+                done: list.some((site) => site.adUnitCount > 0),
+                to: '/publisher/install-guide',
+              },
+              {
+                label: 'Add your PAN and payout details (KYC)',
+                done: !data?.alerts.some((alert) => alert.kind === 'kyc_needed'),
+                to: '/publisher/payouts/kyc',
+              },
+            ]}
+          />
+          <TwoFactorTip />
+        </div>
+      </Loaded>
     </>
   );
 }

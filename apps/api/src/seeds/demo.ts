@@ -73,6 +73,7 @@ import { UserModel } from '@/modules/users/user.model';
 import { LedgerEntryModel } from '@/modules/wallet/ledgerEntry.model';
 import { WalletModel } from '@/modules/wallet/wallet.model';
 
+import { uploadDemoAssets, type DemoAsset } from './demoAssets';
 import { SeedRefusedError } from './superAdmin';
 
 /** Local demo login only; never used outside APP_ENV=local. */
@@ -136,6 +137,8 @@ export interface DemoSummary {
   statsDaily: number;
   earnings: number;
   walletPaidPaise: number;
+  /** False when storage was not reachable: the demo ads then point at files that are missing. */
+  demoFilesUploaded: boolean;
 }
 
 interface StatsRow {
@@ -494,12 +497,19 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
     },
   ]);
 
+  // Real files in the public bucket when storage is up, so the demo ads show on the demo page.
+  let uploaded = new Map<string, DemoAsset>();
+  try {
+    uploaded = await uploadDemoAssets();
+  } catch {
+    // Storage down: the ads still get made, without their files.
+  }
   const demoFile = (key: string, mime: string, bytes: number) => ({
     bucket: 'public' as const,
     key: `demo/${key}`,
     url: `${env.PUBLIC_ASSETS_URL}/demo/${key}`,
     mime,
-    bytes,
+    bytes: uploaded.get(key)?.bytes ?? bytes,
   });
   const adStatusHistory = (at: Date) => [
     { status: AdStatus.Draft, at },
@@ -876,6 +886,7 @@ export async function seedDemo(now = new Date()): Promise<DemoSummary> {
     statsDaily: daily.size,
     earnings: earnings.size,
     walletPaidPaise: balance.paidPaise,
+    demoFilesUploaded: uploaded.size > 0,
   };
 }
 

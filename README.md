@@ -241,7 +241,7 @@ All host ports can be changed with environment variables when running `pnpm infr
 - **`API_ROLE`:** `all` (default), `app` or `ads`. Production runs the ad server as its own `ads` service from the same image.
 - **Redis lost?** `pnpm --filter @adspherio/api serving:rebuild` (or `node dist/serving-rebuild.js`) puts the spend and wallet counters back from MongoDB. See [backup and restore](docs/runbooks/backup-and-restore.md).
 - **Load test:** k6 scripts and the last numbers in [load/README.md](load/README.md).
-- **End-to-end test:** with the local stack and demo data running, `pnpm --filter @adspherio/e2e e2e`. It uses the installed Google Chrome, reads emails from Mailpit and resets the demo admin's 2FA. Login limits allow about two runs every 15 minutes.
+- **End-to-end test:** with the local stack and demo data running, `pnpm --filter @adspherio/e2e e2e` (about 4 minutes). It covers the main flow, a campaign from the wizard to approval, a publisher from signup to a paid payout, and the ad tag in Chrome, Firefox, Safari (WebKit) and phone sizes. Run `npx playwright install firefox webkit` once in `e2e/`; the rest uses the installed Google Chrome. It reads emails from Mailpit, resets the demo admin's 2FA and answers the site check on port 4599 (`SITE_CHECK_DEV_ORIGIN`). Login limits allow about two runs every 15 minutes.
 - **Launch:** every remaining step, and who does it, is in the [launch checklist](docs/runbooks/launch-checklist.md).
 
 ## Background jobs

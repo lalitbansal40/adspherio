@@ -114,7 +114,7 @@ export function SitePicker({
                 <span className="block text-xs text-muted-foreground">
                   {site.name} · {categoryName(categories.data, site.primaryCategory)} ·{' '}
                   {site.approxDailyImpressions === null
-                    ? 'Traffic data soon'
+                    ? 'Not enough traffic data yet'
                     : `~${site.approxDailyImpressions.toLocaleString('en-IN')} impressions a day`}
                 </span>
               </span>

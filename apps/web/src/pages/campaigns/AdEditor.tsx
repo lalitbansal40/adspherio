@@ -349,8 +349,9 @@ function AdEditorForm({ onOpenChange, campaignId, format, ad, onSaved }: AdEdito
             {err('name')}
           </div>
           <div className="space-y-1.5">
-            <Label>Ad category</Label>
+            <Label htmlFor="adeditor-ad-category">Ad category</Label>
             <Combobox
+              id="adeditor-ad-category"
               options={categoryOptions}
               value={categorySlug}
               onChange={setCategorySlug}
@@ -384,8 +385,9 @@ function AdEditorForm({ onOpenChange, campaignId, format, ad, onSaved }: AdEdito
         {format === 'banner' ? (
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label>Sizes</Label>
+              <Label htmlFor="adeditor-sizes">Sizes</Label>
               <MultiSelect
+                id="adeditor-sizes"
                 options={AD_SIZE_OPTIONS}
                 value={sizes}
                 onChange={setSizes}

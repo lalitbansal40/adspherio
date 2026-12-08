@@ -35,6 +35,19 @@ export function totp(secret: string): string {
   }).generate();
 }
 
+/** The 30-second step of the last code sent: a code is never accepted twice. */
+let lastStep = 0;
+const stepNow = () => Math.floor(Date.now() / 30_000);
+
+/** A code from a step not used yet; waits for the next step when needed. */
+export async function freshTotp(secret: string): Promise<string> {
+  while (stepNow() <= lastStep) await sleep(1_000);
+  // Not in the last second of a step, so the server sees the same step.
+  if (Date.now() % 30_000 > 29_000) await sleep(1_500);
+  lastStep = stepNow();
+  return totp(secret);
+}
+
 async function call<T>(path: string, init: { method?: string; body?: unknown; token?: string }) {
   const res = await fetch(`${API}${path}`, {
     method: init.method ?? 'GET',
@@ -67,9 +80,25 @@ export async function resetDemoAdminTwoFactor(): Promise<string> {
   await call('/me/2fa/confirm', {
     method: 'POST',
     token: login.accessToken,
-    body: { code: totp(secret) },
+    body: { code: await freshTotp(secret) },
   });
   return secret;
+}
+
+let adminSecret: string | undefined;
+
+/** Logs in as the demo admin (two-factor set up once per run). */
+export async function loginAsAdmin(page: Page): Promise<void> {
+  adminSecret ??= await resetDemoAdminTwoFactor();
+  await login(page, DEMO.admin, DEMO_PASSWORD, adminSecret);
+}
+
+/** Picks from a searchable list (Combobox): type to filter, Enter takes the highlighted one. */
+export async function choose(page: Page, label: string, search = '') {
+  await page.getByRole('combobox', { name: label }).click();
+  if (search) await page.keyboard.type(search);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('combobox', { name: label })).not.toHaveText(/^Choose/);
 }
 
 /** Logs in through the login page; with a secret, answers the two-factor step. */
@@ -81,9 +110,7 @@ export async function login(page: Page, email: string, password: string, secret?
   if (secret) {
     const code = page.locator('input[autocomplete=one-time-code]');
     await code.waitFor();
-    // A new 30-second step, so the code differs from the one used to set 2FA up.
-    await sleep(31_000);
-    await code.fill(totp(secret));
+    await code.fill(await freshTotp(secret));
     await page.locator('button[type=submit]').click();
   }
   await expect(page).not.toHaveURL(/\/login/);

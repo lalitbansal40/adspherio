@@ -65,9 +65,20 @@ owner, because they need the owner's accounts, domain and keys.
 p95 4.8 ms, events p95 0.7 ms, 0 errors, every request filled. At 1,000 per second the ad request
 p95 is 52 ms: one instance carries about five times the target. Details in `load/README.md`.
 
-**End to end (H10, Playwright, local, 2.3 minutes):** signup → email link → profile → admin
-approval (with 2FA) → top-up and GST invoice → the demo page shows a paid banner → the impression is
-billed by the minute job → reports and payouts open for both roles. All 5 steps pass.
+**End to end (H10, Playwright, local, about 4 minutes, 18 tests):**
+
+- Main flow (`happy-path`): signup → email link → profile → admin approval (with 2FA) → top-up and
+  GST invoice → the demo page shows a paid banner → the impression is billed by the minute job →
+  reports and payouts open for both roles.
+- Campaign (`campaign-review`): the wizard (bid, banner upload, budget, placement, targeting) →
+  submit → the admin approves the ad → the campaign runs.
+- Publisher (`publisher-journey`): signup and approval → add a website → meta-tag check (answered by
+  a server in the test) → the admin approves the site → a banner unit and its code → month close: the
+  admin makes the payouts, approves, marks paid with a UTR → the publisher sees it paid. The finished
+  month's earnings and the KYC are written to the database (a month cannot pass in a test; both are
+  covered by the API tests).
+- Ad tag (`ad-tag-browsers`, QA-02): banner and video, with their events, in Chrome, Firefox, Safari
+  (WebKit), Android Chrome and iPhone Safari sizes. Edge runs where it is installed.
 
 **Lighthouse (H11, built app with the production headers, Lighthouse 12):**
 
@@ -75,11 +86,12 @@ billed by the minute job → reports and payouts open for both roles. All 5 step
 | -------------------- | ------- | ----------- | ------------- | -------------- | ---- |
 | `/login`             | Mobile  | 85          | 100           | 96             | 100  |
 | `/login`             | Desktop | 98          | 100           | 96             | 100  |
-| `/advertiser` (home) | Mobile  | 79          | 100           | 100            | 63\* |
-| `/advertiser` (home) | Desktop | 80          | 100           | 100            | 66\* |
+| `/advertiser` (home) | Mobile  | 80          | 100           | 96             | 66\* |
+| `/advertiser` (home) | Desktop | 99          | 100           | 96             | 66\* |
 
 \* The panel is kept out of search engines on purpose (`robots.txt`). Best practices loses 4 on
-`/login` for the expected 401 of the session check when nobody is logged in.
+`/login` for the expected 401 of the session check when nobody is logged in. Home measured after
+the follow-ups below (layout shift 0, was 0.25; main script 221 kB gzipped, was 278 kB).
 
 **Backup drill (H7):** 2.6 MB dump, restored in 3 s, 44 of 44 collections equal, then
 `serving:rebuild` on an empty Redis.
@@ -95,3 +107,8 @@ billed by the minute job → reports and payouts open for both roles. All 5 step
 | 5   | Report exports now also get a storage lifecycle rule (`exports/`, 2 days)                                                                                                       | The download link stopped after 24 hours but the file itself was never deleted                                                                                             |
 | 6   | KYC files are sniffed for their real type before they are accepted; phone photos are turned the right way up when re-encoded                                                    | Before, the stored content type was trusted; the EXIF orientation is lost with the rest of the metadata                                                                    |
 | 7   | `migrations.test.ts` gets a 120 s start-up hook like the other files                                                                                                            | With one more test file the in-memory replica set sometimes took over 10 s to start in a full run                                                                          |
+| 8   | The dashboard mounts its content afresh when the numbers arrive                                                                                                                 | The alerts arrive with the numbers and go above them; new elements in place of the skeletons do not count as a layout shift (CLS 0.25 → 0)                                 |
+| 9   | The Sentry SDK loads on its own after start-up, only when a DSN is set; errors before that are kept and sent once it loads                                                      | It was a quarter of the main script (278 → 221 kB gzipped). Our own error boundary replaces Sentry's                                                                       |
+| 10  | The site directory shows approximate daily impressions: valid ad requests a day over the last 30 full days, rounded to two figures, after 3 days of data                        | It was always empty (CMP-07)                                                                                                                                               |
+| 11  | The demo seed uploads real files for the demo ads (banners drawn with sharp, a 15-second video)                                                                                 | The demo ads pointed at files that did not exist, so the video ad never played on the demo page                                                                            |
+| 12  | Dropdown labels in the ad editor, campaign placement and the admin site and ad pages are linked to their fields                                                                 | Screen readers did not name those fields (found by the end-to-end test)                                                                                                    |

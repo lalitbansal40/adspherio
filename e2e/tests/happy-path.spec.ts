@@ -5,18 +5,19 @@
  * the minute job, and the advertiser's and publisher's reports open. Month close and payouts are
  * covered by the API tests (they need a finished month).
  */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import {
   DEMO,
   DEMO_PASSWORD,
+  choose,
   closeDb,
   db,
   eventually,
   latestEmail,
   linkIn,
   login,
-  resetDemoAdminTwoFactor,
+  loginAsAdmin,
   sleep,
 } from '../helpers';
 
@@ -33,14 +34,6 @@ const startedAt = new Date();
 
 test.describe.configure({ mode: 'serial' });
 test.afterAll(closeDb);
-
-/** Picks from a searchable list (Combobox): type to filter, Enter takes the highlighted one. */
-async function choose(page: Page, label: string, search = '') {
-  await page.getByRole('combobox', { name: label }).click();
-  if (search) await page.keyboard.type(search);
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('combobox', { name: label })).not.toHaveText(/^Choose/);
-}
 
 test('a new advertiser signs up, confirms the email and fills the profile', async ({ page }) => {
   await page.goto('/signup?role=advertiser');
@@ -71,8 +64,7 @@ test('a new advertiser signs up, confirms the email and fills the profile', asyn
 });
 
 test('an admin approves the advertiser', async ({ page }) => {
-  const secret = await resetDemoAdminTwoFactor();
-  await login(page, DEMO.admin, DEMO_PASSWORD, secret);
+  await loginAsAdmin(page);
   const user = await (await db()).collection('users').findOne({ email: ADVERTISER.email });
   expect(user?.status).toBe('pending_approval');
   await page.goto(`/admin/users/${String(user?._id)}`);

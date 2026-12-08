@@ -26,11 +26,13 @@ import { startSession } from '@/modules/auth/auth.service';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { CampaignModel, type Campaign } from '@/modules/campaigns/campaign.model';
 import { campaignsDailyReset, campaignsTick } from '@/modules/campaigns/campaign.jobs';
+import { approxDailyImpressions, roughly } from '@/modules/campaigns/directory.service';
 import { CAMPAIGN_TRANSITIONS, canMove } from '@/modules/campaigns/campaign.status';
 import { GeoCityModel } from '@/modules/geo/geoCity.model';
 import { GeoPincodeModel } from '@/modules/geo/geoPincode.model';
 import { NotificationModel } from '@/modules/notifications/notification.model';
 import { SiteModel, type Site } from '@/modules/sites/site.model';
+import { UnitStatsDailyModel } from '@/modules/stats/unitStatsDaily.model';
 import { rememberUploadOwner } from '@/modules/uploads/uploads.owners';
 
 import { queuedMedia } from './helpers/emailQueueMock';
@@ -764,6 +766,37 @@ describe('site directory (CMP-07)', () => {
       .get('/api/v1/advertiser/directory/sites?category=sports')
       .set(bearer(token));
     expect(all.body.meta.total).toBe(1);
+  });
+
+  it('shows approximate daily impressions once a site has a few days of traffic', async () => {
+    expect([roughly(7), roughly(12_345), roughly(987), roughly(1_050)]).toEqual([
+      7, 12_000, 990, 1_100,
+    ]);
+    const now = new Date('2026-12-08T06:30:00Z'); // 12:00 IST
+    const busy = new mongoose.Types.ObjectId();
+    const fresh = new mongoose.Types.ObjectId();
+    const publisherId = new mongoose.Types.ObjectId();
+    const row = (siteId: mongoose.Types.ObjectId, date: string, requests: number) => ({
+      date,
+      siteId,
+      publisherId,
+      adUnitId: new mongoose.Types.ObjectId(),
+      requests,
+    });
+    await UnitStatsDailyModel.create([
+      // Two units on one day count as one day.
+      row(busy, '2026-12-05', 3_000),
+      row(busy, '2026-12-05', 1_000),
+      row(busy, '2026-12-06', 4_400),
+      row(busy, '2026-12-07', 4_600),
+      row(busy, '2026-12-08', 99_999), // today: not a full day yet
+      row(busy, '2026-10-01', 99_999), // older than 30 days
+      row(fresh, '2026-12-06', 500),
+      row(fresh, '2026-12-07', 700),
+    ]);
+    const daily = await approxDailyImpressions([busy, fresh], now);
+    expect(daily.get(busy.toString())).toBe(4_300);
+    expect(daily.has(fresh.toString())).toBe(false);
   });
 });
 
