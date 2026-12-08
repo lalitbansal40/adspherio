@@ -23,6 +23,7 @@ export const campaignKeys = {
   list: (query: object) => ['advertiser', 'campaigns', 'list', query] as const,
   one: (id: string) => ['advertiser', 'campaigns', id] as const,
   ads: (id: string, archived = false) => ['advertiser', 'campaigns', id, 'ads', archived] as const,
+  delivery: (id: string) => ['advertiser', 'campaigns', id, 'delivery'] as const,
   limits: ['advertiser', 'campaign-limits'] as const,
 };
 

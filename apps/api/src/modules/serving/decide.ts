@@ -262,6 +262,8 @@ export async function decide(
   if (request.test) {
     return testAd(unit, site, slotWidth, base) ?? noFill(unit, 'test_no_size');
   }
+  // Before approval the code can be tested, but no paid or house ad is shown.
+  if (site.testOnly) return noFill(unit, 'site_not_approved');
 
   const visitor: Visitor = {
     location: await lookupIp(meta.ip),

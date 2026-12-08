@@ -38,6 +38,8 @@ export interface SnapSite {
   secondaryCategory: string | null;
   categoryRules: { blocked: string[]; allowedSensitive: string[] };
   blockedAdvertiserDomains: string[];
+  /** Verified or waiting for approval: only test ads (PUB-04), never paid ones. */
+  testOnly: boolean;
 }
 
 export interface SnapUnit {
@@ -155,7 +157,9 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
 
   const [sites, campaigns, categories, rules, sessions] = await Promise.all([
     SiteModel.find({
-      status: SiteStatus.Approved,
+      status: trusted({
+        $in: [SiteStatus.Approved, SiteStatus.Verified, SiteStatus.PendingApproval],
+      }),
       publisherId: trusted({ $in: publishers }),
     }).lean(),
     CampaignModel.find({
@@ -200,6 +204,7 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
         allowedSensitive: site.categoryRules?.allowedSensitive ?? [],
       },
       blockedAdvertiserDomains: site.blockedAdvertiserDomains ?? [],
+      testOnly: site.status !== SiteStatus.Approved,
     };
     siteMap.set(site.publicId, snap);
     siteById.set(snap.id, snap);

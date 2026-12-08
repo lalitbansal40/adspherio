@@ -187,6 +187,27 @@ All host ports can be changed with environment variables when running `pnpm infr
 
   The email shows up in Mailpit.
 
+## Ad server and tag (M6)
+
+- **Ad server:** `apps/api/src/modules/serving`. It serves a public, cookie-free area at `/ad/v1`:
+  - `POST /ad/v1/request`
+  - `POST /ad/v1/events`
+  - `GET /ad/v1/click`
+  - `GET /ad/v1/house/<size>.svg`
+- **Choosing an ad:** it reads an in-memory snapshot (rebuilt every 30 s and on `serving:changed`) and Redis counters, never MongoDB. Tokens are signed with `AD_TOKEN_SECRET`.
+- **Events and billing:**
+  - The `events` worker checks tokens, drops duplicates, runs the fraud checks and charges.
+  - `billing.spend` moves charges from wallets to publisher earnings every minute (`apps/api/src/modules/events`).
+- **Fraud:**
+  - Rules live in Admin → Blocklist.
+  - `pnpm --filter @adspherio/api fraud:update-ranges` loads cloud data-centre ranges; the worker also does this every Thursday.
+  - CTR alerts run hourly.
+- **The tag:** `packages/ad-tag`, under 15 KB gzipped (about 4.5 KB now). `pnpm --filter @adspherio/ad-tag build` writes `dist/tag.js` and `dist/tag.<version>.js`. Locally the API serves it at `http://localhost:4000/tag.js` (`AD_TAG_URL`).
+- **Try it locally:**
+  1. Run `pnpm --filter @adspherio/ad-tag demo`. It serves `http://demo.localhost:4600/?site=SITE_ID&banner=UNIT_ID&video=UNIT_ID&server=http://localhost:4000`.
+  2. The site's domain must be `demo.localhost`, and the publisher's own logins from 127.0.0.1 count as self-traffic, so log the publisher out first.
+  3. Add `&adspherio_test=1` for a test ad and `&adspherio_debug=1` for console logs.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.

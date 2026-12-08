@@ -307,3 +307,15 @@ export function suggestedBidPaise(floorPaise: number): number {
   const raw = Math.ceil(floorPaise * 1.5);
   return raw >= 100 ? Math.ceil(raw / 100) * 100 : raw;
 }
+
+/** Live delivery of a campaign from the ad server's counters (M6; reports come in M7). */
+export interface CampaignDelivery {
+  /** Charged today (IST), including charges not billed to the wallet yet. */
+  todaySpentPaise: number;
+  /** Charged in total, including charges not billed yet. */
+  totalSpentPaise: number;
+  /** Since the campaign started: rendered impressions, valid clicks and video views. */
+  impressions: number;
+  clicks: number;
+  views: number;
+}

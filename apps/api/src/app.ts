@@ -20,6 +20,7 @@ import {
 } from '@/modules/admin/bullBoard';
 import { healthRouter } from '@/modules/health/health.routes';
 import { paymentWebhookRouter } from '@/modules/payments/webhook.routes';
+import { serveLocalTag } from '@/modules/serving/localTag';
 import { adServerRouter } from '@/modules/serving/serving.routes';
 import { createApiRouter } from '@/routes';
 
@@ -130,6 +131,8 @@ export function createApp(options: AppOptions = {}): Express {
   // 9. Routes
   app.use(healthRouter);
   app.use(AD_SERVER_PATH, adServerRouter);
+  // The built ad tag, for local development only (the CDN serves it elsewhere).
+  if (appEnv === 'local' || appEnv === 'test') app.get('/tag.js', serveLocalTag);
   app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
   options.configure?.(app);
 

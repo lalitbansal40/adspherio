@@ -105,6 +105,16 @@ advertiserCampaignsRouter.get(
     );
   }),
 );
+advertiserCampaignsRouter.get(
+  '/:id/delivery',
+  validate(idParams),
+  h(async (req, res) => {
+    const { params } = valid(req, idParams);
+    const campaign = await campaigns.ownCampaign(authOf(req).userId, params.id);
+    const { campaignDelivery } = await import('@/modules/serving/counters');
+    ok(res, await campaignDelivery(campaign._id.toString(), campaign.spentPaise, new Date()));
+  }),
+);
 advertiserCampaignsRouter.patch(
   '/:id',
   validate(updateSchemas),

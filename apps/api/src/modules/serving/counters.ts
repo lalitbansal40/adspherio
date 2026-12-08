@@ -6,12 +6,13 @@
  * - `srv:perf:<campaign>`: impressions, clicks and views for the expected rates (SRV-02)
  * `charge` is one Lua script, so concurrent processors can never spend more than a limit.
  */
-import { MICROS_PER_PAISE, istDayKey } from '@adspherio/shared';
+import { MICROS_PER_PAISE, istDayKey, startOfIstDay } from '@adspherio/shared';
 import type { Redis } from 'ioredis';
 import { Types } from 'mongoose';
 
 import { getRedis } from '@/lib/redis';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
+import { EventModel } from '@/modules/events/event.model';
 import { availableOf } from '@/modules/wallet/ledger.service';
 import { WalletModel } from '@/modules/wallet/wallet.model';
 
@@ -53,6 +54,30 @@ export async function ensureTotalCounter(
   if ((await redis.exists(key)) === 1) return;
   const campaign = await CampaignModel.findById(campaignId).select('spentPaise').lean();
   await redis.set(key, (campaign?.spentPaise ?? 0) * MICROS_PER_PAISE, 'NX');
+}
+
+/**
+ * Loads today's spend counter from the stored events when it is missing (start of the day, or
+ * Redis was lost), so a lost counter can never let a campaign spend its daily budget twice.
+ */
+export async function ensureDayCounter(
+  campaignId: string,
+  now: Date,
+  redis: Redis = getRedis(),
+): Promise<void> {
+  const key = counterKeys.day(campaignId, now);
+  if ((await redis.exists(key)) === 1) return;
+  const [row] = await EventModel.aggregate<{ micros: number }>([
+    {
+      $match: {
+        campaignId: new Types.ObjectId(campaignId),
+        billable: true,
+        at: { $gte: startOfIstDay(now), $lte: now },
+      },
+    },
+    { $group: { _id: null, micros: { $sum: '$costMicros' } } },
+  ]);
+  await redis.set(key, row?.micros ?? 0, 'EX', DAY_TTL_SECONDS, 'NX');
 }
 
 /** Sets the wallet counter after a billing batch: balance minus charges not billed yet. */
@@ -141,6 +166,7 @@ export async function charge(
   await Promise.all([
     ensureWalletCounter(input.advertiserId, redis),
     ensureTotalCounter(input.campaignId, redis),
+    ensureDayCounter(input.campaignId, now, redis),
   ]);
   const reply = (await redis.eval(
     CHARGE_SCRIPT,
@@ -213,4 +239,37 @@ export async function countServe(
     .incr(key)
     .expire(key, 400 * 86_400)
     .exec();
+}
+
+/** Live delivery of one campaign (M6 campaign page): spend counters and performance. */
+export async function campaignDelivery(
+  campaignId: string,
+  billedPaise: number,
+  now: Date,
+  redis: Redis = getRedis(),
+): Promise<{
+  todaySpentPaise: number;
+  totalSpentPaise: number;
+  impressions: number;
+  clicks: number;
+  views: number;
+}> {
+  const [day, total] = await redis.mget(
+    counterKeys.day(campaignId, now),
+    counterKeys.total(campaignId),
+  );
+  const perf = (await perfOf([campaignId], redis)).get(campaignId) ?? {
+    impressions: 0,
+    clicks: 0,
+    views: 0,
+  };
+  return {
+    todaySpentPaise: Math.floor(Number(day ?? 0) / MICROS_PER_PAISE),
+    // The Redis total starts from the billed spend; it is missing until the first charge.
+    totalSpentPaise:
+      total === null
+        ? billedPaise
+        : Math.max(billedPaise, Math.floor(Number(total) / MICROS_PER_PAISE)),
+    ...perf,
+  };
 }

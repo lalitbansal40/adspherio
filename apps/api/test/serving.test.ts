@@ -388,6 +388,16 @@ describe.skipIf(!redisUp)('POST /ad/v1/request (SRV-01)', () => {
     expect(check.ok && check.payload.k).toBe('test');
   });
 
+  it('before approval: test ads work, paid ads do not', async () => {
+    const { site, unit } = await createPublisherSite();
+    await createLiveCampaign();
+    await SiteModel.updateOne({ _id: site._id }, { $set: { status: 'pending_approval' } });
+    await refreshSnapshot();
+    const base = { s: site.publicId, u: unit.publicId, url: PAGE_URL };
+    expect((await ask(base)).body).toMatchObject({ fill: false, reason: 'site_not_approved' });
+    expect((await ask({ ...base, test: true })).body).toMatchObject({ fill: true, kind: 'test' });
+  });
+
   it('limits ad requests per IP per minute', async () => {
     const { site, unit } = await createPublisherSite();
     await refreshSnapshot();

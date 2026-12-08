@@ -37,6 +37,7 @@ import {
   targetingFrom,
 } from './CampaignWizard';
 import { BudgetBar } from './CampaignsPage';
+import { DeliveryStats } from './DeliveryStats';
 import { TargetingEditor } from './TargetingEditor';
 
 const HISTORY_REASONS: Record<string, string> = {
@@ -305,9 +306,10 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
               </CardHeader>
               <CardContent>
                 <BudgetBar campaign={campaign} />
+                <DeliveryStats campaignId={campaign.id} pricingModel={campaign.pricingModel} />
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Impressions, clicks and charts arrive with reports. Spend is charged from your
-                  wallet as ads run.
+                  Spend is taken from your wallet every minute as ads run. Charts and breakdowns
+                  arrive with reports.
                 </p>
               </CardContent>
             </Card>

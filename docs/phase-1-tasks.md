@@ -577,12 +577,12 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### WAL-05 · Spend deduction and low balance · M · Needs: WAL-01, TRK-03
 
-- [ ] Ad spend is taken from the wallet in batches (TRK-03)
-- [ ] When the balance reaches zero:
-  - [ ] All the advertiser's campaigns → `paused_insufficient_funds`
-  - [ ] Ad server stops serving their ads at once (SRV-04)
-- [ ] After a top-up, those campaigns resume automatically
-- [ ] Low-balance alert email and in-app notification (once per threshold crossing, no spam)
+- [x] Ad spend is taken from the wallet in batches (TRK-03)
+- [x] When the balance reaches zero:
+  - [x] All the advertiser's campaigns → `paused_insufficient_funds`
+  - [x] Ad server stops serving their ads at once (SRV-04)
+- [x] After a top-up, those campaigns resume automatically
+- [x] Low-balance alert email and in-app notification (once per threshold crossing, no spam)
 
 ### WAL-06 · Refunds · M · Needs: WAL-02, WAL-04
 
@@ -649,7 +649,7 @@ Write one schema document, then create a Mongoose model for each collection:
 - [x] Active / paused
 - [x] Code snippet: site script (once per page) + unit `div`, with copy buttons
 - [x] Install guide: plain HTML and WordPress (TAG-08)
-- [ ] "Preview / test" link that shows a test ad, not billed (TAG-07) — the link is in the code dialog; the test ad itself comes with TAG-07
+- [x] "Preview / test" link that shows a test ad, not billed (TAG-07; works before approval too)
 - [x] Tag health: last impression time, and a "tag not detected yet" warning
 
 ### PUB-05 · Ad category controls · S · Needs: PUB-04, ADM-06
@@ -657,7 +657,7 @@ Write one schema document, then create a Mongoose model for each collection:
 - [x] Per site: allow or block each ad category
 - [x] **Sensitive categories are blocked by default**
 - [x] Block specific advertiser domains (landing URL domains)
-- [ ] Applied in ad selection (SRV-01) — rules are stored per site; the ad server reads them in SRV-01
+- [x] Applied in ad selection (SRV-01)
 
 ### PUB-06 · Publisher home dashboard · M · Needs: RPT-01
 
@@ -696,7 +696,7 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CRE-03 · Ads inside a campaign · S · Needs: CRE-01, CRE-02, CMP-01
 
-- [ ] A campaign can have several ads; they rotate evenly (SRV-02) (several ads: done in M5; even rotation comes with SRV-02 in M6)
+- [x] A campaign can have several ads; they rotate evenly (SRV-02)
 - [x] Each ad has its own status: draft → pending review → approved / rejected (reason shown)
 - [x] Add, pause or remove an ad in a running campaign
 - [x] **Editing an approved ad's image, video or landing URL sends it for review again.** The old approved version keeps running until the new one is approved
@@ -780,7 +780,7 @@ Write one schema document, then create a Mongoose model for each collection:
 - [x] Start campaigns automatically at their start time (`scheduled` → `active`)
 - [x] End them at the end time (`completed`)
 - [x] Reset daily budgets at 00:00 IST
-- [ ] Notifications: campaign started, daily budget reached, total budget finished, completed (started and completed are sent; the daily and total budget ones are defined and sent by WAL-05 in M6)
+- [x] Notifications: campaign started, daily budget reached, total budget finished, completed
 
 ### CMP-07 · Site directory for advertisers · S · Needs: PUB-03, RPT-01
 
@@ -823,11 +823,11 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### GEO-04 · Location matching logic · M · Needs: GEO-02
 
-- [ ] Function: visitor's location + campaign rules → match or no match
-- [ ] Exclude rules win over include rules
-- [ ] Radius check by distance on the map (haversine), using the visitor's latitude and longitude
-- [ ] Rules prepared in advance so the check is fast inside the ad server
-- [ ] Full unit tests, including edge cases (unknown location, missing fields)
+- [x] Function: visitor's location + campaign rules → match or no match
+- [x] Exclude rules win over include rules
+- [x] Radius check by distance on the map (haversine), using the visitor's latitude and longitude
+- [x] Rules prepared in advance so the check is fast inside the ad server
+- [x] Full unit tests, including edge cases (unknown location, missing fields)
 
 ---
 
@@ -838,7 +838,7 @@ Write one schema document, then create a Mongoose model for each collection:
 - [x] Read the user agent and client hints (ua-parser-js)
 - [x] Device: mobile, tablet, desktop
 - [x] OS: Android, iOS, Windows, Mac, other
-- [ ] Choices in the campaign targeting step, and checked in the ad server (step done; the ad server check comes with SRV-01 in M6)
+- [x] Choices in the campaign targeting step, and checked in the ad server
 
 ### TGT-02 · Language · S · Needs: FND-05
 
@@ -848,7 +848,7 @@ Write one schema document, then create a Mongoose model for each collection:
 ### TGT-03 · Days and hours · S · Needs: FND-05
 
 - [x] 7-day × 24-hour grid in IST, with presets (for example "6 PM to 10 PM", "weekdays only")
-- [ ] Checked in the ad server (`isInDayParts` is done and tested; SRV-01 calls it in M6)
+- [x] Checked in the ad server
 
 ### TGT-04 · Frequency cap · M · Needs: FND-05
 
@@ -893,7 +893,7 @@ Write one schema document, then create a Mongoose model for each collection:
 - [x] Publisher side: blocked categories and blocked advertiser domains (PUB-05)
 - [x] Advertiser side: excluded site categories (CMP-02 step 4)
 - [x] Sensitive-category ads run only on sites that allow them
-- [ ] Applied in SRV-01, with unit tests (the check `brandSafetyCheck` and its tests are done; SRV-01 calls it in M6)
+- [x] Applied in SRV-01, with unit tests
 
 ---
 
@@ -903,67 +903,67 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### TAG-01 · Loader script · M · Needs: FND-01
 
-- [ ] Code the publisher adds:
+- [x] Code the publisher adds:
   ```html
   <script async src="https://cdn.adspherio.com/tag.js" data-site="SITE_ID"></script>
   <div class="adspherio-unit" data-unit="UNIT_ID"></div>
   ```
-- [ ] Finds all units on the page
-- [ ] Works on single-page sites: watches for new units, plus a manual `adspherio.push()` API
-- [ ] Lazy loading: requests an ad only when the unit comes near the screen
-- [ ] **Size under 15 KB gzipped** (checked in CI)
-- [ ] No dependencies
-- [ ] Errors are caught inside the tag so it never breaks the publisher's page
-- [ ] Versioned builds; CDN cache rules; old versions stay available
+- [x] Finds all units on the page
+- [x] Works on single-page sites: watches for new units, plus a manual `adspherio.push()` API
+- [x] Lazy loading: requests an ad only when the unit comes near the screen
+- [x] **Size under 15 KB gzipped** (checked in CI)
+- [x] No dependencies
+- [x] Errors are caught inside the tag so it never breaks the publisher's page
+- [ ] Versioned builds; CDN cache rules; old versions stay available (versioned `tag.js` and `tag.<version>.js` done in M6; CDN cache rules come with 5B)
 
 ### TAG-02 · Ad request · S · Needs: TAG-01, SRV-01
 
-- [ ] Sends: site ID, unit ID, page URL, referrer, unit size, screen size, browser language, timezone, device hints, frequency ID
-- [ ] No ad → follows the unit's no-ad setting (collapse, fallback HTML or blank)
-- [ ] Timeout and one retry
+- [x] Sends: site ID, unit ID, page URL, unit width, browser languages, frequency ID and bot signals; device hints come from the request headers (referrer, screen size and timezone are left out until a rule needs them, plan 07 change 16)
+- [x] No ad → follows the unit's no-ad setting (collapse, fallback HTML or blank)
+- [x] Timeout and one retry
 
 ### TAG-03 · Banner display · M · Needs: TAG-02
 
-- [ ] Ad shown inside a **sandboxed iframe** of the unit's size (protects the publisher's page)
-- [ ] For responsive units, picks the best size that fits
-- [ ] Small "Ad" label and an info icon linking to an "About this ad" page
-- [ ] Click opens the landing page in a new tab through the click-tracking link (SRV-06)
+- [x] Ad shown inside a **sandboxed iframe** of the unit's size (protects the publisher's page)
+- [x] For responsive units, picks the best size that fits
+- [x] Small "Ad" label and an info icon linking to an "About this ad" page
+- [x] Click opens the landing page in a new tab through the click-tracking link (SRV-06)
 
 ### TAG-04 · Video player · L · Needs: TAG-02, CRE-02
 
-- [ ] Plays inside the ad unit on the page (in-content / outstream)
-- [ ] Starts muted when at least 50% is on screen; pauses when scrolled away
-- [ ] Controls:
-  - [ ] Play and pause
-  - [ ] Mute and unmute
-  - [ ] Skip after N seconds (skippable ads only)
-  - [ ] Close
-  - [ ] Call-to-action button
-- [ ] Poster image while loading; companion banner if the video fails
-- [ ] Events sent:
-  - [ ] Start
-  - [ ] **25%, 50%, 75%, 100%**
-  - [ ] **View (CPV rule)**
-  - [ ] Skip, mute, unmute, click
+- [x] Plays inside the ad unit on the page (in-content / outstream)
+- [x] Starts muted when at least 50% is on screen; pauses when scrolled away
+- [x] Controls:
+  - [x] Play and pause
+  - [x] Mute and unmute
+  - [x] Skip after N seconds (skippable ads only)
+  - [x] Close
+  - [x] Call-to-action button
+- [x] Poster image while loading; companion banner if the video fails
+- [x] Events sent:
+  - [x] Start
+  - [x] **25%, 50%, 75%, 100%**
+  - [x] **View (CPV rule)**
+  - [x] Skip, mute, unmute, click
 
 ### TAG-05 · Impression and viewability tracking · M · Needs: TAG-03, TAG-04
 
-- [ ] "Rendered" event when the ad is shown
-- [ ] "Viewable" event when 50% is on screen for 1 second (banner) or 2 seconds of continuous play (video), using IntersectionObserver
-- [ ] Events sent with `sendBeacon`, with a fallback
-- [ ] Each event sent once per ad view
+- [x] "Rendered" event when the ad is shown
+- [x] "Viewable" event when 50% is on screen for 1 second (banner) or 2 seconds of continuous play (video), using IntersectionObserver
+- [x] Events sent with `sendBeacon`, with a fallback
+- [x] Each event sent once per ad view
 
 ### TAG-06 · Bot signals · S · Needs: TAG-02
 
-- [ ] Collects light signals: `navigator.webdriver`, signs of a headless browser, page visibility, whether there was any user interaction
-- [ ] Sent with events for fraud checks (FRD)
+- [x] Collects light signals: `navigator.webdriver`, signs of a headless browser, page visibility, whether there was any user interaction
+- [x] Sent with events for fraud checks (FRD)
 
 ### TAG-07 · Test mode, debug and demo page · S · Needs: TAG-03, TAG-04
 
-- [ ] `?adspherio_test=1` shows a test ad that is never billed
-- [ ] Debug logs in the browser console when debug is on
-- [ ] Demo page in the repo with every unit type and size
-- [ ] Tested on Chrome, Safari, Firefox and Edge, and mobile Chrome and Safari
+- [x] `?adspherio_test=1` shows a test ad that is never billed
+- [x] Debug logs in the browser console when debug is on
+- [x] Demo page in the repo with every unit type and size
+- [ ] Tested on Chrome, Safari, Firefox and Edge, and mobile Chrome and Safari (Chrome desktop and happy-dom tests done in M6; the other browsers in M9 QA, plan 07 G17)
 
 ### TAG-08 · Publisher install guide · S · Needs: PUB-04
 
@@ -980,64 +980,64 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### SRV-01 · Ad decision endpoint · L · Needs: GEO-04, TGT-01–04, REV-03, SRV-03
 
-- [ ] Endpoint on the `ads.` domain
-- [ ] Checks that the site and unit are approved and active, and that **the page's domain matches the approved site**
-- [ ] The publisher's account is active (a suspended publisher gets no ads, ADM-02), and so is the advertiser's
-- [ ] Builds the request context: location, device, OS, language, IST time, frequency ID
-- [ ] **An ad is eligible only if all of these are true:**
-  - [ ] Ad is approved
-  - [ ] Campaign is active, today is within its dates, and the current hour is in its schedule
-  - [ ] Daily and total budget remain, and the advertiser's wallet balance is above zero
-  - [ ] Format and size match the unit
-  - [ ] Placement matches (all sites, category or specific site)
-  - [ ] Publisher's blocked categories and domains, and the advertiser's excluded categories, allow it
-  - [ ] Location include and exclude rules match
-  - [ ] Device, OS and language match
-  - [ ] Frequency cap not reached
-- [ ] Picks the winner (SRV-02) and returns the creative plus signed tokens (SRV-05)
-- [ ] No ad → no-fill response
-- [ ] **Speed target:** 95% of requests answered in under 50 ms
-- [ ] Every request is counted, so fill rate can be reported
+- [x] Endpoint on the `ads.` domain
+- [x] Checks that the site and unit are approved and active, and that **the page's domain matches the approved site**
+- [x] The publisher's account is active (a suspended publisher gets no ads, ADM-02), and so is the advertiser's
+- [x] Builds the request context: location, device, OS, language, IST time, frequency ID
+- [x] **An ad is eligible only if all of these are true:**
+  - [x] Ad is approved
+  - [x] Campaign is active, today is within its dates, and the current hour is in its schedule
+  - [x] Daily and total budget remain, and the advertiser's wallet balance is above zero
+  - [x] Format and size match the unit
+  - [x] Placement matches (all sites, category or specific site)
+  - [x] Publisher's blocked categories and domains, and the advertiser's excluded categories, allow it
+  - [x] Location include and exclude rules match
+  - [x] Device, OS and language match
+  - [x] Frequency cap not reached
+- [x] Picks the winner (SRV-02) and returns the creative plus signed tokens (SRV-05)
+- [x] No ad → no-fill response
+- [ ] **Speed target:** 95% of requests answered in under 50 ms (no database work while choosing an ad; measured by the SRV-08 load test in M9)
+- [x] Every request is counted, so fill rate can be reported
 
 ### SRV-02 · Ranking and pricing · M · Needs: SRV-01
 
-- [ ] All bids converted to one value per 1,000 impressions (eCPM):
-  - [ ] CPM: the bid itself
-  - [ ] CPC: bid × expected CTR × 1,000
-  - [ ] CPV: bid × expected view rate × 1,000
-- [ ] New campaigns use a starting CTR and view rate; these are updated from real results
-- [ ] Floor price per format and pricing model
-- [ ] Advertiser pays their own bid (first price)
-- [ ] Equal bids broken at random; ads inside a campaign rotate evenly
+- [x] All bids converted to one value per 1,000 impressions (eCPM):
+  - [x] CPM: the bid itself
+  - [x] CPC: bid × expected CTR × 1,000
+  - [x] CPV: bid × expected view rate × 1,000
+- [x] New campaigns use a starting CTR and view rate; these are updated from real results
+- [x] Floor price per format and pricing model
+- [x] Advertiser pays their own bid (first price)
+- [x] Equal bids broken at random; ads inside a campaign rotate evenly
 
 ### SRV-03 · Ad server caching · M · Needs: FND-06
 
-- [ ] Eligible campaigns, sites and units kept in memory, refreshed on any change (Redis pub/sub) and every N seconds
-- [ ] No database queries while choosing an ad
+- [x] Eligible campaigns, sites and units kept in memory, refreshed on any change (Redis pub/sub) and every N seconds
+- [x] No database queries while choosing an ad
 
 ### SRV-04 · Budget pacing and overspend guard · M · Needs: SRV-01
 
-- [ ] Redis counters: today's spend and total spend per campaign, and remaining wallet per advertiser
-- [ ] Even delivery: daily budget spread over the remaining hours of the day
-- [ ] Serving stops when a budget or the wallet is used up
-- [ ] **Advertisers are never charged more than their budget or balance.** Small over-delivery is shown but not billed
-- [ ] Counters can be rebuilt from MongoDB if Redis is lost
+- [x] Redis counters: today's spend and total spend per campaign, and remaining wallet per advertiser
+- [x] Even delivery: daily budget spread over the remaining hours of the day
+- [x] Serving stops when a budget or the wallet is used up
+- [x] **Advertisers are never charged more than their budget or balance.** Small over-delivery is shown but not billed
+- [x] Counters can be rebuilt from MongoDB if Redis is lost
 
 ### SRV-05 · Signed event tokens · S · Needs: SRV-01
 
-- [ ] Each served ad gets a signed token (HMAC) containing: request ID, campaign, ad, unit, site, price, time, IP hash
-- [ ] Impression, click and video events are accepted only with a valid, unexpired token
-- [ ] Expiry: about 30 minutes for impressions, about 1 hour for clicks
+- [x] Each served ad gets a signed token (HMAC) containing: request ID, campaign, ad, unit, site, price, time, IP hash
+- [x] Impression, click and video events are accepted only with a valid, unexpired token
+- [x] Expiry: about 30 minutes for impressions, about 1 hour for clicks
 
 ### SRV-06 · Click redirect · S · Needs: SRV-05
 
-- [ ] Click link: checks the token → records the click → sends the browser to the landing URL (with UTM tags)
-- [ ] Redirects only to the landing URL stored for that ad (cannot be used as an open redirect)
+- [x] Click link: checks the token → records the click → sends the browser to the landing URL (with UTM tags)
+- [x] Redirects only to the landing URL stored for that ad (cannot be used as an open redirect)
 
 ### SRV-07 · House ads · S · Needs: SRV-01
 
-- [ ] When there is no paid ad and the publisher has no fallback: an Adspherio promo ad, for example "Advertise with Adspherio"
-- [ ] Never billed; counted separately
+- [x] When there is no paid ad and the publisher has no fallback: an Adspherio promo ad, for example "Advertise with Adspherio"
+- [x] Never billed; counted separately
 
 ### SRV-08 · Load test · S · Needs: SRV-01, TRK-01
 
@@ -1050,32 +1050,32 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### TRK-01 · Event endpoints · M · Needs: SRV-05
 
-- [ ] Endpoints:
-  - [ ] Impression (rendered and viewable)
-  - [ ] Video events
-  - [ ] Click (SRV-06)
-- [ ] Accepts `sendBeacon`; responds at once (204) and puts the event on a queue
-- [ ] Rate limited; correct CORS settings
+- [x] Endpoints:
+  - [x] Impression (rendered and viewable)
+  - [x] Video events
+  - [x] Click (SRV-06)
+- [x] Accepts `sendBeacon`; responds at once (204) and puts the event on a queue
+- [x] Rate limited; correct CORS settings
 
 ### TRK-02 · Event processor · L · Needs: TRK-01, FRD-01–04
 
-- [ ] Checks the token signature and expiry
-- [ ] **Duplicate check:** per token, at most one viewable impression, one click and one video view
-- [ ] Runs fraud checks (FRD) → marks the event valid, or invalid with a reason
-- [ ] Works out the charge for valid events:
-  - [ ] **CPM:** bid ÷ 1,000 per viewable impression
-  - [ ] **CPC:** bid per valid click
-  - [ ] **CPV:** bid per video view
-  - [ ] Capped at the remaining budget and wallet balance
-- [ ] Publisher earning = charge × (1 − commission). A per-publisher commission override is supported
-- [ ] Saves the raw event (IP hashed) and updates the live counters
+- [x] Checks the token signature and expiry
+- [x] **Duplicate check:** per token, at most one viewable impression, one click and one video view
+- [x] Runs fraud checks (FRD) → marks the event valid, or invalid with a reason
+- [x] Works out the charge for valid events:
+  - [x] **CPM:** bid ÷ 1,000 per viewable impression
+  - [x] **CPC:** bid per valid click
+  - [x] **CPV:** bid per video view
+  - [x] Capped at the remaining budget and wallet balance
+- [x] Publisher earning = charge × (1 − commission). A per-publisher commission override is supported
+- [x] Saves the raw event (IP hashed) and updates the live counters
 
 ### TRK-03 · Billing batches · M · Needs: TRK-02, WAL-01
 
-- [ ] Every minute: total charges per campaign → **one wallet debit entry per campaign per batch** (not one per event)
-- [ ] Publisher earnings added up per site per day
-- [ ] Each batch has an ID, so running it twice changes nothing
-- [ ] Exact money maths in micro-rupees, converted to paise for the ledger with a recorded rounding rule
+- [x] Every minute: total charges per campaign → **one wallet debit entry per campaign per batch** (not one per event)
+- [x] Publisher earnings added up per site per day
+- [x] Each batch has an ID, so running it twice changes nothing
+- [x] Exact money maths in micro-rupees, converted to paise for the ledger with a recorded rounding rule
 
 ### TRK-04 · Rollups for reports · M · Needs: TRK-02
 
@@ -1107,34 +1107,34 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### FRD-01 · Bot filter · S · Needs: TAG-06
 
-- [ ] Known bot and crawler user-agent list (for example `isbot`); empty user agents
-- [ ] Headless-browser signals from the tag
-- [ ] Bots are not served ads, or their events are marked invalid
+- [x] Known bot and crawler user-agent list (for example `isbot`); empty user agents
+- [x] Headless-browser signals from the tag
+- [x] Bots are not served ads, or their events are marked invalid
 
 ### FRD-02 · IP rules · M · Needs: GEO-02
 
-- [ ] Data-centre and hosting IP ranges (cloud providers) marked invalid
-- [ ] Admin blocklist for single IPs and IP ranges
-- [ ] Per-IP limits on ad requests and clicks (for example more than N clicks per hour → invalid)
+- [x] Data-centre and hosting IP ranges (cloud providers) marked invalid
+- [x] Admin blocklist for single IPs and IP ranges
+- [x] Per-IP limits on ad requests and clicks (for example more than N clicks per hour → invalid)
 
 ### FRD-03 · Click checks · S · Needs: SRV-05
 
-- [ ] A click must have a valid impression token
-- [ ] Only one counted click per impression
-- [ ] A click less than 1 second after the ad appeared is invalid
-- [ ] Repeated clicks from the same IP on the same campaign within a time window are invalid
-- [ ] Alert when a site's CTR is unusually high
+- [x] A click must have a valid impression token
+- [x] Only one counted click per impression
+- [x] A click less than 1 second after the ad appeared is invalid
+- [x] Repeated clicks from the same IP on the same campaign within a time window are invalid
+- [x] Alert when a site's CTR is unusually high
 
 ### FRD-04 · Domain and self-click checks · S · Needs: SRV-01
 
-- [ ] Page domain must match the approved site; otherwise no ad is served and events are invalid
-- [ ] Traffic from the publisher's own login IPs is not billed
+- [x] Page domain must match the approved site; otherwise no ad is served and events are invalid
+- [x] Traffic from the publisher's own login IPs is not billed
 
 ### FRD-05 · Invalid traffic handling · S · Needs: TRK-02
 
-- [ ] Invalid events: not charged, not earned, shown separately in reports ("invalid clicks filtered")
-- [ ] Fraud found after billing → reversal entries: credit back to the advertiser, deducted from the publisher's pending earnings
-- [ ] All fraud thresholds editable in settings (ADM-05)
+- [ ] Invalid events: not charged, not earned, shown separately in reports ("invalid clicks filtered") (not charged or earned, stored with a reason, done in M6; the report view comes with M7)
+- [x] Fraud found after billing → reversal entries: credit back to the advertiser, deducted from the publisher's pending earnings
+- [x] All fraud thresholds editable in settings (ADM-05)
 
 ### FRD-06 · Fraud dashboard (admin) · M · Needs: FRD-05, RPT-01
 

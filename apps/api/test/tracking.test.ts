@@ -186,6 +186,22 @@ describe.skipIf(!redisUp)('charges (TRK-02, G10)', () => {
     expect(advertiser).toBeTruthy();
   });
 
+  it('rebuilds a lost daily counter from the stored events (SRV-04)', async () => {
+    const { token, campaign } = await setUp({
+      pricingModel: 'cpc',
+      bidPaise: 600,
+      dailyBudgetPaise: 1_000,
+    });
+    await renderThen(token({ q: 'a' }), 'click', Date.now(), { ip: '49.36.11.1' });
+    // Redis loses the counter (restart, eviction): the next charge reads the events instead.
+    await getRedis().del(counterKeys.day(campaign._id.toString(), new Date()));
+    await renderThen(token({ q: 'b' }), 'click', Date.now() + 10, { ip: '49.36.11.2' });
+    const costs = (await EventModel.find({ type: 'click' }).lean()).map(
+      (event) => event.costMicros,
+    );
+    expect(costs.sort()).toEqual([400 * MICROS_PER_PAISE, 600 * MICROS_PER_PAISE]);
+  });
+
   it('house and test tokens are never stored or billed; forged tokens are dropped', async () => {
     const { token } = await setUp();
     const result = await processEvents(
