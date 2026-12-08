@@ -42,6 +42,8 @@ Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` val
 
 `/api/v1/public/sellers.json` must stay public: the website's `/sellers.json` reads it. On the web app set `VITE_PUBLIC_SITE_URL` (default `https://adspherio.com`); the logo, legal links and footer point there.
 
+**Ad server (M6):** after the first deploy, run `node dist/fraud-update-ranges.js` once in the worker shell. It loads the AWS, Google Cloud, Oracle and DigitalOcean IP ranges into the blocklist; the worker refreshes them every Thursday. The worker also runs the spend batch every minute and the CTR check hourly.
+
 **Video ads:** the API image includes ffmpeg. The `media` queue runs one video at a time per worker.
 
 Before the first top-up, fill in the company invoice details in Admin → Platform settings (GSTIN, address, state and SAC code: confirm with your CA).

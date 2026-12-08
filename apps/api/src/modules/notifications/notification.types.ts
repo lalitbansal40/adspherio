@@ -220,6 +220,45 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'money.low_balance': define<{ balance: string; threshold: string }>({
+    label: 'Low wallet balance',
+    category: 'money',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Your wallet is down to ${data.balance}`,
+      body: `It is below your alert level of ${data.threshold}. Top up to keep your ads running.`,
+      link: '/advertiser/wallet',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Your Adspherio wallet balance is ${data.balance}, below the alert level of ${data.threshold} you chose.`,
+          'When the balance reaches zero, your campaigns pause until you top up.',
+        ],
+        ctaLabel: 'Top up now',
+      },
+    }),
+  }),
+  'money.wallet_empty': define<{ pausedCount: number }>({
+    label: 'Wallet empty, campaigns paused',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: 'Your wallet is empty',
+      body: `${data.pausedCount === 1 ? '1 campaign is' : `${data.pausedCount.toString()} campaigns are`} paused. They start again after a top-up.`,
+      link: '/advertiser/wallet',
+      level: 'error',
+      email: {
+        paragraphs: [
+          'Your Adspherio wallet has run out, so your running campaigns are paused.',
+          'Top up and they start again on their own, within a minute.',
+        ],
+        details: [{ label: 'Campaigns paused', value: data.pausedCount.toString() }],
+        ctaLabel: 'Top up now',
+      },
+    }),
+  }),
   'publishing.site_approved': define<{ domain: string; siteId: string }>({
     label: 'Website approved',
     category: 'publishing',
@@ -328,6 +367,25 @@ export const NOTIFICATION_TYPES = {
       email: {
         paragraphs: [`${data.domain} is verified and waiting for approval.`],
         ctaLabel: 'Review site',
+      },
+    }),
+  }),
+  'fraud.alert': define<{ domain: string; what: string }>({
+    label: 'Fraud alert',
+    category: 'publishing',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `Fraud alert: ${data.domain}`,
+      body: data.what,
+      link: '/admin/blocklist',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Unusual traffic on ${data.domain}: ${data.what}.`,
+          'Check the site, block the traffic if needed, and reverse the charges if it was invalid.',
+        ],
+        ctaLabel: 'Open fraud tools',
       },
     }),
   }),

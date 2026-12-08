@@ -9,6 +9,7 @@ export default defineConfig({
     'src/seed-admin.ts',
     'src/geo-import.ts',
     'src/geoip-download.ts',
+    'src/fraud-update-ranges.ts',
   ],
   format: ['esm'],
   target: 'node24',

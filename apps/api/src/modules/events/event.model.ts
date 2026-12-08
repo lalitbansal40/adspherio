@@ -54,6 +54,10 @@ const eventSchema = new Schema(
     uaHash: { type: String },
     /** Page URL host where the ad was shown (domain mismatch check, FRD). */
     pageDomain: { type: String, maxlength: 253 },
+    /** Billing batch that charged this event (TRK-03); empty = not billed yet. */
+    billingBatchId: { type: String, maxlength: 40 },
+    /** Set when an admin reverses the charge (FRD-05). */
+    reversedAt: { type: Date },
     expiresAt: { type: Date, required: true },
   },
   { collection: 'events', versionKey: false },
@@ -67,6 +71,9 @@ eventSchema.index({ siteId: 1, at: -1 });
 eventSchema.index({ adUnitId: 1, at: -1 });
 eventSchema.index({ invalidReason: 1, at: -1 }, { sparse: true });
 eventSchema.index({ ipHash: 1, at: -1 });
+// Billing batches claim billed events that have no batch yet.
+eventSchema.index({ billable: 1, billingBatchId: 1, at: 1 });
+eventSchema.index({ billingBatchId: 1, campaignId: 1 }, { sparse: true });
 
 export type AdEvent = InferSchemaType<typeof eventSchema> & { _id: Types.ObjectId };
 export const EventModel = model('Event', eventSchema);

@@ -40,6 +40,12 @@ export const SYSTEM_JOB = {
   campaignsDailyReset: 'campaigns.dailyReset',
   /** Weekly GeoLite2 download (GEO-02); does nothing without a MaxMind licence key. */
   geoipRefresh: 'geo.ipRefresh',
+  /** Every minute: move ad charges from wallets to publisher earnings (TRK-03, WAL-05). */
+  billingSpend: 'billing.spend',
+  /** Hourly: sites with an unusual click rate (FRD-03). */
+  fraudCtrAlerts: 'fraud.ctrAlerts',
+  /** Weekly: cloud providers' IP ranges (FRD-02). */
+  fraudUpdateRanges: 'fraud.updateRanges',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -54,6 +60,9 @@ export const systemJobSchemas = {
   [SYSTEM_JOB.campaignsTick]: z.strictObject({}),
   [SYSTEM_JOB.campaignsDailyReset]: z.strictObject({}),
   [SYSTEM_JOB.geoipRefresh]: z.strictObject({}),
+  [SYSTEM_JOB.billingSpend]: z.strictObject({}),
+  [SYSTEM_JOB.fraudCtrAlerts]: z.strictObject({}),
+  [SYSTEM_JOB.fraudUpdateRanges]: z.strictObject({}),
 } satisfies Record<SystemJobName, z.ZodType>;
 export type SystemJobData<N extends SystemJobName> = z.infer<(typeof systemJobSchemas)[N]>;
 

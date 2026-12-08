@@ -13,3 +13,4 @@ export * from './site';
 export * from './campaign';
 export * from './ad';
 export * from './contact';
+export * from './fraud';

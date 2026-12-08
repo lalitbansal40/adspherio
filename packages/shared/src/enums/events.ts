@@ -36,6 +36,8 @@ export const InvalidTrafficReason = {
   RepeatedClick: 'repeated_click',
   DomainMismatch: 'domain_mismatch',
   PublisherSelfTraffic: 'publisher_self_traffic',
+  /** Billed, then reversed by an admin after review (FRD-05). */
+  AdminReversal: 'admin_reversal',
 } as const;
 export type InvalidTrafficReason = (typeof InvalidTrafficReason)[keyof typeof InvalidTrafficReason];
 export const InvalidTrafficReasonSchema = z.enum(InvalidTrafficReason);

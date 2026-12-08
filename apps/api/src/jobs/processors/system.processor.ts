@@ -51,6 +51,24 @@ export async function processSystemJob(
       await downloadGeoipDatabase();
       return { ok: true };
     }
+    case SYSTEM_JOB.billingSpend: {
+      systemJobSchemas[SYSTEM_JOB.billingSpend].parse(job.data);
+      const { runSpendBatch } = await import('@/modules/events/spend.service');
+      await runSpendBatch();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.fraudCtrAlerts: {
+      systemJobSchemas[SYSTEM_JOB.fraudCtrAlerts].parse(job.data);
+      const { checkCtrAnomalies } = await import('@/modules/fraud/fraud.service');
+      await checkCtrAnomalies();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.fraudUpdateRanges: {
+      systemJobSchemas[SYSTEM_JOB.fraudUpdateRanges].parse(job.data);
+      const { updateDatacenterRanges } = await import('@/modules/fraud/datacenter');
+      await updateDatacenterRanges();
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

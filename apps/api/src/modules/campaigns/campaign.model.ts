@@ -10,7 +10,7 @@ import {
 } from '@adspherio/shared';
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
-import { geoPointSchema, paiseField, statusChangeSchema } from '@/db/fields';
+import { geoPointSchema, microsField, paiseField, statusChangeSchema } from '@/db/fields';
 
 import { publishOnWrite } from '@/modules/serving/changes';
 
@@ -57,6 +57,8 @@ const campaignSchema = new Schema(
     totalBudgetPaise: paiseField({ min: 1 }),
     dailyBudgetPaise: paiseField({ min: 1 }),
     spentPaise: paiseField({ required: true, default: 0 }),
+    /** Billed spend below one paisa, carried to the next billing batch (TRK-03). */
+    spendCarryMicros: microsField({ required: true, default: 0 }),
     pacing: {
       type: String,
       enum: Object.values(DeliveryPacing),

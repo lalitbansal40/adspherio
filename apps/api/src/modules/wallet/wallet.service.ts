@@ -218,5 +218,8 @@ export async function adjustWallet(
     },
     note: input.reason,
   });
+  // WAL-05: a credit can resume paused campaigns; a debit can empty the wallet.
+  const { onWalletChanged } = await import('@/modules/events/spend.service');
+  await onWalletChanged(advertiserId.toString());
   return walletSummary(advertiserId);
 }

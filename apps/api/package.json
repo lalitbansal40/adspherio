@@ -17,6 +17,7 @@
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts",
     "geo:import": "tsx --env-file-if-exists=.env src/geo-import.ts",
     "geo:download-ip": "tsx --env-file-if-exists=.env src/geoip-download.ts",
+    "fraud:update-ranges": "tsx --env-file-if-exists=.env src/fraud-update-ranges.ts",
     "email:test": "tsx --env-file-if-exists=.env scripts/email-test.ts",
     "email:preview": "email dev --dir src/emails/templates --port 3030",
     "brand:upload": "tsx --env-file-if-exists=.env scripts/upload-brand-assets.ts",

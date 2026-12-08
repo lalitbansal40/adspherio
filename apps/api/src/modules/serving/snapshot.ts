@@ -104,9 +104,13 @@ export interface SnapCampaign {
 
 export interface ServingSnapshot {
   builtAt: number;
+  /** By public id (the tag sends public ids). */
   sites: Map<string, SnapSite>;
   units: Map<string, SnapUnit>;
+  /** By database id (tokens carry database ids). */
+  sitesById: Map<string, SnapSite>;
   campaigns: SnapCampaign[];
+  campaignsById: Map<string, SnapCampaign>;
   /** Ad id → landing URL and campaign, for click redirects. */
   adsById: Map<string, { landingUrl: string; campaignId: string }>;
   sensitiveCategories: Set<string>;
@@ -314,7 +318,9 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
     builtAt: now.getTime(),
     sites: siteMap,
     units: unitMap,
+    sitesById: siteById,
     campaigns: snapCampaigns,
+    campaignsById: new Map(snapCampaigns.map((campaign) => [campaign.id, campaign])),
     adsById,
     sensitiveCategories: new Set(categories.map((category) => category.slug)),
     blockedIps: new IpRangeSet(ipRules),

@@ -248,6 +248,11 @@ export async function capturePayment(
         { inAppOnly: true },
       );
     }
+    if (order) {
+      // WAL-05: campaigns paused for an empty wallet run again.
+      const { onWalletChanged } = await import('@/modules/events/spend.service');
+      await onWalletChanged(order.advertiserId.toString());
+    }
     await enqueueBilling({ documentId: invoiceId, kind: 'invoice' }).catch((error: unknown) => {
       // The invoice is saved; its PDF and email can be sent again from the admin side.
       logger.error({ err: error, invoiceId }, 'could not queue the invoice email');

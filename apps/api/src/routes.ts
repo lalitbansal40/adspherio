@@ -12,6 +12,7 @@ import {
 } from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
 import { adminContactRouter, publicContactRouter } from '@/modules/contact/contact.routes';
+import { adminFraudRouter } from '@/modules/fraud/fraud.routes';
 import { geoRouter } from '@/modules/geo/geo.routes';
 import { publicSellersRouter } from '@/modules/sellers/sellers.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
@@ -56,6 +57,7 @@ export function createApiRouter({
   router.use('/admin/sites', adminSitesRouter);
   router.use('/admin/categories', adminCategoriesRouter);
   router.use('/admin/contact-messages', adminContactRouter);
+  router.use('/admin/fraud', adminFraudRouter);
   router.use('/publisher/sites', publisherSitesRouter);
   router.use('/publisher/units', publisherUnitsRouter);
   router.use('/categories', categoriesRouter);

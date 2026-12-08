@@ -20,6 +20,7 @@ import { ContactMessageModel } from '@/modules/contact/contactMessage.model';
 import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
 import { EventModel } from '@/modules/events/event.model';
+import { SpendBatchModel } from '@/modules/events/spendBatch.model';
 import { BlocklistModel } from '@/modules/fraud/blocklist.model';
 import { FraudAlertModel } from '@/modules/fraud/fraudAlert.model';
 import { GeoCityModel } from '@/modules/geo/geoCity.model';
@@ -70,6 +71,7 @@ export const ALL_MODELS: readonly Model<never>[] = [
   GeoCityModel,
   GeoPincodeModel,
   EventModel,
+  SpendBatchModel,
   StatsHourlyModel,
   StatsDailyModel,
   PublisherEarningModel,

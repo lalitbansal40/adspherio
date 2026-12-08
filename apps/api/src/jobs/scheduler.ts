@@ -41,6 +41,27 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.geoipRefresh,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.billingSpend,
+    queue: QUEUE.system,
+    pattern: '* * * * *', // every minute
+    jobName: SYSTEM_JOB.billingSpend,
+    data: {},
+  },
+  {
+    id: SYSTEM_JOB.fraudCtrAlerts,
+    queue: QUEUE.system,
+    pattern: '15 * * * *', // hourly, at :15
+    jobName: SYSTEM_JOB.fraudCtrAlerts,
+    data: {},
+  },
+  {
+    id: SYSTEM_JOB.fraudUpdateRanges,
+    queue: QUEUE.system,
+    pattern: '0 5 * * 4', // Thursdays 05:00 IST
+    jobName: SYSTEM_JOB.fraudUpdateRanges,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';
