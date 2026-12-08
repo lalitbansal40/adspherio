@@ -17,6 +17,8 @@ const baseSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   API_PUBLIC_URL: z.url(),
+  /** Public origin of the ad server (`ads.` domain, SRV-01). Empty = API_PUBLIC_URL. */
+  AD_SERVER_URL: z.url().optional(),
   WEB_APP_URL: z.url(),
   CORS_ORIGINS: z
     .string()
@@ -76,6 +78,8 @@ const baseSchema = z.object({
 
   // AUTH-02: access tokens (JWT HS256) and the refresh cookie
   JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters (pnpm gen:secret)'),
+  // SRV-05: HMAC key of the signed ad tokens (impressions, clicks, video events)
+  AD_TOKEN_SECRET: z.string().min(32, 'must be at least 32 characters (pnpm gen:secret)'),
   /** Secure flag on the refresh cookie. Only `false` locally over http; forced on in staging/production. */
   AUTH_COOKIE_SECURE: booleanString.default(true),
 
@@ -199,6 +203,16 @@ export const envSchema = baseSchema.superRefine((value, ctx) => {
       code: 'custom',
       path: ['RAZORPAY_KEY_ID'],
       message: 'production needs a live key (rzp_live_…)',
+    });
+  }
+  if (
+    value.AD_TOKEN_SECRET === value.JWT_ACCESS_SECRET ||
+    value.AD_TOKEN_SECRET === value.DATA_ENCRYPTION_KEY
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['AD_TOKEN_SECRET'],
+      message: 'must be different from the other secrets',
     });
   }
   if (value.JWT_ACCESS_SECRET === value.DATA_ENCRYPTION_KEY) {

@@ -20,12 +20,15 @@ import {
 } from '@/modules/admin/bullBoard';
 import { healthRouter } from '@/modules/health/health.routes';
 import { paymentWebhookRouter } from '@/modules/payments/webhook.routes';
+import { adServerRouter } from '@/modules/serving/serving.routes';
 import { createApiRouter } from '@/routes';
 
 export type AppEnv = Env['APP_ENV'];
 
 export const PUBLIC_CONTACT_PATH = '/api/v1/public/contact';
 export const PUBLIC_SELLERS_PATH = '/api/v1/public/sellers.json';
+/** The ad server (plan 07 G1): public, cookie-free, CORS `*`. */
+export const AD_SERVER_PATH = '/ad/v1';
 
 /** Website origins allowed to post the contact form: adspherio.com, and its dev servers locally. */
 export function publicSiteOriginsFor(appEnv: AppEnv): string[] {
@@ -101,7 +104,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(
     cors((req, callback) => {
       const path = (req as express.Request).path;
-      if (path === PUBLIC_SELLERS_PATH) {
+      if (path === PUBLIC_SELLERS_PATH || path.startsWith(`${AD_SERVER_PATH}/`)) {
         callback(null, { origin: '*', credentials: false });
         return;
       }
@@ -126,6 +129,7 @@ export function createApp(options: AppOptions = {}): Express {
 
   // 9. Routes
   app.use(healthRouter);
+  app.use(AD_SERVER_PATH, adServerRouter);
   app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
   options.configure?.(app);
 

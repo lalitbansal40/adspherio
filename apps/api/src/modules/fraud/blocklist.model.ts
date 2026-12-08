@@ -1,5 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 export const BLOCKLIST_TYPES = ['ip', 'ip_range', 'user_agent', 'domain'] as const;
 
 /**
@@ -28,4 +30,7 @@ blocklistSchema.index({ active: 1, type: 1 });
 blocklistSchema.index({ rangeStart: 1, rangeEnd: 1 }, { sparse: true });
 
 export type Blocklist = InferSchemaType<typeof blocklistSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(blocklistSchema);
+
 export const BlocklistModel = model('Blocklist', blocklistSchema);

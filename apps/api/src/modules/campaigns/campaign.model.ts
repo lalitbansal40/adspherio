@@ -12,6 +12,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { geoPointSchema, paiseField, statusChangeSchema } from '@/db/fields';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 /**
  * One location rule (GEO-03). Country / state / city / pincode rules point at the geo master
  * data by `code`; radius rules have a centre and 1–50 km.
@@ -151,4 +153,7 @@ campaignSchema.index({ status: 1, 'schedule.startAt': 1 });
 campaignSchema.index({ status: 1, 'schedule.endAt': 1 });
 
 export type Campaign = InferSchemaType<typeof campaignSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(campaignSchema);
+
 export const CampaignModel = model('Campaign', campaignSchema);

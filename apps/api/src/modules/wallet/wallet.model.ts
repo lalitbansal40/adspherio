@@ -2,6 +2,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { paiseField } from '@/db/fields';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 /**
  * Cached advertiser balance (WAL-01). The ledger is the truth: these numbers are updated in the
  * same MongoDB transaction as each ledger entry, and a check job compares them with the ledger sum.
@@ -27,4 +29,7 @@ const walletSchema = new Schema(
 walletSchema.index({ advertiserId: 1 }, { unique: true });
 
 export type Wallet = InferSchemaType<typeof walletSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(walletSchema);
+
 export const WalletModel = model('Wallet', walletSchema);

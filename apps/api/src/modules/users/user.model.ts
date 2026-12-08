@@ -1,6 +1,8 @@
 import { AccountRejectionReason, AccountStatus, Role } from '@adspherio/shared';
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 const acceptedPolicySchema = new Schema(
   {
     /** Version of the Terms or Privacy Policy that was accepted (for example `2026-12-01`). */
@@ -119,4 +121,7 @@ userSchema.index(
 );
 
 export type User = InferSchemaType<typeof userSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(userSchema);
+
 export const UserModel = model('User', userSchema);

@@ -12,6 +12,8 @@ import { startQueueMetrics } from '@/lib/metrics';
 import { checkEvictionPolicy, closeRedis, getRedis, pingRedis } from '@/lib/redis';
 import { flushSentry, setSentryService } from '@/lib/sentry';
 import { registerReadinessCheck } from '@/modules/health/health.service';
+import { closeServingSubscriber, subscribeServingChanges } from '@/modules/serving/changes';
+import { getSnapshot } from '@/modules/serving/snapshot';
 
 setSentryService('api');
 
@@ -40,6 +42,7 @@ async function shutdown(signal: string): Promise<void> {
       logger.info('http server closed');
     }
     stopQueueMetrics?.();
+    await closeServingSubscriber();
     await closeQueues();
     await closeRedis();
     await disconnectDb();
@@ -57,6 +60,9 @@ async function start(): Promise<void> {
   registerReadinessCheck('redis', () => pingRedis());
   void checkEvictionPolicy(getRedis());
   stopQueueMetrics = startQueueMetrics(Object.values(QUEUE).map((name) => getQueue(name)));
+  // Ad server (plan 07 G2): listen for changes from other processes, and warm the snapshot.
+  subscribeServingChanges();
+  getSnapshot().catch((error: unknown) => logger.error({ err: error }, 'serving snapshot failed'));
   const app = createApp();
   server = app.listen(env.PORT, () => {
     logger.info({ port: env.PORT, appEnv: env.APP_ENV }, `api listening on :${env.PORT}`);

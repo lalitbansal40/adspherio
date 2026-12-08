@@ -3,6 +3,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { sizeSchema } from '@/db/fields';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 /**
  * An ad slot on a site (PUB-04). `publicId` goes into the tag's `data-unit` attribute.
  * Banner units list one size, or several for responsive slots.
@@ -43,4 +45,7 @@ adUnitSchema.index({ siteId: 1, status: 1, createdAt: -1 });
 adUnitSchema.index({ publisherId: 1, createdAt: -1 });
 
 export type AdUnit = InferSchemaType<typeof adUnitSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(adUnitSchema);
+
 export const AdUnitModel = model('AdUnit', adUnitSchema);

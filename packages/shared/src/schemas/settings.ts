@@ -46,6 +46,12 @@ export const businessSettingsSchema = z
     /** TDS on publisher payouts. Confirm with your CA. Empty = not set yet. */
     tdsBps: bps.nullable().default(null),
     rawEventRetentionDays: count(7, 730).default(DEFAULT_SETTINGS.rawEventRetentionDays),
+    /** "Advertise with Adspherio" in empty `blank` units (SRV-07). */
+    houseAdsEnabled: z.boolean().default(true),
+    /** Starting click rate for CPC ranking (SRV-02), 50 = 0.5%. */
+    defaultCtrBps: bps.default(50),
+    /** Starting view rate for CPV ranking (SRV-02), 3000 = 30%. */
+    defaultViewRateBps: bps.default(3_000),
   })
   .refine((value) => value.maxTopupPaise >= value.minTopupPaise, {
     path: ['maxTopupPaise'],

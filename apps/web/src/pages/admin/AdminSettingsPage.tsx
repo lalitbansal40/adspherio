@@ -144,6 +144,27 @@ const FIELDS: Record<SettingKey, { title: string; groups: { title: string; field
           ],
         },
         {
+          title: 'Ad serving',
+          fields: [
+            {
+              key: 'houseAdsEnabled',
+              label: 'Show "Advertise with Adspherio" in empty ad spaces',
+              kind: 'boolean',
+            },
+            {
+              key: 'defaultCtrBps',
+              label: 'Starting click rate (CPC ranking)',
+              kind: 'bps',
+              hint: 'Used until a campaign has its own results',
+            },
+            {
+              key: 'defaultViewRateBps',
+              label: 'Starting video view rate (CPV ranking)',
+              kind: 'bps',
+            },
+          ],
+        },
+        {
           title: 'Data',
           fields: [
             {

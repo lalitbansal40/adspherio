@@ -21,7 +21,7 @@ API and worker are the **same Docker image** (`apps/api/Dockerfile`) with differ
 
 Render settings for both services: **Auto-Deploy: Off** (only deploy hooks deploy). API health check path: `/ready`.
 
-Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` value per environment, never changed once data exists) and `JWT_ACCESS_SECRET` (another `pnpm gen:secret` value; changing it logs everyone out within 15 minutes). Keep `AUTH_COOKIE_SECURE=true`.
+Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` value per environment, never changed once data exists) and `JWT_ACCESS_SECRET` (another `pnpm gen:secret` value; changing it logs everyone out within 15 minutes), and `AD_TOKEN_SECRET` (a third `pnpm gen:secret` value; changing it makes ad events of the last hour unbillable). Keep `AUTH_COOKIE_SECURE=true`.
 
 **Payments:** set `PAYMENTS_PROVIDER=razorpay` and the Razorpay values on both services:
 

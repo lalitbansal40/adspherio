@@ -3,6 +3,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { statusChangeSchema } from '@/db/fields';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 /**
  * A publisher's website (PUB-01). `domain` is normalised (lower case, no scheme, path or `www.`).
  * `publicId` is the short id used in the ad tag, so database ids never appear on web pages.
@@ -99,4 +101,7 @@ siteSchema.index({ domain: 1 });
 siteSchema.index({ status: 1, primaryCategory: 1 });
 
 export type Site = InferSchemaType<typeof siteSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(siteSchema);
+
 export const SiteModel = model('Site', siteSchema);

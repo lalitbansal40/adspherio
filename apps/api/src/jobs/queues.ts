@@ -11,6 +11,8 @@ export const QUEUE = {
   billing: 'billing',
   /** Video checks, posters and 720p copies (CRE-02). */
   media: 'media',
+  /** Ad events from the tag and click redirects (TRK-01, TRK-02). */
+  events: 'events',
 } as const;
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
 
@@ -178,6 +180,64 @@ export async function enqueueMedia(
   const job = await queue.add(MEDIA_JOB.processVideo, parsed, {
     jobId: `video-${parsed.adId}-${parsed.key.replace(/[^A-Za-z0-9]/g, '_')}`,
     attempts: 3,
+  });
+  return job.id as string;
+}
+
+// ---------- Ad events (TRK-01, plan 07 G10) ----------
+
+export const EVENTS_JOB = { process: 'events.process' } as const;
+export const TRACKED_EVENT_TYPES = [
+  'rendered',
+  'viewable',
+  'click',
+  'video_start',
+  'video_q25',
+  'video_q50',
+  'video_q75',
+  'video_complete',
+  'video_view',
+  'video_skip',
+  'video_mute',
+  'video_unmute',
+  'ad_close',
+] as const;
+export const eventsJobSchema = z.strictObject({
+  events: z
+    .array(
+      z.strictObject({
+        /** Signed ad token from the request answer. */
+        token: z.string().min(10).max(2_000),
+        type: z.enum(TRACKED_EVENT_TYPES),
+        /** Seconds watched (video_view). */
+        watched: z.number().min(0).max(3_600).optional(),
+      }),
+    )
+    .min(1)
+    .max(20),
+  /** Visitor IP: kept only in the job (Redis) until processed; events store a keyed hash. */
+  ip: z.string().min(1).max(64),
+  userAgent: z.string().max(500),
+  /** Page URL host, for the domain check. */
+  pageDomain: z.string().max(253).nullable(),
+  /** Bot signals from the tag. */
+  webdriver: z.boolean(),
+  headless: z.boolean(),
+  /** When the API received them (ms). */
+  receivedAt: z.number().int(),
+});
+export type EventsJobData = z.infer<typeof eventsJobSchema>;
+
+/** Queues a batch of events. No retries of the HTTP request: the answer is always 204. */
+export async function enqueueEvents(
+  data: EventsJobData,
+  queue: Queue = getQueue(QUEUE.events),
+): Promise<string> {
+  const parsed = eventsJobSchema.parse(data);
+  const job = await queue.add(EVENTS_JOB.process, parsed, {
+    attempts: 3,
+    removeOnComplete: { age: 3_600, count: 1_000 },
+    removeOnFail: { age: 86_400 },
   });
   return job.id as string;
 }

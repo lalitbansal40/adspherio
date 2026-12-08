@@ -3,6 +3,8 @@ import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { sizeSchema, statusChangeSchema, storedFileSchema } from '@/db/fields';
 
+import { publishOnWrite } from '@/modules/serving/changes';
+
 const bannerCreativeSchema = new Schema(
   {
     /** Standard size key, for example `300x250`. */
@@ -115,4 +117,7 @@ adSchema.index({ status: 1, submittedAt: 1 });
 adSchema.index({ 'pendingChange.submittedAt': 1 }, { sparse: true });
 
 export type Ad = InferSchemaType<typeof adSchema> & { _id: Types.ObjectId };
+// Serving snapshot rebuilds on every write (SRV-03).
+publishOnWrite(adSchema);
+
 export const AdModel = model('Ad', adSchema);

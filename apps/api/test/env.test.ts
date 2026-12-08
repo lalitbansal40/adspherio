@@ -28,6 +28,7 @@ const valid = {
   SUPPORT_PHONE: '+91 00000 00000',
   DATA_ENCRYPTION_KEY: 'test-only-data-encryption-key-not-a-secret-0123456789',
   JWT_ACCESS_SECRET: 'test-only-jwt-access-secret-not-a-secret-0123456789',
+  AD_TOKEN_SECRET: 'test-only-ad-token-secret-not-a-secret-0123456789',
 };
 
 describe('parseEnv', () => {

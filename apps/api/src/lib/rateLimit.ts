@@ -36,6 +36,8 @@ export const LIMITS = {
   apiPerUser: { name: 'api_user', points: 600, durationSeconds: 60 },
   /** Location typeahead (GEO-01): one search per keystroke. */
   geoSearchPerUser: { name: 'geo_search_user', points: 240, durationSeconds: 60 },
+  /** Ad tag event batches (TRK-01): over the limit, events are dropped, never billed. */
+  adEventsPerIp: { name: 'ad_events_ip', points: 600, durationSeconds: 60 },
   /** Contact form on adspherio.com (plan 08). */
   contactPerIp: { name: 'contact_ip', points: 5, durationSeconds: 60 * 60 },
 } as const satisfies Record<string, LimitRule>;

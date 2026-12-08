@@ -26,9 +26,9 @@ import { clearSellersCache } from '@/modules/sellers/sellers.service';
 import { clearSettingsCache } from '@/modules/settings/settings.service';
 import { UserModel } from '@/modules/users/user.model';
 
-import { queuedBilling, sentEmails } from './emailQueueMock';
+import { queuedBilling, queuedEvents, sentEmails } from './emailQueueMock';
 
-export { queuedBilling, sentEmails };
+export { queuedBilling, queuedEvents, sentEmails };
 
 export const WEB_ORIGIN = 'http://localhost:5173';
 export const TEST_PASSWORD = 'Strong pass 1';
