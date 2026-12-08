@@ -551,6 +551,9 @@ export async function suspendUser(
       { userId: user._id, earningsHold: null },
       { $set: { earningsHold: { reason: SUSPENSION_REASON, at: now, by: ctx.actorId } } },
     );
+    // PAY-01: finalised earnings not yet paid out go on hold too.
+    const { applyEarningsHold } = await import('@/modules/earnings/earnings.service');
+    await applyEarningsHold(user._id, true);
   }
   await revokeAllSessions(user._id, 'account_suspended', {}, now);
   await audit(ctx, {
@@ -607,10 +610,14 @@ export async function reactivateUser(
       restoredCampaigns++;
     }
   } else {
-    await PublisherProfileModel.updateOne(
+    const released = await PublisherProfileModel.updateOne(
       { userId: user._id, 'earningsHold.reason': SUSPENSION_REASON },
       { $unset: { earningsHold: 1 } },
     );
+    if (released.modifiedCount === 1) {
+      const { applyEarningsHold } = await import('@/modules/earnings/earnings.service');
+      await applyEarningsHold(user._id, false);
+    }
   }
   await audit(ctx, {
     action: 'user.reactivate',

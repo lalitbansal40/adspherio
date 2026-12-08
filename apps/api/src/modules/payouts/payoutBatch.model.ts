@@ -12,7 +12,10 @@ const payoutBatchSchema = new Schema(
     payoutCount: { type: Number, required: true, default: 0, min: 0 },
     totalNetPaise: paiseField({ required: true, default: 0 }),
     totalTdsPaise: paiseField({ required: true, default: 0 }),
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    /** Admin who made the batch; empty when the monthly job made it (PAY-04). */
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    /** The TDS rate was not set in settings, so no TDS was withheld (plan 10 P5). */
+    tdsNotSet: { type: Boolean, required: true, default: false },
     approvedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     approvedAt: { type: Date },
     /** Bank upload / CSV export of the batch. */

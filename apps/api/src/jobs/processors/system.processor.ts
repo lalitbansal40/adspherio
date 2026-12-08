@@ -83,6 +83,18 @@ export async function processSystemJob(
       await reconcileDay();
       return { ok: true };
     }
+    case SYSTEM_JOB.earningsFinalise: {
+      systemJobSchemas[SYSTEM_JOB.earningsFinalise].parse(job.data);
+      const { finaliseEarnings } = await import('@/modules/earnings/earnings.service');
+      await finaliseEarnings();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.payoutsDay: {
+      systemJobSchemas[SYSTEM_JOB.payoutsDay].parse(job.data);
+      const { payoutDayJob } = await import('@/modules/payouts/payout.service');
+      await payoutDayJob();
+      return { ok: true };
+    }
     case SYSTEM_JOB.reportsExport: {
       const data = systemJobSchemas[SYSTEM_JOB.reportsExport].parse(job.data);
       const { reportQuerySchema } = await import('@adspherio/shared');

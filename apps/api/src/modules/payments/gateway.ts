@@ -23,6 +23,14 @@ export interface GatewayPayment {
   errorDescription: string | null;
 }
 
+export interface GatewayRefund {
+  id: string;
+  paymentId: string;
+  amountPaise: number;
+  /** pending | processed | failed */
+  status: string;
+}
+
 export interface PaymentGateway {
   readonly name: 'razorpay' | 'test';
   readonly keyId: string | null;
@@ -33,6 +41,13 @@ export interface PaymentGateway {
   }): Promise<GatewayOrder>;
   fetchPayment(paymentId: string): Promise<GatewayPayment>;
   capture(paymentId: string, amountPaise: number): Promise<GatewayPayment>;
+  /** WAL-06: refund part or all of a captured payment back to the payer. */
+  refund(
+    paymentId: string,
+    amountPaise: number,
+    notes: Record<string, string>,
+  ): Promise<GatewayRefund>;
+  fetchRefund(refundId: string): Promise<GatewayRefund>;
   /** Signature sent to the browser after Checkout: HMAC(order_id|payment_id). */
   verifyCheckoutSignature(orderId: string, paymentId: string, signature: string): boolean;
   /** Webhook signature: HMAC of the raw request body. */
@@ -58,6 +73,20 @@ const toPayment = (json: RazorpayPaymentJson): GatewayPayment => ({
   amountPaise: json.amount,
   method: json.method ?? null,
   errorDescription: json.error_description ?? null,
+});
+
+interface RazorpayRefundJson {
+  id: string;
+  payment_id: string;
+  amount: number;
+  status: string;
+}
+
+const toRefund = (json: RazorpayRefundJson): GatewayRefund => ({
+  id: json.id,
+  paymentId: json.payment_id,
+  amountPaise: json.amount,
+  status: json.status,
 });
 
 export function createRazorpayGateway(
@@ -110,6 +139,17 @@ export function createRazorpayGateway(
         }),
       );
     },
+    async refund(paymentId, amountPaise, notes) {
+      return toRefund(
+        await call<RazorpayRefundJson>(`/payments/${encodeURIComponent(paymentId)}/refund`, {
+          method: 'POST',
+          body: { amount: amountPaise, speed: 'normal', notes },
+        }),
+      );
+    },
+    async fetchRefund(refundId) {
+      return toRefund(await call<RazorpayRefundJson>(`/refunds/${encodeURIComponent(refundId)}`));
+    },
     verifyCheckoutSignature(orderId, paymentId, signature) {
       return safeEqual(hmac(keys.keySecret, `${orderId}|${paymentId}`), signature);
     },
@@ -137,6 +177,18 @@ export const testGateway: PaymentGateway = {
   },
   capture() {
     return Promise.reject(serviceUnavailable('The test gateway cannot capture'));
+  },
+  // Test refunds are processed at once (no money moves).
+  refund(paymentId, amountPaise) {
+    return Promise.resolve({
+      id: `rfnd_test_${randomBytes(9).toString('base64url')}`,
+      paymentId,
+      amountPaise,
+      status: 'processed',
+    });
+  },
+  fetchRefund(refundId) {
+    return Promise.resolve({ id: refundId, paymentId: '', amountPaise: 0, status: 'processed' });
   },
   verifyCheckoutSignature: () => false,
   verifyWebhookSignature: () => false,

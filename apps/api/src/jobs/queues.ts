@@ -52,6 +52,10 @@ export const SYSTEM_JOB = {
   reconcileDaily: 'reconcile.daily',
   /** A big report export, made in the background (RPT-06). */
   reportsExport: 'reports.export',
+  /** 02:00 IST: finalise earnings past their hold period (PAY-01). */
+  earningsFinalise: 'earnings.finalise',
+  /** 03:00 IST: on the payout day, make the month's payouts (PAY-04). */
+  payoutsDay: 'payouts.day',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -71,6 +75,8 @@ export const systemJobSchemas = {
   [SYSTEM_JOB.fraudUpdateRanges]: z.strictObject({}),
   [SYSTEM_JOB.statsRollup]: z.strictObject({}),
   [SYSTEM_JOB.reconcileDaily]: z.strictObject({}),
+  [SYSTEM_JOB.earningsFinalise]: z.strictObject({}),
+  [SYSTEM_JOB.payoutsDay]: z.strictObject({}),
   [SYSTEM_JOB.reportsExport]: z.strictObject({
     scope: z.strictObject({
       role: z.enum(['admin', 'advertiser', 'publisher']),

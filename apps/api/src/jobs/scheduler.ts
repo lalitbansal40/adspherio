@@ -76,6 +76,20 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.reconcileDaily,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.earningsFinalise,
+    queue: QUEUE.system,
+    pattern: '0 2 * * *', // 02:00 IST
+    jobName: SYSTEM_JOB.earningsFinalise,
+    data: {},
+  },
+  {
+    id: SYSTEM_JOB.payoutsDay,
+    queue: QUEUE.system,
+    pattern: '0 3 * * *', // 03:00 IST; does something only on the payout day
+    jobName: SYSTEM_JOB.payoutsDay,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';

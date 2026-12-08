@@ -424,9 +424,17 @@ export async function handleWebhook(
         payment.error_description ?? 'Payment failed',
         payment.id,
       );
-    } else if (event === 'refund.processed') {
-      // WAL-06 (refunds) completes the refund from this event; recorded until then.
-      logger.info({ refundId: payload.payload?.refund?.entity?.id }, 'refund.processed received');
+    } else if (
+      (event === 'refund.processed' || event === 'refund.failed') &&
+      payload.payload?.refund?.entity
+    ) {
+      // WAL-06: a Razorpay refund finished.
+      const { onGatewayRefund } = await import('@/modules/refunds/refund.service');
+      await onGatewayRefund(
+        payload.payload.refund.entity.id,
+        event === 'refund.processed' ? 'processed' : 'failed',
+        webhookCtx,
+      );
     }
     await WebhookEventModel.updateOne(
       { provider: 'razorpay', eventId: dedupeId },

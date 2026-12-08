@@ -18,7 +18,11 @@ import {
   publisherDashboardRouter,
 } from '@/modules/dashboard/dashboard.routes';
 import { adminFraudRouter } from '@/modules/fraud/fraud.routes';
+import { adminFinanceRouter } from '@/modules/finance/finance.routes';
 import { geoRouter } from '@/modules/geo/geo.routes';
+import { adminKycRouter, publisherKycRouter } from '@/modules/kyc/kyc.routes';
+import { adminPayoutsRouter, publisherPayoutsRouter } from '@/modules/payouts/payout.routes';
+import { adminRefundsRouter, advertiserRefundsRouter } from '@/modules/refunds/refund.routes';
 import { reportsRouter } from '@/modules/reports/reports.routes';
 import { publicSellersRouter } from '@/modules/sellers/sellers.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
@@ -56,6 +60,13 @@ export function createApiRouter({
   router.use('/advertiser/dashboard', advertiserDashboardRouter);
   router.use('/publisher/dashboard', publisherDashboardRouter);
   router.use('/admin/dashboard', adminDashboardRouter);
+  router.use('/advertiser/refunds', advertiserRefundsRouter);
+  router.use('/publisher/kyc', publisherKycRouter);
+  router.use('/publisher/payouts', publisherPayoutsRouter);
+  router.use('/admin/refunds', adminRefundsRouter);
+  router.use('/admin/kyc', adminKycRouter);
+  router.use('/admin/payouts', adminPayoutsRouter);
+  router.use('/admin/finance', adminFinanceRouter);
   router.use('/advertiser/wallet', walletRouter);
   router.use('/advertiser/campaigns', advertiserCampaignsRouter);
   router.use('/advertiser/ads', advertiserAdsRouter);

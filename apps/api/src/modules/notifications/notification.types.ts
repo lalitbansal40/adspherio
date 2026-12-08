@@ -408,6 +408,182 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'admin.refund_requested': define<{ advertiser: string; amount: string }>({
+    label: 'Refund requested',
+    category: 'money',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `Refund requested: ${data.amount}`,
+      body: data.advertiser,
+      link: '/admin/finance?tab=refunds',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `${data.advertiser} asked for a refund of ${data.amount}. The amount is on hold in their wallet.`,
+        ],
+        ctaLabel: 'Review the refund',
+      },
+    }),
+  }),
+  'money.refund_completed': define<{ amount: string }>({
+    label: 'Refund completed',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Your refund of ${data.amount} is done`,
+      body: 'Your credit note is on its way by email.',
+      link: '/advertiser/wallet',
+      level: 'success',
+      email: {
+        paragraphs: [
+          `We have refunded ${data.amount} of unused credit, plus the GST on it.`,
+          'Card and UPI refunds can take 5–7 working days to show in your account. Your GST credit note is attached to a separate email.',
+        ],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'money.refund_rejected': define<{ amount: string; reason: string }>({
+    label: 'Refund declined',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Your refund of ${data.amount} was declined`,
+      body: data.reason,
+      link: '/advertiser/wallet',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Your refund request of ${data.amount} was declined. The amount is back in your wallet.`,
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'money.refund_failed': define<{ amount: string }>({
+    label: 'Refund failed',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Your refund of ${data.amount} could not be paid`,
+      body: 'The amount is back in your wallet. Our team will contact you.',
+      link: '/advertiser/wallet',
+      level: 'error',
+      email: {
+        paragraphs: [
+          `We could not pay your refund of ${data.amount}. The amount is back in your wallet, and our team will contact you.`,
+        ],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'admin.kyc_submitted': define<{ name: string }>({
+    label: 'KYC waiting for review',
+    category: 'payouts',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: 'KYC waiting for review',
+      body: data.name,
+      link: '/admin/finance?tab=kyc',
+      level: 'info',
+      email: { paragraphs: [`${data.name} sent KYC details for review.`], ctaLabel: 'Review KYC' },
+    }),
+  }),
+  'payouts.kyc_approved': define<Record<string, never>>({
+    label: 'KYC approved',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: () => ({
+      title: 'Your KYC is approved',
+      body: 'You will be paid on the next payout day once you reach the minimum.',
+      link: '/publisher/payouts',
+      level: 'success',
+      email: {
+        paragraphs: [
+          'Your PAN and payout details are approved. You will be paid on the next payout day once your available earnings reach the minimum.',
+        ],
+        ctaLabel: 'Open payouts',
+      },
+    }),
+  }),
+  'payouts.kyc_rejected': define<{ reason: string }>({
+    label: 'KYC needs changes',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: 'Your KYC needs changes',
+      body: data.reason,
+      link: '/publisher/payouts/kyc',
+      level: 'warning',
+      email: {
+        paragraphs: ['We could not approve your KYC. Please fix the details and send them again.'],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Update KYC',
+      },
+    }),
+  }),
+  'payouts.paid': define<{ amount: string; utr: string; month: string }>({
+    label: 'Payout sent',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.amount} paid to you`,
+      body: `Payout for ${data.month}, reference ${data.utr}`,
+      link: '/publisher/payouts',
+      level: 'success',
+      email: {
+        paragraphs: [`We have sent your ${data.month} payout of ${data.amount}.`],
+        details: [{ label: 'UTR / reference', value: data.utr }],
+        ctaLabel: 'Open payouts',
+      },
+    }),
+  }),
+  'payouts.failed': define<{ amount: string; reason: string }>({
+    label: 'Payout failed',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `Your payout of ${data.amount} failed`,
+      body: data.reason,
+      link: '/publisher/payouts/kyc',
+      level: 'error',
+      email: {
+        paragraphs: [
+          `Your payout of ${data.amount} could not be sent. The amount is back in your available balance and goes out with the next payout.`,
+          'Check your bank or UPI details.',
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Check payout details',
+      },
+    }),
+  }),
+  'payouts.on_hold': define<{ amount: string; reason: string }>({
+    label: 'Payout on hold',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `Your payout of ${data.amount} is on hold`,
+      body: data.reason,
+      link: '/publisher/payouts',
+      level: 'warning',
+      email: {
+        paragraphs: [`Your payout of ${data.amount} is on hold while our team checks it.`],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Open payouts',
+      },
+    }),
+  }),
   'fraud.alert': define<{ domain: string; what: string }>({
     label: 'Fraud alert',
     category: 'publishing',

@@ -6,7 +6,6 @@ import {
   AccountStatus,
   AdStatus,
   CampaignStatus,
-  EarningStage,
   KycStatus,
   LedgerEntryType,
   MICROS_PER_PAISE,
@@ -27,7 +26,6 @@ import { Types, trusted, type Model } from 'mongoose';
 
 import { AdModel } from '@/modules/ads/ad.model';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
-import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { FraudAlertModel } from '@/modules/fraud/fraudAlert.model';
 import { KycModel } from '@/modules/kyc/kyc.model';
 import { PayoutModel } from '@/modules/payouts/payout.model';
@@ -237,29 +235,9 @@ export async function publisherDashboard(
     .lean();
   const domainOf = new Map(sites.map((site) => [site._id.toString(), site.domain]));
 
-  // PAY-01 stages: estimated earnings are pending until finalised (M8 adds payouts).
-  const stages = await (PublisherEarningModel as unknown as Model<never>).aggregate<{
-    _id: string;
-    estimated: number;
-    deducted: number;
-    final: number;
-  }>([
-    { $match: { publisherId: id } },
-    {
-      $group: {
-        _id: '$stage',
-        estimated: { $sum: '$estimatedEarningMicros' },
-        deducted: { $sum: '$invalidDeductionMicros' },
-        final: { $sum: { $ifNull: ['$finalEarningPaise', 0] } },
-      },
-    },
-  ]);
-  const stage = (name: string) => stages.find((row) => row._id === name);
-  const amountOf = (name: string) => {
-    const row = stage(name);
-    if (!row) return 0;
-    return row.final > 0 ? row.final : Math.max(0, toPaise(row.estimated - row.deducted));
-  };
+  // PAY-01: the same balances as the payouts page.
+  const { publisherBalances } = await import('@/modules/earnings/earnings.service');
+  const balances = await publisherBalances(userId, now);
 
   const alerts: DashboardAlert[] = [];
   for (const site of sites) {
@@ -327,10 +305,11 @@ export async function publisherDashboard(
       };
     }),
     balance: {
-      pendingPaise: amountOf(EarningStage.Estimated) + amountOf(EarningStage.Finalised),
-      availablePaise: amountOf(EarningStage.Available),
-      onHoldPaise: amountOf(EarningStage.OnHold),
-      paidPaise: amountOf(EarningStage.Paid),
+      pendingPaise: balances.pendingPaise,
+      // Final earnings, including those in a payout that is not paid yet.
+      availablePaise: balances.availablePaise + balances.inPayoutPaise,
+      onHoldPaise: balances.onHoldPaise,
+      paidPaise: balances.paidPaise,
     },
     alerts,
     lastUpdated: await updated(),

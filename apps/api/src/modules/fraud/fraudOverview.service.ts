@@ -317,6 +317,9 @@ export async function setEarningsHold(
     });
   else profile.set('earningsHold', undefined);
   await profile.save();
+  // PAY-01: finalised earnings not yet in a payout follow the hold.
+  const { applyEarningsHold } = await import('@/modules/earnings/earnings.service');
+  await applyEarningsHold(profile.userId, hold);
   await audit(ctx, {
     action: hold ? 'publisher.earnings_hold' : 'publisher.earnings_release',
     targetType: 'user',
