@@ -12,8 +12,14 @@ import {
 } from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
 import { adminContactRouter, publicContactRouter } from '@/modules/contact/contact.routes';
+import {
+  adminDashboardRouter,
+  advertiserDashboardRouter,
+  publisherDashboardRouter,
+} from '@/modules/dashboard/dashboard.routes';
 import { adminFraudRouter } from '@/modules/fraud/fraud.routes';
 import { geoRouter } from '@/modules/geo/geo.routes';
+import { reportsRouter } from '@/modules/reports/reports.routes';
 import { publicSellersRouter } from '@/modules/sellers/sellers.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
 import {
@@ -47,6 +53,9 @@ export function createApiRouter({
   router.use('/notifications', notificationsRouter);
   router.use('/advertiser/profile', advertiserProfileRouter);
   router.use('/publisher/profile', publisherProfileRouter);
+  router.use('/advertiser/dashboard', advertiserDashboardRouter);
+  router.use('/publisher/dashboard', publisherDashboardRouter);
+  router.use('/admin/dashboard', adminDashboardRouter);
   router.use('/advertiser/wallet', walletRouter);
   router.use('/advertiser/campaigns', advertiserCampaignsRouter);
   router.use('/advertiser/ads', advertiserAdsRouter);
@@ -62,6 +71,7 @@ export function createApiRouter({
   router.use('/publisher/units', publisherUnitsRouter);
   router.use('/categories', categoriesRouter);
   router.use('/geo', geoRouter);
+  router.use('/reports', reportsRouter);
   router.use('/admin', adminRouter);
   router.use('/public', publicRouter);
   // Plan 08: the public website's contact form and sellers.json

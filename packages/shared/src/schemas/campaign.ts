@@ -258,6 +258,14 @@ export interface CampaignInfo {
   wizardStep: CampaignWizardStep;
   adminHold: { reason: string; at: string } | null;
   ads: { total: number; approved: number; pendingReview: number; rejected: number; draft: number };
+  /** Since the start, from the report rollups (lists only; CMP-03). */
+  performance?: {
+    impressions: number;
+    viewableImpressions: number;
+    clicks: number;
+    videoViews: number;
+    ctr: number | null;
+  };
   submittedAt: string | null;
   completedAt: string | null;
   createdAt: string;
@@ -318,4 +326,47 @@ export interface CampaignDelivery {
   impressions: number;
   clicks: number;
   views: number;
+}
+
+// --- CMP-05: estimated reach ---
+
+/** What the wizard sends to estimate reach (plan 09 R11). Budget and bid are optional. */
+export const reachEstimateRequestSchema = z.strictObject({
+  format: AdFormatSchema,
+  pricingModel: PricingModelSchema,
+  bidPaise: z.number().int().min(1).max(10_000_000).nullable().default(null),
+  dailyBudgetPaise: z.number().int().min(1).max(1_000_000_000).nullable().default(null),
+  placement: z.strictObject({
+    type: PlacementTypeSchema,
+    categorySlugs: z.array(categorySlug).max(50).default([]),
+    siteIds: z.array(objectIdSchema).max(500).default([]),
+    excludedCategorySlugs: z.array(categorySlug).max(50).default([]),
+  }),
+  targeting: z.strictObject({
+    geoInclude: z.array(geoRuleSchema).max(500).default([]),
+    geoExclude: z.array(geoRuleSchema).max(500).default([]),
+    devices: z.array(DeviceTypeSchema).max(4).default([]),
+    os: z.array(OperatingSystemSchema).max(5).default([]),
+    languages: z.array(languageCode).max(20).default([]),
+    dayParts: z.array(dayPartSchema).max(50).default([]),
+  }),
+});
+export type ReachEstimateRequest = z.input<typeof reachEstimateRequestSchema>;
+
+export interface ReachEstimate {
+  /** False while the platform has too little matching traffic to say anything useful. */
+  enoughData: boolean;
+  /** Matching traffic per day (a range, ±30%). */
+  impressionsPerDay: { low: number; high: number };
+  peoplePerDay: { low: number; high: number };
+  /** With the bid and daily budget: what the campaign can expect to buy per day. */
+  expected: {
+    impressionsPerDay: { low: number; high: number };
+    clicksPerDay: { low: number; high: number } | null;
+    viewsPerDay: { low: number; high: number } | null;
+    /** What limits delivery: the budget, or the traffic available. */
+    limitedBy: 'budget' | 'traffic';
+  } | null;
+  /** Things the estimate cannot count (for example language). */
+  notes: string[];
 }

@@ -62,6 +62,20 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.fraudUpdateRanges,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.statsRollup,
+    queue: QUEUE.system,
+    pattern: '* * * * *', // every minute
+    jobName: SYSTEM_JOB.statsRollup,
+    data: {},
+  },
+  {
+    id: SYSTEM_JOB.reconcileDaily,
+    queue: QUEUE.system,
+    pattern: '30 1 * * *', // 01:30 IST
+    jobName: SYSTEM_JOB.reconcileDaily,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';

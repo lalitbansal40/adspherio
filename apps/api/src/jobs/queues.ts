@@ -46,6 +46,12 @@ export const SYSTEM_JOB = {
   fraudCtrAlerts: 'fraud.ctrAlerts',
   /** Weekly: cloud providers' IP ranges (FRD-02). */
   fraudUpdateRanges: 'fraud.updateRanges',
+  /** Every minute: raw events into the report rollups (TRK-04). */
+  statsRollup: 'stats.rollup',
+  /** 01:30 IST: yesterday's money adds up (TRK-05). */
+  reconcileDaily: 'reconcile.daily',
+  /** A big report export, made in the background (RPT-06). */
+  reportsExport: 'reports.export',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -63,6 +69,17 @@ export const systemJobSchemas = {
   [SYSTEM_JOB.billingSpend]: z.strictObject({}),
   [SYSTEM_JOB.fraudCtrAlerts]: z.strictObject({}),
   [SYSTEM_JOB.fraudUpdateRanges]: z.strictObject({}),
+  [SYSTEM_JOB.statsRollup]: z.strictObject({}),
+  [SYSTEM_JOB.reconcileDaily]: z.strictObject({}),
+  [SYSTEM_JOB.reportsExport]: z.strictObject({
+    scope: z.strictObject({
+      role: z.enum(['admin', 'advertiser', 'publisher']),
+      userId: objectIdSchema,
+    }),
+    /** The report query (checked again with the report schema by the processor). */
+    query: z.record(z.string(), z.unknown()),
+    format: z.enum(['csv', 'xlsx']),
+  }),
 } satisfies Record<SystemJobName, z.ZodType>;
 export type SystemJobData<N extends SystemJobName> = z.infer<(typeof systemJobSchemas)[N]>;
 

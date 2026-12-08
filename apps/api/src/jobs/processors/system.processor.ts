@@ -60,13 +60,40 @@ export async function processSystemJob(
     case SYSTEM_JOB.fraudCtrAlerts: {
       systemJobSchemas[SYSTEM_JOB.fraudCtrAlerts].parse(job.data);
       const { checkCtrAnomalies } = await import('@/modules/fraud/fraud.service');
+      const { checkIvtSpikes } = await import('@/modules/fraud/fraudOverview.service');
       await checkCtrAnomalies();
+      await checkIvtSpikes();
       return { ok: true };
     }
     case SYSTEM_JOB.fraudUpdateRanges: {
       systemJobSchemas[SYSTEM_JOB.fraudUpdateRanges].parse(job.data);
       const { updateDatacenterRanges } = await import('@/modules/fraud/datacenter');
       await updateDatacenterRanges();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.statsRollup: {
+      systemJobSchemas[SYSTEM_JOB.statsRollup].parse(job.data);
+      const { runRollup } = await import('@/modules/stats/rollup.service');
+      await runRollup();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.reconcileDaily: {
+      systemJobSchemas[SYSTEM_JOB.reconcileDaily].parse(job.data);
+      const { reconcileDay } = await import('@/modules/stats/reconcile.service');
+      await reconcileDay();
+      return { ok: true };
+    }
+    case SYSTEM_JOB.reportsExport: {
+      const data = systemJobSchemas[SYSTEM_JOB.reportsExport].parse(job.data);
+      const { reportQuerySchema } = await import('@adspherio/shared');
+      const { exportInBackground } = await import('@/modules/reports/export.service');
+      const { notify } = await import('@/modules/notifications/notification.service');
+      const query = reportQuerySchema.parse(data.query);
+      const result = await exportInBackground(query, data.scope, data.format);
+      await notify(data.scope.userId, 'reports.export_ready', {
+        exportId: result.exportId,
+        rows: result.rows,
+      });
       return { ok: true };
     }
     default:

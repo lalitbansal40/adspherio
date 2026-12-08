@@ -154,6 +154,8 @@ async function settle(
     const batch = await SpendBatchModel.findById(batchId).session(session);
     if (!batch || batch.status === 'done') return;
     chargedPaise = 0;
+    let eventMicros = 0;
+    let shortfallMicros = 0;
     // Part of each campaign's wanted spend that the wallet could pay (normally 1).
     const paidShare = new Map<string, number>();
     for (const row of campaigns) {
@@ -179,8 +181,10 @@ async function settle(
         paid = result.chargedPaise;
       }
       chargedPaise += paid;
+      eventMicros += row.micros;
       // What the wallet could not pay is not carried: it was over-delivery.
       const newCarry = paid === wantPaise ? totalMicros - wantPaise * MICROS_PER_PAISE : 0;
+      shortfallMicros += totalMicros - paid * MICROS_PER_PAISE - newCarry;
       paidShare.set(
         row._id.toString(),
         totalMicros > 0 ? Math.min(1, (paid * MICROS_PER_PAISE + newCarry) / totalMicros) : 1,
@@ -229,7 +233,14 @@ async function settle(
       );
     }
 
-    batch.set({ status: 'done', doneAt: now, chargedPaise, campaigns: campaigns.length });
+    batch.set({
+      status: 'done',
+      doneAt: now,
+      chargedPaise,
+      campaigns: campaigns.length,
+      eventMicros,
+      shortfallMicros,
+    });
     await batch.save({ session });
   });
   return {

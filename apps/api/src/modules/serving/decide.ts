@@ -14,7 +14,14 @@ import { capAllows, personKey } from '@/modules/targeting/frequencyCap';
 import { parseDevice, type ClientHints } from '@/modules/targeting/device';
 import { parseLanguages } from '@/modules/targeting/language';
 
-import { budgetStates, countIpRequest, countServe, ensureWalletCounter, perfOf } from './counters';
+import {
+  budgetStates,
+  countIpRequest,
+  countServe,
+  countUnitServe,
+  ensureWalletCounter,
+  perfOf,
+} from './counters';
 import {
   budgetBlock,
   campaignBlock,
@@ -264,6 +271,8 @@ export async function decide(
   }
   // Before approval the code can be tested, but no paid or house ad is shown.
   if (site.testOnly) return noFill(unit, 'site_not_approved');
+  const unitRef = { unitId: unit.id, siteId: site.id, publisherId: site.publisherId };
+  await countUnitServe('request', unitRef, now);
 
   const visitor: Visitor = {
     location: await lookupIp(meta.ip),
@@ -336,6 +345,7 @@ export async function decide(
       const house = houseAd(unit, slotWidth);
       if (house) {
         await countServe('house', now);
+        await countUnitServe('house', unitRef, now);
         return house;
       }
     }
@@ -355,6 +365,7 @@ export async function decide(
     z: creative.size,
   });
   await countServe('filled', now);
+  await countUnitServe('filled', unitRef, now);
   return {
     fill: true,
     kind: 'paid',

@@ -71,6 +71,7 @@ export async function presignUpload({
 export interface ObjectInfo {
   size: number;
   contentType: string | undefined;
+  lastModified?: Date | undefined;
 }
 
 const isNotFound = (error: unknown) =>
@@ -85,7 +86,11 @@ export async function headObject(bucket: BucketKind, key: string): Promise<Objec
     const result = await getS3().send(
       new HeadObjectCommand({ Bucket: bucketName(bucket), Key: key }),
     );
-    return { size: result.ContentLength ?? 0, contentType: result.ContentType };
+    return {
+      size: result.ContentLength ?? 0,
+      contentType: result.ContentType,
+      lastModified: result.LastModified,
+    };
   } catch (error) {
     if (isNotFound(error)) return null;
     throw error;

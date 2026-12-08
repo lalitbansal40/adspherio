@@ -15,6 +15,10 @@ const spendBatchSchema = new Schema(
     /** Totals, for checks. */
     chargedPaise: { type: Number, required: true, default: 0 },
     campaigns: { type: Number, required: true, default: 0 },
+    /** Charged micros of the claimed events (TRK-05 checks these against the debits). */
+    eventMicros: { type: Number, required: true, default: 0 },
+    /** Charges the wallets could not pay (over-delivery, never billed). */
+    shortfallMicros: { type: Number, required: true, default: 0 },
     doneAt: { type: Date },
   },
   { collection: 'spendBatches', timestamps: true, _id: false },

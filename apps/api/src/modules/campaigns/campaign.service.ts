@@ -26,7 +26,7 @@ import {
   type PageMeta,
   type UpdateCampaignRequest,
 } from '@adspherio/shared';
-import { Types, trusted, type QueryFilter } from 'mongoose';
+import { Types, trusted, type Model, type QueryFilter } from 'mongoose';
 import type { z } from 'zod';
 
 import { badRequest, conflict, notFound } from '@/lib/errors';
@@ -40,6 +40,7 @@ import { getSettings } from '@/modules/settings/settings.service';
 import { SiteModel } from '@/modules/sites/site.model';
 import { UserModel } from '@/modules/users/user.model';
 
+import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
 import { CampaignModel, type Campaign } from './campaign.model';
 import { FINAL_STATUSES, assertMove, isSubmitted, runningStatusFor } from './campaign.status';
 
@@ -213,6 +214,8 @@ export interface CampaignListFilter {
   format?: string | undefined;
   q?: string | undefined;
   advertiserId?: string | undefined;
+  /** `name`, `-createdAt`, `spentPaise`… (CMP-03). Default: newest first. */
+  sort?: string | undefined;
 }
 
 export function campaignQuery(filter: CampaignListFilter): QueryFilter<Campaign> {
@@ -224,21 +227,73 @@ export function campaignQuery(filter: CampaignListFilter): QueryFilter<Campaign>
   return query;
 }
 
+const CAMPAIGN_SORTS = new Set(['createdAt', 'name', 'spentPaise', 'status', 'startAt']);
+
+/** Impressions, clicks and views since the start, for a page of campaigns (CMP-03). */
+async function performanceFor(ids: Types.ObjectId[]) {
+  const rows = await (StatsDailyModel as unknown as Model<never>).aggregate<{
+    _id: Types.ObjectId;
+    impressions: number;
+    viewableImpressions: number;
+    clicks: number;
+    videoViews: number;
+  }>([
+    { $match: { campaignId: { $in: ids } } },
+    {
+      $group: {
+        _id: '$campaignId',
+        impressions: { $sum: '$impressions' },
+        viewableImpressions: { $sum: '$viewableImpressions' },
+        clicks: { $sum: '$clicks' },
+        videoViews: { $sum: '$videoViews' },
+      },
+    },
+  ]);
+  return new Map(
+    rows.map((row) => {
+      const shown = row.viewableImpressions || row.impressions;
+      return [
+        row._id.toString(),
+        {
+          impressions: row.impressions,
+          viewableImpressions: row.viewableImpressions,
+          clicks: row.clicks,
+          videoViews: row.videoViews,
+          ctr: shown > 0 ? row.clicks / shown : null,
+        },
+      ];
+    }),
+  );
+}
+
 export async function listCampaigns(
   filter: CampaignListFilter,
 ): Promise<{ items: CampaignInfo[]; meta: PageMeta }> {
   const query = campaignQuery(filter);
+  const sortKey = filter.sort?.replace(/^-/, '');
+  const sortField = sortKey && CAMPAIGN_SORTS.has(sortKey) ? sortKey : 'createdAt';
+  const direction = !filter.sort || filter.sort.startsWith('-') ? -1 : 1;
   const [rows, total] = await Promise.all([
     CampaignModel.find(query)
-      .sort({ createdAt: -1 })
+      .sort({ [sortField === 'startAt' ? 'schedule.startAt' : sortField]: direction, _id: -1 })
       .skip((filter.page - 1) * filter.limit)
       .limit(filter.limit)
       .lean<CampaignDoc[]>(),
     CampaignModel.countDocuments(query),
   ]);
   const counts = await adCountsFor(rows.map((row) => row._id));
+  const performance = await performanceFor(rows.map((row) => row._id));
   return {
-    items: rows.map((row) => toCampaignInfo(row, counts.get(row._id.toString()))),
+    items: rows.map((row) => ({
+      ...toCampaignInfo(row, counts.get(row._id.toString())),
+      performance: performance.get(row._id.toString()) ?? {
+        impressions: 0,
+        viewableImpressions: 0,
+        clicks: 0,
+        videoViews: 0,
+        ctr: null,
+      },
+    })),
     meta: buildPageMeta(filter.page, filter.limit, total),
   };
 }

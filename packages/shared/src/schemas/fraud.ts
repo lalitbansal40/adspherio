@@ -76,3 +76,17 @@ export const reversalRequestSchema = z
     path: ['to'],
     message: 'The end must be after the start',
   });
+
+export const fraudOverviewQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(7),
+});
+
+export const fraudAlertUpdateSchema = z.strictObject({
+  status: z.enum(['acknowledged', 'resolved', 'dismissed']),
+  note: z.string().trim().max(2_000).optional(),
+});
+
+export const earningsHoldSchema = z.strictObject({
+  hold: z.boolean(),
+  reason: z.string().trim().min(5, 'Say why').max(2_000).optional(),
+});

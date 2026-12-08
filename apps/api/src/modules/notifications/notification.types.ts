@@ -370,6 +370,44 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'admin.reconciliation_mismatch': define<{ date: string; failed: string }>({
+    label: 'Money check failed',
+    category: 'money',
+    emailRequired: true,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `Money check failed for ${data.date}`,
+      body: data.failed,
+      link: '/admin/reports',
+      level: 'error',
+      email: {
+        paragraphs: [
+          `The daily money check for ${data.date} found a difference: ${data.failed}.`,
+          'Billing keeps running. Check the spend batches, ledger and payments for that day.',
+        ],
+        ctaLabel: 'Open reports',
+      },
+    }),
+  }),
+  'reports.export_ready': define<{ exportId: string; rows: number }>({
+    label: 'Report export ready',
+    category: 'account',
+    emailRequired: false,
+    audience: ['admin', 'advertiser', 'publisher'],
+    build: (data) => ({
+      title: 'Your report export is ready',
+      body: `${data.rows.toLocaleString('en-IN')} rows. The link works for 24 hours.`,
+      link: `/downloads/${data.exportId}`,
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Your report export with ${data.rows.toLocaleString('en-IN')} rows is ready.`,
+          'Download it within 24 hours; after that, export the report again.',
+        ],
+        ctaLabel: 'Download',
+      },
+    }),
+  }),
   'fraud.alert': define<{ domain: string; what: string }>({
     label: 'Fraud alert',
     category: 'publishing',

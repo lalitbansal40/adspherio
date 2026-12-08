@@ -12,6 +12,7 @@ import {
   createCampaignRequestSchema,
   objectIdSchema,
   paginationQuerySchema,
+  reachEstimateRequestSchema,
   rejectAdRequestSchema,
   updateCampaignRequestSchema,
 } from '@adspherio/shared';
@@ -84,6 +85,17 @@ advertiserCampaignsRouter.get(
       adPolicyVersion: AD_POLICY_VERSION,
     };
     ok(res, limits);
+  }),
+);
+/** CMP-05: estimated reach for the wizard's placement and targeting. */
+const estimateSchemas = { body: reachEstimateRequestSchema };
+advertiserCampaignsRouter.post(
+  '/estimate',
+  validate(estimateSchemas),
+  h(async (req, res) => {
+    const { body } = valid(req, estimateSchemas);
+    const { estimateReach } = await import('./reach.service');
+    ok(res, await estimateReach(body));
   }),
 );
 advertiserCampaignsRouter.post(

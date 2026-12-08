@@ -242,5 +242,10 @@ export async function reverseSiteTraffic(
     note: input.reason,
   });
   for (const advertiserId of advertiserIds) await onWalletChanged(advertiserId);
+  // Reports must match the events again (plan 09 R4).
+  if (result.events > 0) {
+    const { rebuildSiteStats } = await import('@/modules/stats/rollup.service');
+    await rebuildSiteStats(site._id, input.from, input.to);
+  }
   return result;
 }

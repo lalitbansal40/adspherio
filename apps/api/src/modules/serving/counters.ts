@@ -29,7 +29,24 @@ export const counterKeys = {
   requests: (now: Date) => `srv:requests:${day(now)}`,
   filled: (now: Date) => `srv:filled:${day(now)}`,
   house: (now: Date) => `srv:house:${day(now)}`,
+  /** Hash per IST day: `<unit>|<site>|<publisher>` → count (plan 09 R3). */
+  unit: (kind: 'request' | 'filled' | 'house', istDate: string) => `srv:unit:${kind}:${istDate}`,
 };
+
+/** Counts a request, paid fill or house ad for one unit (fill rate, plan 09 R3). */
+export async function countUnitServe(
+  kind: 'request' | 'filled' | 'house',
+  unit: { unitId: string; siteId: string; publisherId: string },
+  now: Date,
+  redis: Redis = getRedis(),
+): Promise<void> {
+  const key = counterKeys.unit(kind, istDayKey(now));
+  await redis
+    .multi()
+    .hincrby(key, `${unit.unitId}|${unit.siteId}|${unit.publisherId}`, 1)
+    .expire(key, 4 * 86_400)
+    .exec();
+}
 
 /** Loads the wallet counter from MongoDB when it is missing. */
 export async function ensureWalletCounter(

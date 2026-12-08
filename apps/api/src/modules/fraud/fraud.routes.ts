@@ -4,6 +4,9 @@ import {
   blocklistQuerySchema,
   blocklistUpdateSchema,
   buildPageMeta,
+  earningsHoldSchema,
+  fraudAlertUpdateSchema,
+  fraudOverviewQuerySchema,
   objectIdSchema,
   reversalRequestSchema,
   type BlocklistItem,
@@ -22,6 +25,7 @@ import { cidrRange, ipKey } from '@/modules/serving/ipRanges';
 
 import { BlocklistModel, type Blocklist } from './blocklist.model';
 import { reverseSiteTraffic } from './fraud.service';
+import { fraudOverview, setEarningsHold, updateAlert } from './fraudOverview.service';
 
 const idParams = { params: z.strictObject({ id: objectIdSchema }) };
 const listSchemas = { query: blocklistQuerySchema };
@@ -151,4 +155,28 @@ adminFraudRouter.post('/reversals', validate(reversalSchemas), (async (req, res)
       requestContext(req),
     ),
   );
+}) as RequestHandler);
+
+// --- FRD-06: fraud dashboard ---
+
+const overviewSchemas = { query: fraudOverviewQuerySchema };
+const alertSchemas = { ...idParams, body: fraudAlertUpdateSchema };
+const holdSchemas = { ...idParams, body: earningsHoldSchema };
+
+adminFraudRouter.get('/overview', validate(overviewSchemas), (async (req, res) => {
+  const { query } = valid(req, overviewSchemas);
+  ok(res, await fraudOverview(query.days));
+}) as RequestHandler);
+
+adminFraudRouter.post('/alerts/:id', validate(alertSchemas), (async (req, res) => {
+  const { params, body } = valid(req, alertSchemas);
+  await updateAlert(params.id, body.status, body.note, requestContext(req));
+  res.status(204).end();
+}) as RequestHandler);
+
+/** Hold or release a publisher's earnings (`:id` = publisher user id). */
+adminFraudRouter.post('/publishers/:id/earnings-hold', validate(holdSchemas), (async (req, res) => {
+  const { params, body } = valid(req, holdSchemas);
+  await setEarningsHold(params.id, body.hold, body.reason, requestContext(req));
+  res.status(204).end();
 }) as RequestHandler);

@@ -153,7 +153,7 @@ describe.skipIf(!servicesUp)('upload flow (real S3 storage)', () => {
     expect(finalKey).toMatch(/^dev-test\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.png$/);
     expect(url).toBe(`${env.PUBLIC_ASSETS_URL}/${finalKey}`);
 
-    expect(await headObject('public', finalKey)).toEqual({
+    expect(await headObject('public', finalKey)).toMatchObject({
       size: PNG.length,
       contentType: 'image/png',
     });

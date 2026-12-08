@@ -39,7 +39,10 @@ import { SettingHistoryModel } from '@/modules/settings/settingHistory.model';
 import { AdUnitModel } from '@/modules/sites/adUnit.model';
 import { SiteModel } from '@/modules/sites/site.model';
 import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
+import { ReconciliationModel } from '@/modules/stats/reconciliation.model';
+import { RollupStateModel } from '@/modules/stats/rollupState.model';
 import { StatsHourlyModel } from '@/modules/stats/statsHourly.model';
+import { UnitStatsDailyModel } from '@/modules/stats/unitStatsDaily.model';
 import { UserModel } from '@/modules/users/user.model';
 import { LedgerEntryModel } from '@/modules/wallet/ledgerEntry.model';
 import { WalletModel } from '@/modules/wallet/wallet.model';
@@ -74,6 +77,9 @@ export const ALL_MODELS: readonly Model<never>[] = [
   SpendBatchModel,
   StatsHourlyModel,
   StatsDailyModel,
+  UnitStatsDailyModel,
+  RollupStateModel,
+  ReconciliationModel,
   PublisherEarningModel,
   PayoutModel,
   PayoutBatchModel,
