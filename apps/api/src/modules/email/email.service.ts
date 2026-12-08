@@ -14,6 +14,8 @@ export interface SendEmailInput<N extends TemplateName> {
   related?: { type: string; id: Types.ObjectId | string };
   /** Files in storage to attach (read by the worker when sending). */
   attachments?: EmailJobData['attachments'];
+  /** Reply-To address (kept only in the job, like the props). */
+  replyTo?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ export async function sendEmail<N extends TemplateName>(
       {
         emailLogId,
         props,
+        ...(input.replyTo ? { replyTo: emailSchema.parse(input.replyTo) } : {}),
         ...(input.attachments?.length ? { attachments: input.attachments } : {}),
       },
       { jobId: `email-${emailLogId}` },

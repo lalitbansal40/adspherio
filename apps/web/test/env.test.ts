@@ -11,6 +11,7 @@ describe('parseWebEnv', () => {
       VITE_GIT_SHA: '',
       VITE_SUPPORT_EMAIL: 'support@adspherio.com',
       VITE_SUPPORT_PHONE: '+91 00000 00000',
+      VITE_PUBLIC_SITE_URL: 'https://adspherio.com',
     });
   });
 

@@ -24,9 +24,21 @@ import { createApiRouter } from '@/routes';
 
 export type AppEnv = Env['APP_ENV'];
 
+export const PUBLIC_CONTACT_PATH = '/api/v1/public/contact';
+export const PUBLIC_SELLERS_PATH = '/api/v1/public/sellers.json';
+
+/** Website origins allowed to post the contact form: adspherio.com, and its dev servers locally. */
+export function publicSiteOriginsFor(appEnv: AppEnv): string[] {
+  const origins = [new URL(env.PUBLIC_SITE_URL).origin];
+  if (appEnv === 'local') origins.push('http://localhost:3000', 'http://localhost:4700');
+  return origins;
+}
+
 export interface AppOptions {
   appEnv?: AppEnv;
   corsOrigins?: readonly string[];
+  /** Origins allowed to post the contact form. Default: PUBLIC_SITE_URL (+ dev servers locally). */
+  publicSiteOrigins?: readonly string[];
   /** Extra routes mounted before the 404 handler (used by tests). */
   configure?: (app: Express) => void;
   /**
@@ -83,12 +95,27 @@ export function createApp(options: AppOptions = {}): Express {
 
   // 4–8. Security headers, CORS, compression, body and cookie parsing
   app.use(helmet());
+  // CORS by path (plan 08): sellers.json is open to all; the contact form only to the website;
+  // everything else only to the web app, with cookies.
+  const siteOrigins = new Set(options.publicSiteOrigins ?? publicSiteOriginsFor(appEnv));
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        callback(null, origin === undefined || allowedOrigins.has(origin));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const path = (req as express.Request).path;
+      if (path === PUBLIC_SELLERS_PATH) {
+        callback(null, { origin: '*', credentials: false });
+        return;
+      }
+      if (path === PUBLIC_CONTACT_PATH) {
+        callback(null, {
+          origin: (origin, done) => done(null, origin === undefined || siteOrigins.has(origin)),
+          credentials: false,
+        });
+        return;
+      }
+      callback(null, {
+        origin: (origin, done) => done(null, origin === undefined || allowedOrigins.has(origin)),
+        credentials: true,
+      });
     }),
   );
   app.use(compression());

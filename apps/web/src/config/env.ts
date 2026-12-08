@@ -24,6 +24,11 @@ const webEnvSchema = z.object({
   /** Shown in the footer and on status pages (no support tickets in Phase 1). */
   VITE_SUPPORT_EMAIL: z.email().default('support@adspherio.com'),
   VITE_SUPPORT_PHONE: z.string().min(5).default('+91 00000 00000'),
+  /** The public website (plan 08): legal pages, logo link and the ad information page. */
+  VITE_PUBLIC_SITE_URL: z
+    .url()
+    .default('https://adspherio.com')
+    .transform((value) => value.replace(/\/+$/, '')),
 });
 
 export type WebEnv = z.infer<typeof webEnvSchema>;

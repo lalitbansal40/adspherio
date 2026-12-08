@@ -6,6 +6,7 @@ export const sentEmails: {
   emailLogId: string;
   props: Record<string, unknown>;
   attachments?: unknown[];
+  replyTo?: string;
 }[] = [];
 /** Video jobs queued in this test file. */
 export const queuedMedia: { adId: string; target: 'live' | 'pending'; key: string }[] = [];

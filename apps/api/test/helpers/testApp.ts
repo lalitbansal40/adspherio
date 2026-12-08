@@ -22,6 +22,7 @@ import { resetAllLimitersForTests } from '@/lib/rateLimit';
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from '@/middleware/csrf';
 import { ALL_MODELS } from '@/models';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
+import { clearSellersCache } from '@/modules/sellers/sellers.service';
 import { clearSettingsCache } from '@/modules/settings/settings.service';
 import { UserModel } from '@/modules/users/user.model';
 
@@ -64,6 +65,7 @@ export async function stopTestDb(): Promise<void> {
 export async function resetTestDb(): Promise<void> {
   resetAllLimitersForTests();
   clearSettingsCache();
+  clearSellersCache();
   sentEmails.length = 0;
   queuedBilling.length = 0;
   const collections = await mongoose.connection.db!.collections();

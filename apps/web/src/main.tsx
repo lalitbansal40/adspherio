@@ -9,6 +9,7 @@ import { ErrorScreen } from './components/ErrorScreen';
 import { TooltipProvider } from './components/ui/menu';
 import { Toaster } from './components/ui/toaster';
 import { webEnv } from './config/env';
+import { captureAttribution } from './lib/attribution';
 import { QueryDevtools } from './lib/QueryDevtools';
 import { queryClient } from './lib/queryClient';
 import { Sentry, initWebSentry } from './lib/sentry';
@@ -16,6 +17,8 @@ import { router } from './router';
 
 // First: start error reporting (no-op when VITE_SENTRY_DSN is empty).
 initWebSentry(webEnv);
+// Keep the website's UTM tags from the first page (plan 08).
+captureAttribution();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Root element #root not found');

@@ -265,6 +265,14 @@ export async function getUserDetail(userId: string) {
       termsAccepted: user.termsAccepted
         ? { version: user.termsAccepted.version, at: user.termsAccepted.at.toISOString() }
         : null,
+      /** UTM tags and landing page from the signup (plan 08), or null. */
+      signupAttribution: user.signupAttribution
+        ? Object.fromEntries(
+            Object.entries(user.signupAttribution).filter(
+              (entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '',
+            ),
+          )
+        : null,
       rejection: user.rejection
         ? {
             reason: user.rejection.reason,

@@ -26,6 +26,20 @@ const twoFactorSchema = new Schema(
   { _id: false },
 );
 
+/** Where a signup came from (plan 08): UTM tags, `ref` and the first page seen. */
+const signupAttributionSchema = new Schema(
+  {
+    utm_source: { type: String, maxlength: 200 },
+    utm_medium: { type: String, maxlength: 200 },
+    utm_campaign: { type: String, maxlength: 200 },
+    utm_term: { type: String, maxlength: 200 },
+    utm_content: { type: String, maxlength: 200 },
+    ref: { type: String, maxlength: 200 },
+    landing: { type: String, maxlength: 500 },
+  },
+  { _id: false },
+);
+
 /**
  * Every login account: admins, advertisers and publishers (AUTH-01). Profile details live in
  * advertiserProfiles / publisherProfiles; the account status lives here.
@@ -52,6 +66,8 @@ const userSchema = new Schema(
     phone: { type: String, trim: true, maxlength: 16 },
     termsAccepted: { type: acceptedPolicySchema },
     privacyAccepted: { type: acceptedPolicySchema },
+    /** Marketing attribution sent with the signup, if any (plan 08). */
+    signupAttribution: { type: signupAttributionSchema },
     twoFactor: { type: twoFactorSchema, default: () => ({ enabled: false }), select: false },
     rejection: {
       type: new Schema(

@@ -112,6 +112,15 @@ const baseSchema = z.object({
   /** MaxMind account id: with it the newer download URL (basic auth) is used. */
   MAXMIND_ACCOUNT_ID: z.string().regex(/^\d+$/).optional(),
 
+  // Plan 08: the public website (adspherio.com)
+  /** Website origin: contact form CORS and the redirect after a form post. */
+  PUBLIC_SITE_URL: z
+    .url()
+    .default('https://adspherio.com')
+    .transform((value) => value.replace(/\/+$/, '')),
+  /** Cloudflare Turnstile secret for the contact form. Empty = the check is skipped (local, test). */
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),
   SEED_ADMIN_PASSWORD: z.string().min(8).optional(),

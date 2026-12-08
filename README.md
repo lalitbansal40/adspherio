@@ -166,6 +166,27 @@ All host ports can be changed with environment variables when running `pnpm infr
 - Location data: `pnpm --filter @adspherio/api geo:import` downloads GeoNames (cities and about 19,000 Indian pincodes) and loads it; run it once after `db:reset`. It can run again safely. `--dir <folder>` reads files you already downloaded.
 - IP to location uses MaxMind GeoLite2 when `GEOIP_DB_PATH` points to the database (`geo:download-ip` with `MAXMIND_LICENSE_KEY`). Without it, every visitor's location is "unknown".
 
+## Public website
+
+- adspherio.com is a separate project in `../adspherio-website` (Next.js static export on Cloudflare Pages). Its Log in and Sign up buttons open this app: `/signup?role=advertiser|publisher` preselects the role.
+- The website's first-touch UTM tags (`utm_*`, `ref`, `landing`) are kept in sessionStorage by `apps/web/src/lib/attribution.ts`. They are sent with the signup and stored on the user as `signupAttribution`; admins see them under "Signed up from".
+- `POST /api/v1/public/contact` is the website's contact form:
+  - it accepts JSON or a form post
+  - the spam trap (`website`) and the rate limit (5 per IP per hour) always apply
+  - Turnstile is checked only when `TURNSTILE_SECRET_KEY` is set
+  - messages are stored in `contactMessages`, emailed to `SUPPORT_EMAIL` (Reply-To: the sender), and listed in Admin → Messages
+- `GET /api/v1/public/sellers.json` is the IAB sellers.json. It lists active publishers with an approved site; individuals are confidential. It is cached for 10 minutes, and the website serves it at `adspherio.com/sellers.json`.
+- CORS: the contact endpoint allows only `PUBLIC_SITE_URL` (and `localhost:3000`/`4700` locally); sellers.json allows any origin.
+- Try it locally:
+
+  ```sh
+  curl -X POST localhost:4000/api/v1/public/contact -H 'content-type: application/json' \
+    -d '{"name":"Riya","email":"riya@example.com","role":"advertiser","topic":"general","message":"Hello, this is a test message.","consent":true}'
+  curl localhost:4000/api/v1/public/sellers.json
+  ```
+
+  The email shows up in Mailpit.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.

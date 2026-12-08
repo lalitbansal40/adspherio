@@ -1,6 +1,6 @@
-import { signupRequestSchema, type SignupRequest } from '@adspherio/shared';
+import { SIGNUP_ROLES, signupRequestSchema, type SignupRequest } from '@adspherio/shared';
 import { Megaphone, MonitorSmartphone } from 'lucide-react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input';
 import { AuthHeading } from '@/layouts/AuthLayout';
 import { apiRequest } from '@/lib/api/client';
 import { applyFieldErrors } from '@/lib/api/errors';
+import { readAttribution } from '@/lib/attribution';
+import { SITE_LEGAL } from '@/lib/publicSite';
 import { cn } from '@/lib/utils';
 
 import { PasswordHint, PasswordInput } from './PasswordInput';
@@ -37,12 +39,23 @@ const ROLES = [
   },
 ] as const;
 
-/** Signup (AUTH-01): role, details, password and consent. */
+type SignupRole = (typeof SIGNUP_ROLES)[number];
+
+/** `?role=advertiser|publisher` from the website's buttons; anything else is ignored. */
+function roleFromQuery(value: string | null): SignupRole {
+  return SIGNUP_ROLES.find((role) => role === value) ?? 'advertiser';
+}
+
+/**
+ * Signup (AUTH-01): role, details, password and consent. The website's UTM tags go with it
+ * (plan 08).
+ */
 export function SignupPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const form = useZodForm(signupRequestSchema, {
     defaultValues: {
-      role: 'advertiser',
+      role: roleFromQuery(params.get('role')),
       name: '',
       email: '',
       phone: '',
@@ -59,7 +72,12 @@ export function SignupPage() {
         warnOnLeave={false}
         onSubmit={async (values) => {
           try {
-            await apiRequest('/auth/signup', { method: 'POST', auth: false, body: values });
+            const attribution = readAttribution();
+            await apiRequest('/auth/signup', {
+              method: 'POST',
+              auth: false,
+              body: attribution ? { ...values, attribution } : values,
+            });
             void navigate(`/check-email?email=${encodeURIComponent(values.email)}`, {
               replace: true,
             });
@@ -177,21 +195,23 @@ export function SignupPage() {
                 </FormControl>
                 <FormDescription className="text-sm text-foreground">
                   I accept the{' '}
-                  <Link
-                    to="/legal/terms"
+                  <a
+                    href={SITE_LEGAL.terms}
                     target="_blank"
+                    rel="noreferrer"
                     className="text-brand-blue hover:underline"
                   >
                     Terms of Service
-                  </Link>{' '}
+                  </a>{' '}
                   and the{' '}
-                  <Link
-                    to="/legal/privacy"
+                  <a
+                    href={SITE_LEGAL.privacy}
                     target="_blank"
+                    rel="noreferrer"
                     className="text-brand-blue hover:underline"
                   >
                     Privacy Policy
-                  </Link>
+                  </a>
                   .
                 </FormDescription>
               </div>

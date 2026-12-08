@@ -2,31 +2,36 @@ import { AD_POLICY_VERSION, PRIVACY_VERSION, TERMS_VERSION } from '@adspherio/sh
 
 import { Alert } from '@/components/ui/feedback';
 import { AuthHeading } from '@/layouts/AuthLayout';
+import { SITE_LEGAL } from '@/lib/publicSite';
 
 const PAGES = {
-  terms: { title: 'Terms of Service', version: TERMS_VERSION },
-  privacy: { title: 'Privacy Policy', version: PRIVACY_VERSION },
-  'ad-policy': { title: 'Ad content policy', version: AD_POLICY_VERSION },
+  terms: { title: 'Terms of Service', version: TERMS_VERSION, siteUrl: SITE_LEGAL.terms },
+  privacy: { title: 'Privacy Policy', version: PRIVACY_VERSION, siteUrl: SITE_LEGAL.privacy },
+  'ad-policy': {
+    title: 'Ad content policy',
+    version: AD_POLICY_VERSION,
+    siteUrl: SITE_LEGAL.adPolicy,
+  },
 } as const;
 
 /**
- * Legal texts. Terms and privacy are placeholders until SEC-03 adds the full drafts (to be checked
- * by a lawyer); the version shown is the one signup records. The ad content policy (REV-02) is
- * accepted on every ad.
+ * Legal texts. The full Terms and Privacy Policy are on adspherio.com (plan 08); this page shows
+ * the version signup records and links there. The ad content policy (REV-02) is accepted on every
+ * ad, so its summary stays here too.
  */
 export function LegalPage({ page }: { page: keyof typeof PAGES }) {
-  const { title, version } = PAGES[page];
+  const { title, version, siteUrl } = PAGES[page];
   return (
     <div className="space-y-4">
       <AuthHeading title={title} description={`Version ${version}`} />
-      {page === 'ad-policy' ? (
-        <AdPolicy />
-      ) : (
-        <Alert tone="info">
-          The full text is being prepared and reviewed. Until then, questions about how we use your
-          data can be sent to our support email below.
-        </Alert>
-      )}
+      <Alert tone="info">
+        The current version is on adspherio.com:{' '}
+        <a href={siteUrl} className="font-medium text-brand-blue hover:underline">
+          read the {title}
+        </a>
+        .
+      </Alert>
+      {page === 'ad-policy' ? <AdPolicy /> : null}
     </div>
   );
 }

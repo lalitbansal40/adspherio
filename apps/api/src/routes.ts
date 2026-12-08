@@ -11,7 +11,9 @@ import {
   advertiserDirectoryRouter,
 } from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
+import { adminContactRouter, publicContactRouter } from '@/modules/contact/contact.routes';
 import { geoRouter } from '@/modules/geo/geo.routes';
+import { publicSellersRouter } from '@/modules/sellers/sellers.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
 import {
   adminSitesRouter,
@@ -53,12 +55,16 @@ export function createApiRouter({
   router.use('/admin/settings', adminSettingsRouter);
   router.use('/admin/sites', adminSitesRouter);
   router.use('/admin/categories', adminCategoriesRouter);
+  router.use('/admin/contact-messages', adminContactRouter);
   router.use('/publisher/sites', publisherSitesRouter);
   router.use('/publisher/units', publisherUnitsRouter);
   router.use('/categories', categoriesRouter);
   router.use('/geo', geoRouter);
   router.use('/admin', adminRouter);
   router.use('/public', publicRouter);
+  // Plan 08: the public website's contact form and sellers.json
+  router.use('/public', publicContactRouter);
+  router.use('/public', publicSellersRouter);
   if (isSystemMounted(appEnv)) {
     router.use('/system', createSystemRouter(appEnv, metricsToken));
   }

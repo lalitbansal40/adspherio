@@ -367,6 +367,14 @@ export const routes: RouteObject[] = [
                         ],
                       },
                       {
+                        path: 'messages',
+                        ...page(
+                          () => import('./pages/admin/AdminMessagesPage'),
+                          'AdminMessagesPage',
+                        ),
+                        ...title('Messages'),
+                      },
+                      {
                         path: 'categories',
                         ...page(
                           () => import('./pages/admin/AdminCategoriesPage'),

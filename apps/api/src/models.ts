@@ -16,6 +16,7 @@ import { CreditNoteModel } from '@/modules/billing/creditNote.model';
 import { InvoiceModel } from '@/modules/billing/invoice.model';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
 import { CategoryModel } from '@/modules/categories/category.model';
+import { ContactMessageModel } from '@/modules/contact/contactMessage.model';
 import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
 import { EventModel } from '@/modules/events/event.model';
@@ -80,4 +81,5 @@ export const ALL_MODELS: readonly Model<never>[] = [
   AdminNoteModel,
   BlocklistModel,
   FraudAlertModel,
+  ContactMessageModel,
 ] as unknown as readonly Model<never>[];

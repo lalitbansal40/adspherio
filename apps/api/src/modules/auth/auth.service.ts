@@ -10,6 +10,7 @@ import {
   TERMS_VERSION,
   type Role,
   type AccessTokenResponse,
+  type SignupAttribution,
   type Me,
 } from '@adspherio/shared';
 import { Types, trusted } from 'mongoose';
@@ -131,6 +132,15 @@ export interface SignupInput {
   email: string;
   phone: string;
   password: string;
+  /** UTM tags and landing page from the website (plan 08). */
+  attribution?: SignupAttribution | undefined;
+}
+
+/** Only the values that were given; undefined when there are none. */
+function attributionToStore(input: SignupAttribution | undefined): SignupAttribution | undefined {
+  if (!input) return undefined;
+  const entries = Object.entries(input).filter(([, value]) => typeof value === 'string' && value);
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /**
@@ -161,6 +171,7 @@ export async function signup(
   }
 
   const accepted = { at: now, ipHash: ctx.ipHash };
+  const signupAttribution = attributionToStore(input.attribution);
   let user;
   try {
     user = await UserModel.create({
@@ -173,6 +184,7 @@ export async function signup(
       phone: input.phone,
       termsAccepted: { version: TERMS_VERSION, ...accepted },
       privacyAccepted: { version: PRIVACY_VERSION, ...accepted },
+      ...(signupAttribution ? { signupAttribution } : {}),
     });
   } catch (error) {
     // Two signups with the same email at the same moment: treat the second like "exists".

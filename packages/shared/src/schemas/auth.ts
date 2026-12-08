@@ -28,6 +28,32 @@ export const SIGNUP_ROLES = ['advertiser', 'publisher'] as const;
 
 // --- AUTH-01: signup and email verification ---
 
+/** Marketing tags kept from the first page someone saw (website plan C3). */
+export const ATTRIBUTION_KEYS = [
+  'utm_source',
+  'utm_medium',
+  'utm_campaign',
+  'utm_term',
+  'utm_content',
+  'ref',
+] as const;
+export const ATTRIBUTION_MAX = 200;
+export const ATTRIBUTION_LANDING_MAX = 500;
+
+const attributionValue = z.string().trim().min(1).max(ATTRIBUTION_MAX);
+
+/** Where a signup came from: UTM tags, `ref` and the first page (path) seen. */
+export const signupAttributionSchema = z.strictObject({
+  utm_source: attributionValue.optional(),
+  utm_medium: attributionValue.optional(),
+  utm_campaign: attributionValue.optional(),
+  utm_term: attributionValue.optional(),
+  utm_content: attributionValue.optional(),
+  ref: attributionValue.optional(),
+  landing: z.string().trim().min(1).max(ATTRIBUTION_LANDING_MAX).optional(),
+});
+export type SignupAttribution = z.infer<typeof signupAttributionSchema>;
+
 export const signupRequestSchema = z.strictObject({
   role: z.enum(SIGNUP_ROLES),
   name: personNameSchema,
@@ -36,6 +62,7 @@ export const signupRequestSchema = z.strictObject({
   password: passwordSchema,
   /** One checkbox: "I accept the Terms of Service and Privacy Policy". */
   acceptTerms: z.literal(true, { error: 'Please accept the Terms and Privacy Policy' }),
+  attribution: signupAttributionSchema.optional(),
 });
 export type SignupRequest = z.input<typeof signupRequestSchema>;
 

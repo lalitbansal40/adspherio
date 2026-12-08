@@ -63,6 +63,8 @@ interface Detail {
     createdAt: string;
     lastLoginAt: string | null;
     termsAccepted: { version: string; at: string } | null;
+    /** UTM tags and landing page from the website (plan 08). */
+    signupAttribution: Record<string, string> | null;
     rejection: { reason: AccountRejectionReason; note: string | null; at: string } | null;
     suspension: { reason: string; at: string } | null;
   };
@@ -158,6 +160,22 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
+
+const ATTRIBUTION_LABELS: Record<string, string> = {
+  utm_source: 'Source',
+  utm_medium: 'Medium',
+  utm_campaign: 'Campaign',
+  utm_term: 'Term',
+  utm_content: 'Content',
+  ref: 'Referral',
+  landing: 'First page',
+};
+
+/** "Source: google · Campaign: diwali · First page: /publishers" */
+const attributionText = (value: Record<string, string>) =>
+  Object.entries(value)
+    .map(([key, text]) => `${ATTRIBUTION_LABELS[key] ?? key}: ${text}`)
+    .join(' · ');
 
 const address = (value: Address) =>
   [value.line1, value.line2, value.city, value.stateCode, value.pincode].filter(Boolean).join(', ');
@@ -444,6 +462,9 @@ export function AdminUserDetailPage() {
                     {user.termsAccepted
                       ? `Version ${user.termsAccepted.version}, ${formatDateTime(user.termsAccepted.at)}`
                       : null}
+                  </Field>
+                  <Field label="Signed up from">
+                    {user.signupAttribution ? attributionText(user.signupAttribution) : null}
                   </Field>
                 </dl>
               </CardContent>

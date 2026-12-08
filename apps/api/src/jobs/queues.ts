@@ -1,4 +1,4 @@
-import { objectIdSchema } from '@adspherio/shared';
+import { emailSchema, objectIdSchema } from '@adspherio/shared';
 import { Queue, type ConnectionOptions, type DefaultJobOptions, type JobsOptions } from 'bullmq';
 import { z } from 'zod';
 
@@ -63,6 +63,8 @@ export const emailJobSchema = z.strictObject({
    * The processor checks them again against the template schema.
    */
   props: z.record(z.string(), z.unknown()),
+  /** Reply-To address, for example the sender of a contact form message (plan 08). */
+  replyTo: emailSchema.optional(),
   /** Files to attach, read from storage when the email is sent (never kept in Redis). */
   attachments: z
     .array(

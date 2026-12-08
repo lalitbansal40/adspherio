@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { Brand } from './brand';
 import * as accountExists from './templates/AccountExists';
 import * as adminInvite from './templates/AdminInvite';
+import * as contactMessage from './templates/ContactMessage';
 import * as emailChange from './templates/EmailChange';
 import * as notification from './templates/Notification';
 import * as passwordReset from './templates/PasswordReset';
@@ -61,6 +62,11 @@ export const templates = {
     propsSchema: notification.propsSchema,
     subject: notification.subject,
     Component: notification.NotificationEmail,
+  }),
+  contact_message: define({
+    propsSchema: contactMessage.propsSchema,
+    subject: contactMessage.subject,
+    Component: contactMessage.ContactMessage,
   }),
 } as const;
 

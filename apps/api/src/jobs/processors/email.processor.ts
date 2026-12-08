@@ -48,7 +48,7 @@ export function createEmailProcessor({
   return async function processEmail(
     job: Job,
   ): Promise<{ providerMessageId: string } | { skipped: true }> {
-    const { emailLogId, props, attachments } = emailJobSchema.parse(job.data);
+    const { emailLogId, props, attachments, replyTo } = emailJobSchema.parse(job.data);
     const log = await EmailLogModel.findById(emailLogId);
     if (!log) throw new UnrecoverableError(`emailLog ${emailLogId} not found`);
     if (log.status === 'sent') return { skipped: true }; // already sent (job re-run)
@@ -82,6 +82,7 @@ export function createEmailProcessor({
         html: rendered.html,
         text: rendered.text,
         tags: { template: log.template },
+        ...(replyTo ? { replyTo } : {}),
         ...(files ? { attachments: files } : {}),
       });
       log.set({ status: 'sent', providerMessageId, sentAt: new Date(), attempts: attempt });

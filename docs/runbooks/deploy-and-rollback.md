@@ -35,6 +35,13 @@ Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` val
 
 **Location data (M5):** after the first deploy, run `node dist/geo-import.js` once in the API shell (downloads GeoNames, about a minute). For IP locations, add `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY` and `GEOIP_DB_PATH` (for example `/var/data/GeoLite2-City.mmdb` on a persistent disk shared by the API and worker), then run `node dist/geoip-download.js`; the worker refreshes it every Wednesday. Show "This product includes GeoLite2 data created by MaxMind" wherever locations are shown, as the licence asks.
 
+**Public website (plan 08):** adspherio.com is a separate project (`../adspherio-website`, its own Cloudflare Pages project). On the API set:
+
+- `PUBLIC_SITE_URL` (default `https://adspherio.com`). It is the only origin CORS allows for `POST /api/v1/public/contact`, and where a no-JavaScript form post is redirected (`/contact/thanks`).
+- `TURNSTILE_SECRET_KEY`, from Cloudflare → Turnstile → the widget → secret key. Set it together with the website's site key. Without it the Turnstile check is skipped; the rate limit (5 messages per IP per hour) and the spam trap still apply.
+
+`/api/v1/public/sellers.json` must stay public: the website's `/sellers.json` reads it. On the web app set `VITE_PUBLIC_SITE_URL` (default `https://adspherio.com`); the logo, legal links and footer point there.
+
 **Video ads:** the API image includes ffmpeg. The `media` queue runs one video at a time per worker.
 
 Before the first top-up, fill in the company invoice details in Admin → Platform settings (GSTIN, address, state and SAC code: confirm with your CA).
@@ -103,12 +110,12 @@ and that `app.adspherio.com` loads, and that the release shows in Sentry with en
 
 Names only here; values are never in the repo.
 
-| Where                                                   | What                                                                                                                                            |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Render → service → **Environment**                      | All API/worker variables (see `apps/api/.env.example`), per environment                                                                         |
-| Cloudflare Pages → **Settings → Variables**             | `VITE_API_URL`, `VITE_APP_ENV`, `VITE_SENTRY_DSN` (public!), and build-only `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` for source maps |
-| GitHub → **Settings → Secrets and variables → Actions** | Deploy hooks per environment, `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` (variable)                                                             |
-| Your machine, `apps/*/.env`                             | Local values only (copied from `.env.example`)                                                                                                  |
+| Where                                                   | What                                                                                                                                                                    |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Render → service → **Environment**                      | All API/worker variables (see `apps/api/.env.example`), per environment                                                                                                 |
+| Cloudflare Pages → **Settings → Variables**             | `VITE_API_URL`, `VITE_APP_ENV`, `VITE_SENTRY_DSN` (public!), `VITE_PUBLIC_SITE_URL`, and build-only `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` for source maps |
+| GitHub → **Settings → Secrets and variables → Actions** | Deploy hooks per environment, `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG` (variable)                                                                                     |
+| Your machine, `apps/*/.env`                             | Local values only (copied from `.env.example`)                                                                                                                          |
 
 ### GitHub secrets used by `deploy.yml`
 
