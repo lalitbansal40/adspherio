@@ -2,10 +2,12 @@
  * First home pages for each role. They show what works today and what comes next; the full
  * dashboards arrive with reports (RPT, PUB-06).
  */
-import type { AdminUserListItem } from '@adspherio/shared';
+import type { AdminUserListItem, SiteInfo } from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   CheckCircle2,
+  ChevronRight,
+  Globe,
   Circle,
   Clock,
   IndianRupee,
@@ -37,7 +39,11 @@ function useSummary() {
   });
 }
 
-function NextSteps({ steps }: { steps: { label: string; done?: boolean; soon?: string }[] }) {
+function NextSteps({
+  steps,
+}: {
+  steps: { label: string; done?: boolean; soon?: string; to?: string }[];
+}) {
   return (
     <Card>
       <CardHeader>
@@ -59,6 +65,14 @@ function NextSteps({ steps }: { steps: { label: string; done?: boolean; soon?: s
                 {step.label}
               </span>
               {step.soon ? <Badge variant="outline">{step.soon}</Badge> : null}
+              {step.to && !step.done ? (
+                <Link
+                  to={step.to}
+                  className="ml-auto flex items-center text-xs font-medium text-brand-blue hover:underline"
+                >
+                  Open <ChevronRight className="size-3" />
+                </Link>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -127,6 +141,12 @@ export function AdvertiserHome() {
 export function PublisherHome() {
   const me = useCurrentUser();
   const summary = useSummary();
+  const sites = useQuery({
+    queryKey: ['publisher', 'sites'],
+    queryFn: () => apiRequest<SiteInfo[]>('/publisher/sites'),
+  });
+  const list = sites.data ?? [];
+  const approved = list.filter((site) => site.status === 'approved').length;
   return (
     <>
       <PageHeader
@@ -146,19 +166,36 @@ export function PublisherHome() {
           loading={summary.isPending}
           value={<Money paise={summary.data?.earnings?.availablePaise ?? 0} />}
         />
-        <StatCard
-          label="Websites"
-          icon={MonitorSmartphone}
-          value="0"
-          hint="Website setup arrives soon"
-        />
+        <Link
+          to="/publisher/sites"
+          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <StatCard
+            label="Websites"
+            icon={Globe}
+            loading={sites.isPending}
+            value={list.length}
+            hint={`${approved} approved`}
+          />
+        </Link>
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <NextSteps
           steps={[
             { label: 'Create your account', done: true },
             { label: 'Get approved', done: true },
-            { label: 'Add and verify your website', soon: 'Coming soon' },
+            { label: 'Add your website', done: list.length > 0, to: '/publisher/sites' },
+            {
+              label: 'Prove you own it',
+              done: list.some((site) => site.verification.verifiedAt),
+              to: list[0] ? `/publisher/sites/${list[0].id}` : '/publisher/sites',
+            },
+            { label: 'Get it approved', done: approved > 0 },
+            {
+              label: 'Create an ad unit and add the code',
+              done: list.some((site) => site.adUnitCount > 0),
+              to: '/publisher/install-guide',
+            },
             { label: 'Complete KYC before your first payout', soon: 'Coming soon' },
           ]}
         />
@@ -182,13 +219,19 @@ function usePendingCount(role: 'advertiser' | 'publisher') {
 export function AdminHome() {
   const advertisers = usePendingCount('advertiser');
   const publishers = usePendingCount('publisher');
+  const sites = useQuery({
+    queryKey: ['admin', 'sites', 'pending-count'],
+    queryFn: () =>
+      apiList<SiteInfo>('/admin/sites', { query: { status: 'pending_approval', limit: 1 } }),
+    select: (result) => result.meta.total,
+  });
   return (
     <>
       <PageHeader
         title="Admin dashboard"
         description="Accounts waiting for you, and quick links."
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Link
           to="/admin/advertisers?status=pending_approval"
           className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
@@ -211,6 +254,18 @@ export function AdminHome() {
             loading={publishers.isPending}
             value={publishers.data ?? 0}
             hint="Open the list"
+          />
+        </Link>
+        <Link
+          to="/admin/sites"
+          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <StatCard
+            label="Websites waiting for approval"
+            icon={Globe}
+            loading={sites.isPending}
+            value={sites.data ?? 0}
+            hint="Open the queue"
           />
         </Link>
       </div>

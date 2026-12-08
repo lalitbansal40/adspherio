@@ -152,6 +152,13 @@ All host ports can be changed with environment variables when running `pnpm infr
 - Top-ups need the company invoice details in **Admin → Platform settings → Company**. `db:seed:demo` fills in fake ones locally.
 - Invoices: gap-free numbers per financial year, made in the payment transaction. The PDF (pdfkit) is stored in the private bucket and emailed by the `billing` queue. Fonts and logo for PDFs are in `apps/api/assets`.
 
+## Publisher websites
+
+- Sites, ownership checks and ad units live in `apps/api/src/modules/sites`. Every request to a publisher's website goes through `safeFetch` (`apps/api/src/lib/safeFetch.ts`): only ports 80/443, public IPs only (checked again on each redirect), 10-second and 512 KB limits.
+- To verify a site locally, set `SITE_CHECK_DEV_ORIGIN=http://127.0.0.1:4599` in `apps/api/.env` (allowed only with `APP_ENV=local`) and serve the meta tag and `ads.txt` from that port. The `X-Adspherio-Site` header tells the test server which site is asking.
+- `AD_TAG_URL` is the script in the code publishers copy; `ADS_TXT_DOMAIN` is the first field of their ads.txt line (`adspherio.com, <sellerId>, DIRECT`).
+- A weekly job (Mondays 03:00 IST) checks ownership again and warns the publisher once if it is lost.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.

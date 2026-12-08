@@ -2,6 +2,9 @@ import type { Me, Role } from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bell,
+  BookOpen,
+  Globe,
+  Tags,
   ChevronRight,
   FileClock,
   LayoutDashboard,
@@ -59,6 +62,8 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   publisher: [
     { to: '/publisher', label: 'Home', icon: LayoutDashboard, end: true },
+    { to: '/publisher/sites', label: 'Websites', icon: Globe },
+    { to: '/publisher/install-guide', label: 'Install guide', icon: BookOpen },
     { to: '/notifications', label: 'Notifications', icon: Bell },
     { to: '/settings', label: 'Settings', icon: Settings },
   ],
@@ -66,6 +71,8 @@ export const NAV: Record<Role, NavItem[]> = {
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/advertisers', label: 'Advertisers', icon: Megaphone },
     { to: '/admin/publishers', label: 'Publishers', icon: MonitorSmartphone },
+    { to: '/admin/sites', label: 'Websites', icon: Globe },
+    { to: '/admin/categories', label: 'Categories', icon: Tags },
     { to: '/admin/invoices', label: 'Invoices', icon: ReceiptText },
     { to: '/admin/team', label: 'Admin team', icon: UserCog },
     { to: '/admin/audit-log', label: 'Audit log', icon: FileClock },

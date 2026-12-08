@@ -33,6 +33,7 @@ const auth = () => import('./pages/auth/EmailLinkPages');
 const status = () => import('./pages/account/StatusPages');
 const settings = () => import('./pages/settings/SettingsPages');
 const homes = () => import('./pages/home/HomePages');
+const adminSites = () => import('./pages/admin/AdminSitesPage');
 
 const title = (text: string, crumb?: string): { handle: RouteHandle } => ({
   handle: { title: text, ...(crumb ? { crumb } : {}) },
@@ -243,6 +244,29 @@ export const routes: RouteObject[] = [
                     element: <RequireRole roles={['publisher']} />,
                     children: [
                       { path: 'publisher', ...page(homes, 'PublisherHome'), ...title('Home') },
+                      {
+                        path: 'publisher/sites',
+                        ...title('Websites'),
+                        children: [
+                          {
+                            index: true,
+                            ...page(() => import('./pages/publisher/SitesPage'), 'SitesPage'),
+                          },
+                          {
+                            path: ':siteId',
+                            ...page(() => import('./pages/publisher/SitePage'), 'SitePage'),
+                            ...title('Website'),
+                          },
+                        ],
+                      },
+                      {
+                        path: 'publisher/install-guide',
+                        ...page(
+                          () => import('./pages/publisher/InstallGuidePage'),
+                          'InstallGuidePage',
+                        ),
+                        ...title('Install guide'),
+                      },
                     ],
                   },
                   {
@@ -274,6 +298,26 @@ export const routes: RouteObject[] = [
                           'AdminUserDetailPage',
                         ),
                         ...title('User'),
+                      },
+                      {
+                        path: 'sites',
+                        ...title('Websites'),
+                        children: [
+                          { index: true, ...page(adminSites, 'AdminSitesPage') },
+                          {
+                            path: ':id',
+                            ...page(adminSites, 'AdminSiteDetailPage'),
+                            ...title('Website'),
+                          },
+                        ],
+                      },
+                      {
+                        path: 'categories',
+                        ...page(
+                          () => import('./pages/admin/AdminCategoriesPage'),
+                          'AdminCategoriesPage',
+                        ),
+                        ...title('Categories'),
                       },
                       {
                         path: 'team',

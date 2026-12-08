@@ -608,56 +608,56 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### PUB-01 · Add website · S · Needs: ACC-02
 
-- [ ] Fields:
-  - [ ] Domain (cleaned up: no `http`, no path, `www` handled)
-  - [ ] Site name
-  - [ ] Main category, optional second category
-  - [ ] Language
-  - [ ] Estimated monthly visitors
-  - [ ] Short description
-- [ ] Publishers can add many sites
-- [ ] Statuses: `pending_verification` → `verified` → `pending_approval` → `approved` / `rejected` / `blocked`
+- [x] Fields:
+  - [x] Domain (cleaned up: no `http`, no path, `www` handled)
+  - [x] Site name
+  - [x] Main category, optional second category
+  - [x] Language
+  - [x] Estimated monthly visitors
+  - [x] Short description
+- [x] Publishers can add many sites
+- [x] Statuses: `pending_verification` → `verified` → `pending_approval` → `approved` / `rejected` / `blocked`
 
 ### PUB-02 · Prove site ownership · M · Needs: PUB-01
 
-- [ ] Three ways to verify:
-  - [ ] Meta tag in `<head>`
-  - [ ] HTML file at a given path
-  - [ ] DNS TXT record
-- [ ] "Verify now" button; the server checks the site with a time limit
-- [ ] Server-side request protection (SSRF): block private IPs, limit redirects
-- [ ] Re-check every week; warn the publisher if verification is lost
-- [ ] **ads.txt:**
-  - [ ] Show the line the publisher should add
-  - [ ] Checker shows a warning if it is missing
+- [x] Three ways to verify:
+  - [x] Meta tag in `<head>`
+  - [x] HTML file at a given path
+  - [x] DNS TXT record
+- [x] "Verify now" button; the server checks the site with a time limit
+- [x] Server-side request protection (SSRF): block private IPs, limit redirects
+- [x] Re-check every week; warn the publisher if verification is lost
+- [x] **ads.txt:**
+  - [x] Show the line the publisher should add
+  - [x] Checker shows a warning if it is missing
 
 ### PUB-03 · Website approval (admin) · S · Needs: PUB-02, ADM-02
 
-- [ ] Admin queue of verified sites waiting for approval
-- [ ] Admin sees site details and opens the site
-- [ ] Approve or reject with a reason code and note; can block a site later
-- [ ] Emails to the publisher
+- [x] Admin queue of verified sites waiting for approval
+- [x] Admin sees site details and opens the site
+- [x] Approve or reject with a reason code and note; can block a site later
+- [x] Emails to the publisher
 
 ### PUB-04 · Ad units and tag code · M · Needs: PUB-03, TAG-01
 
-- [ ] Create an ad unit for a site:
-  - [ ] Name
-  - [ ] Format: banner or video
-  - [ ] Size: one fixed size or several sizes (responsive)
-  - [ ] Placement label: header, sidebar, in-content, footer
-  - [ ] When there is no ad: collapse the space, show the publisher's own fallback HTML, or leave blank
-- [ ] Active / paused
-- [ ] Code snippet: site script (once per page) + unit `div`, with copy buttons
-- [ ] Install guide: plain HTML and WordPress (TAG-08)
-- [ ] "Preview / test" link that shows a test ad, not billed (TAG-07)
-- [ ] Tag health: last impression time, and a "tag not detected yet" warning
+- [x] Create an ad unit for a site:
+  - [x] Name
+  - [x] Format: banner or video
+  - [x] Size: one fixed size or several sizes (responsive)
+  - [x] Placement label: header, sidebar, in-content, footer
+  - [x] When there is no ad: collapse the space, show the publisher's own fallback HTML, or leave blank
+- [x] Active / paused
+- [x] Code snippet: site script (once per page) + unit `div`, with copy buttons
+- [x] Install guide: plain HTML and WordPress (TAG-08)
+- [ ] "Preview / test" link that shows a test ad, not billed (TAG-07) — the link is in the code dialog; the test ad itself comes with TAG-07
+- [x] Tag health: last impression time, and a "tag not detected yet" warning
 
 ### PUB-05 · Ad category controls · S · Needs: PUB-04, ADM-06
 
-- [ ] Per site: allow or block each ad category
-- [ ] **Sensitive categories are blocked by default**
-- [ ] Block specific advertiser domains (landing URL domains)
-- [ ] Applied in ad selection (SRV-01)
+- [x] Per site: allow or block each ad category
+- [x] **Sensitive categories are blocked by default**
+- [x] Block specific advertiser domains (landing URL domains)
+- [ ] Applied in ad selection (SRV-01) — rules are stored per site; the ad server reads them in SRV-01
 
 ### PUB-06 · Publisher home dashboard · M · Needs: RPT-01
 
@@ -967,12 +967,12 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### TAG-08 · Publisher install guide · S · Needs: PUB-04
 
-- [ ] In-panel help page:
-  - [ ] Steps for plain HTML
-  - [ ] Steps for WordPress (header code plugin)
-  - [ ] Single-page app notes
-  - [ ] Content Security Policy notes
-  - [ ] Common problems
+- [x] In-panel help page:
+  - [x] Steps for plain HTML
+  - [x] Steps for WordPress (header code plugin)
+  - [x] Single-page app notes
+  - [x] Content Security Policy notes
+  - [x] Common problems
 
 ---
 
@@ -1320,8 +1320,8 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### ADM-03 · Website management · S · Needs: PUB-03
 
-- [ ] All sites with status, verification state, ads.txt state and traffic
-- [ ] Approve, reject, block, unblock; change category
+- [x] All sites with status, verification state, ads.txt state and traffic
+- [x] Approve, reject, block, unblock; change category
 
 ### ADM-04 · Campaign and ad oversight · S · Needs: CMP-03
 
@@ -1361,8 +1361,8 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### ADM-06 · Category management · S · Needs: DB-01
 
-- [ ] Add, edit and turn off categories; mark as sensitive
-- [ ] A category in use cannot be deleted, only turned off
+- [x] Add, edit and turn off categories; mark as sensitive
+- [x] A category in use cannot be deleted, only turned off
 
 ### ADM-07 · Finance centre · M · Needs: WAL-04, WAL-06, PAY-04
 
