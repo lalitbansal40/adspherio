@@ -7,6 +7,8 @@ export default defineConfig({
     'src/instrument.ts',
     'src/migrate.ts',
     'src/seed-admin.ts',
+    'src/geo-import.ts',
+    'src/geoip-download.ts',
   ],
   format: ['esm'],
   target: 'node24',

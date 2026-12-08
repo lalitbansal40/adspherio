@@ -34,6 +34,13 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.campaignsDailyReset,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.geoipRefresh,
+    queue: QUEUE.system,
+    pattern: '0 4 * * 3', // Wednesdays 04:00 IST (MaxMind publishes on Tuesdays)
+    jobName: SYSTEM_JOB.geoipRefresh,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';

@@ -45,6 +45,12 @@ export async function processSystemJob(
       await campaignsDailyReset();
       return { ok: true };
     }
+    case SYSTEM_JOB.geoipRefresh: {
+      systemJobSchemas[SYSTEM_JOB.geoipRefresh].parse(job.data);
+      const { downloadGeoipDatabase } = await import('@/modules/geo/geoip.download');
+      await downloadGeoipDatabase();
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

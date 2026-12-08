@@ -34,6 +34,8 @@ export const LIMITS = {
   tokenRedeemPerIp: { name: 'token_redeem_ip', points: 30, durationSeconds: 15 * 60 },
   refreshPerIp: { name: 'refresh_ip', points: 120, durationSeconds: 15 * 60 },
   apiPerUser: { name: 'api_user', points: 600, durationSeconds: 60 },
+  /** Location typeahead (GEO-01): one search per keystroke. */
+  geoSearchPerUser: { name: 'geo_search_user', points: 240, durationSeconds: 60 },
 } as const satisfies Record<string, LimitRule>;
 
 const limiters = new Map<string, RateLimiterAbstract>();

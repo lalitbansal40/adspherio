@@ -11,6 +11,7 @@ import {
   advertiserDirectoryRouter,
 } from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
+import { geoRouter } from '@/modules/geo/geo.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
 import {
   adminSitesRouter,
@@ -55,6 +56,7 @@ export function createApiRouter({
   router.use('/publisher/sites', publisherSitesRouter);
   router.use('/publisher/units', publisherUnitsRouter);
   router.use('/categories', categoriesRouter);
+  router.use('/geo', geoRouter);
   router.use('/admin', adminRouter);
   router.use('/public', publicRouter);
   if (isSystemMounted(appEnv)) {

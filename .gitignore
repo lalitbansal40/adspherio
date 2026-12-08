@@ -24,3 +24,6 @@ pnpm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Downloaded location data (GeoNames, MaxMind GeoLite2)
+apps/api/data/

@@ -109,6 +109,8 @@ const baseSchema = z.object({
   GEOIP_DB_PATH: z.string().min(1).optional(),
   /** Free GeoLite2 licence key, used by `geo:download-ip` and the weekly refresh job. */
   MAXMIND_LICENSE_KEY: z.string().min(1).optional(),
+  /** MaxMind account id: with it the newer download URL (basic auth) is used. */
+  MAXMIND_ACCOUNT_ID: z.string().regex(/^\d+$/).optional(),
 
   // DB-03: first super admin (only read by `db:seed:admin`; leave empty to be asked)
   SEED_ADMIN_EMAIL: z.email().optional(),
