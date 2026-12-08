@@ -29,7 +29,7 @@ Both services also need `DATA_ENCRYPTION_KEY` (a different `pnpm gen:secret` val
 - `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` come from Dashboard → Settings → API keys.
 - `RAZORPAY_WEBHOOK_SECRET` comes from Dashboard → Settings → Webhooks.
   - URL: `https://api.<domain>/api/v1/payments/webhooks/razorpay`
-  - events: `payment.captured`, `payment.failed`, `refund.processed`
+  - events: `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`
 
 **Publisher tag:** `AD_TAG_URL` (the script URL in the code publishers copy, default `https://cdn.adspherio.com/tag.js`) and `ADS_TXT_DOMAIN` (default `adspherio.com`). Do not change `ADS_TXT_DOMAIN` once publishers have added their ads.txt line. Never set `SITE_CHECK_DEV_ORIGIN` outside local development; the API refuses to start if it is set with another `APP_ENV`.
 

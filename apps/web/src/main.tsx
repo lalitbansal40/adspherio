@@ -1,3 +1,5 @@
+// Must stay first: other modules parse with Zod while they load.
+import './lib/zodConfig';
 import './styles/globals.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';

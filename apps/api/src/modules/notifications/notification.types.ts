@@ -633,13 +633,13 @@ export const NOTIFICATION_TYPES = {
     audience: ['advertiser'],
     build: (data) => ({
       title: `We received your refund request of ${data.amount}`,
-      body: 'The amount is on hold while we review it, usually within 2–3 working days.',
+      body: 'The amount is on hold while we review it, usually within 5 working days.',
       link: '/advertiser/wallet',
       level: 'info',
       email: {
         paragraphs: [
           `We received your request for a refund of ${data.amount}.`,
-          'The amount is on hold in your wallet while our team reviews it, usually within 2–3 working days.',
+          'The amount is on hold in your wallet while our team reviews it, usually within 5 working days.',
         ],
         ctaLabel: 'Open wallet',
       },

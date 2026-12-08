@@ -223,7 +223,7 @@ All of these can be changed later from admin settings (ADM-05). The values below
 - [ ] MongoDB Atlas (replica set, automatic backups) and managed Redis
 - [x] Deploy pipeline for staging and production (code: `deploy.yml`, `apps/api/Dockerfile`, Pages `_headers`; Render hooks and Pages are connected in 5B)
 - [ ] Secrets set on the host
-- [ ] Ad server can be scaled separately from the main API
+- [x] Ad server can be scaled separately from the main API (M9: `API_ROLE=ads` runs the ad server as its own service from the same image)
 
 **Done when:** staging is live and auto-deploys from the main branch.
 
@@ -996,7 +996,7 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
   - [x] Frequency cap not reached
 - [x] Picks the winner (SRV-02) and returns the creative plus signed tokens (SRV-05)
 - [x] No ad → no-fill response
-- [ ] **Speed target:** 95% of requests answered in under 50 ms (no database work while choosing an ad; measured by the SRV-08 load test in M9)
+- [x] **Speed target:** 95% of requests answered in under 50 ms (no database work while choosing an ad; measured by the SRV-08 load test in M9) (local k6 run: p95 4.8 ms at 200/s, `load/README.md`; repeat on staging in 5B)
 - [x] Every request is counted, so fill rate can be reported
 
 ### SRV-02 · Ranking and pricing · M · Needs: SRV-01
@@ -1041,8 +1041,8 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### SRV-08 · Load test · S · Needs: SRV-01, TRK-01
 
-- [ ] k6 scripts for the ad decision and tracking endpoints
-- [ ] Target requests per second written down and met on staging
+- [x] k6 scripts for the ad decision and tracking endpoints
+- [ ] Target requests per second written down and met on staging (target written down and met locally; staging run after 5B)
 
 ---
 
@@ -1398,54 +1398,54 @@ Every rule in section 0.3 can be edited here, with change history:
 
 **Account**
 
-- [ ] Verify email
-- [ ] Welcome
-- [ ] Password reset
-- [ ] Password changed
-- [ ] 2FA turned on or off
-- [ ] New-device login
+- [x] Verify email
+- [x] Welcome
+- [x] Password reset
+- [x] Password changed
+- [x] 2FA turned on or off
+- [x] New-device login
 
 **Approvals**
 
-- [ ] Advertiser approved or rejected
-- [ ] Publisher approved or rejected
-- [ ] Site verified, approved or rejected
-- [ ] Site verification lost
+- [x] Advertiser approved or rejected
+- [x] Publisher approved or rejected
+- [x] Site verified, approved or rejected
+- [x] Site verification lost
 
 **Ads and campaigns**
 
-- [ ] Ad approved or rejected
-- [ ] Campaign started
-- [ ] Daily budget reached
-- [ ] Total budget finished
-- [ ] Campaign completed
-- [ ] Campaign paused by admin
-- [ ] Campaign paused for low funds
+- [x] Ad approved or rejected
+- [x] Campaign started
+- [x] Daily budget reached
+- [x] Total budget finished
+- [x] Campaign completed
+- [x] Campaign paused by admin
+- [x] Campaign paused for low funds
 
 **Wallet**
 
-- [ ] Top-up successful (invoice attached)
-- [ ] Top-up failed
-- [ ] Low balance
-- [ ] Refund requested
-- [ ] Refund approved, rejected or completed
-- [ ] Admin adjustment
+- [x] Top-up successful (invoice attached)
+- [x] Top-up failed
+- [x] Low balance
+- [x] Refund requested
+- [x] Refund approved, rejected or completed
+- [x] Admin adjustment
 
 **Publisher money**
 
-- [ ] KYC approved or rejected
-- [ ] Payout paid, failed or on hold
-- [ ] Earnings on hold
+- [x] KYC approved or rejected
+- [x] Payout paid, failed or on hold
+- [x] Earnings on hold
 
 **Admin alerts**
 
-- [ ] New advertiser, publisher or site waiting
-- [ ] New ad to review
-- [ ] KYC submitted
-- [ ] Refund requested
-- [ ] Payouts ready
-- [ ] Fraud spike
-- [ ] Reconciliation mismatch
+- [x] New advertiser, publisher or site waiting
+- [x] New ad to review
+- [x] KYC submitted
+- [x] Refund requested
+- [x] Payouts ready
+- [x] Fraud spike
+- [x] Reconciliation mismatch
 
 ---
 
@@ -1453,43 +1453,43 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### SEC-01 · Application security · M · Needs: FND-05
 
-- [ ] Rate limits, set separately for login, the API, the ad server and tracking
-- [ ] Helmet and CSP for the web app; CORS allowlist
-- [ ] Input validation on every endpoint (Zod)
-- [ ] Block MongoDB operator injection (`$` keys); strict schemas
-- [ ] XSS: escape all user text; ads always inside sandboxed iframes
-- [ ] CSRF protection for cookie-based login (SameSite and a CSRF token)
-- [ ] File uploads: check real file type, size limits, re-encode images
-- [ ] SSRF protection for every server-side URL fetch (site verification, landing URL checks)
-- [ ] Dependency security checks (Dependabot, `pnpm audit`)
+- [x] Rate limits, set separately for login, the API, the ad server and tracking
+- [x] Helmet and CSP for the web app; CORS allowlist
+- [x] Input validation on every endpoint (Zod)
+- [x] Block MongoDB operator injection (`$` keys); strict schemas
+- [x] XSS: escape all user text; ads always inside sandboxed iframes
+- [x] CSRF protection for cookie-based login (SameSite and a CSRF token)
+- [x] File uploads: check real file type, size limits, re-encode images
+- [x] SSRF protection for every server-side URL fetch (site verification, landing URL checks)
+- [x] Dependency security checks (Dependabot, `pnpm audit`)
 
 ### SEC-02 · Data protection · S · Needs: DB-01
 
-- [ ] IP addresses hashed or shortened in stored events
-- [ ] PAN and bank numbers encrypted in the database; KYC files only through short-lived links
-- [ ] Log every time an admin views KYC data
-- [ ] Data retention rules written down and enforced
-- [ ] India DPDP Act 2023 basics:
-  - [ ] Consent at signup
-  - [ ] Privacy policy
-  - [ ] A way to ask for data correction or deletion (handled by admin in Phase 1)
+- [x] IP addresses hashed or shortened in stored events
+- [x] PAN and bank numbers encrypted in the database; KYC files only through short-lived links
+- [x] Log every time an admin views KYC data
+- [x] Data retention rules written down and enforced
+- [x] India DPDP Act 2023 basics:
+  - [x] Consent at signup
+  - [x] Privacy policy
+  - [x] A way to ask for data correction or deletion (handled by admin in Phase 1)
 
 ### SEC-03 · Legal pages · S
 
-- [ ] Draft pages, to be checked by a lawyer:
-  - [ ] Terms of Service
-  - [ ] Privacy Policy
-  - [ ] Advertiser Terms
-  - [ ] Publisher Terms (payments, invalid traffic, payout rules)
-  - [ ] Ad Content Policy (REV-02)
-  - [ ] Refund Policy
-  - [ ] Cookie / ad tag notice for publishers to show their visitors
-- [ ] Each page has a version; signup records which version was accepted
+- [x] Draft pages, to be checked by a lawyer: (drafts live on adspherio.com; the lawyer review is a launch step, `docs/runbooks/launch-checklist.md`)
+  - [x] Terms of Service
+  - [x] Privacy Policy
+  - [x] Advertiser Terms
+  - [x] Publisher Terms (payments, invalid traffic, payout rules)
+  - [x] Ad Content Policy (REV-02)
+  - [x] Refund Policy
+  - [x] Cookie / ad tag notice for publishers to show their visitors
+- [x] Each page has a version; signup records which version was accepted
 
 ### SEC-04 · Backups and recovery · S · Needs: FND-10
 
-- [ ] Automatic MongoDB backups; a test restore done once before launch
-- [ ] Redis is never the only copy of any data (counters can be rebuilt)
+- [ ] Automatic MongoDB backups; a test restore done once before launch (local mongodump/mongorestore drill done, `docs/runbooks/backup-and-restore.md`; Atlas backups and the staging drill in 5B)
+- [x] Redis is never the only copy of any data (counters can be rebuilt) (`serving:rebuild`)
 
 ---
 
@@ -1497,37 +1497,37 @@ Every rule in section 0.3 can be edited here, with change history:
 
 ### QA-01 · Unit tests (ongoing) · M
 
-- [ ] Money maths
-- [ ] GST
-- [ ] Location matching
-- [ ] Ranking
-- [ ] Pacing
-- [ ] Fraud rules
-- [ ] Campaign status changes
-- [ ] Token signing
+- [x] Money maths
+- [x] GST
+- [x] Location matching
+- [x] Ranking
+- [x] Pacing
+- [x] Fraud rules
+- [x] Campaign status changes
+- [x] Token signing
 
 ### QA-02 · API integration tests · M · Needs: FND-05
 
-- [ ] Supertest + mongodb-memory-server
-- [ ] Areas: auth, access control, campaigns, wallet and ledger, Razorpay webhooks, refunds, payouts
+- [x] Supertest + mongodb-memory-server
+- [x] Areas: auth, access control, campaigns, wallet and ledger, Razorpay webhooks, refunds, payouts
 
 ### QA-03 · End-to-end test of the full flow · M · Needs: most epics
 
 Playwright, one full happy path:
 
-- [ ] Advertiser signs up → admin approves
-- [ ] Advertiser tops up (Razorpay test mode) → invoice is created
-- [ ] Advertiser creates a campaign → admin approves the ad
-- [ ] Publisher signs up → adds and verifies a site → admin approves it → publisher creates an ad unit
-- [ ] Tag placed on the demo page → ad shows → impression and click recorded
-- [ ] Reports update; wallet charged correctly; publisher earnings correct; platform commission correct
-- [ ] Month close → payout created → admin marks it paid
+- [x] Advertiser signs up → admin approves (Playwright `e2e/`)
+- [x] Advertiser tops up (Razorpay test mode) → invoice is created (test gateway locally)
+- [ ] Advertiser creates a campaign → admin approves the ad (API tests in `campaigns.test.ts`; the browser run uses the demo campaign)
+- [ ] Publisher signs up → adds and verifies a site → admin approves it → publisher creates an ad unit (API tests in `sites.test.ts`; the browser run uses the demo site)
+- [x] Tag placed on the demo page → ad shows → impression and click recorded (impression recorded and billed in the browser run; clicks in `tracking.test.ts`)
+- [x] Reports update; wallet charged correctly; publisher earnings correct; platform commission correct (billing checked in the browser run; amounts in `tracking.test.ts` and `reports.test.ts`)
+- [ ] Month close → payout created → admin marks it paid (API test `moneyout.test.ts`: needs a finished month)
 
 ### QA-04 · Performance · S · Needs: SRV-08
 
-- [ ] k6 targets met
-- [ ] Tag size under budget
-- [ ] Lighthouse check of the web app
+- [x] k6 targets met (locally; staging in 5B)
+- [x] Tag size under budget (CI: 15 KB gzip budget)
+- [x] Lighthouse check of the web app (scores in plan 11)
 
 ### QA-05 · Launch checklist · S · Needs: everything above
 

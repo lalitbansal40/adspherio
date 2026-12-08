@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import {
+  advertiserProfileRequestSchema,
   apiErrorSchema,
   apiSuccess,
   buildPageMeta,
@@ -208,5 +209,32 @@ describe('pagination', () => {
     expect(buildPageMeta(1, 20, 0)).toEqual({ page: 1, limit: 20, total: 0, totalPages: 0 });
     const schema = paginated(z.string());
     expect(ok(schema, { success: true, data: ['a'], meta: buildPageMeta(1, 20, 1) })).toBe(true);
+  });
+});
+
+describe('advertiser profile: optional fields left blank', () => {
+  const base = {
+    businessName: 'Meera Sweets',
+    contactPerson: 'Meera Iyer',
+    phone: '9876543210',
+    address: { line1: '12 Residency Road', city: 'Bengaluru', stateCode: 'KA', pincode: '560025' },
+    industry: 'food',
+  };
+
+  it('treats a blank website and GSTIN as not given', () => {
+    const parsed = advertiserProfileRequestSchema.parse({ ...base, website: '', gstin: '  ' });
+    expect(parsed.website).toBeUndefined();
+    expect(parsed.gstin).toBeUndefined();
+    expect(advertiserProfileRequestSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('still checks them when filled in', () => {
+    const result = advertiserProfileRequestSchema.safeParse({ ...base, website: 'http://x.in' });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.message).toBe('Must be a valid https URL');
+    expect(
+      advertiserProfileRequestSchema.safeParse({ ...base, website: 'https://meera.in' }).data
+        ?.website,
+    ).toBe('https://meera.in');
   });
 });

@@ -233,6 +233,17 @@ All host ports can be changed with environment variables when running `pnpm infr
 
 - **Statements:** publishers download the payout PDF, the monthly earnings PDF and the yearly TDS CSV from `/publisher/payouts`.
 
+## Hardening and launch (M9)
+
+- **Security headers:** the web app's CSP, HSTS and Permissions-Policy live in `apps/web/public/_headers` (Cloudflare Pages). Add any new outside origin there, or the browser blocks it.
+- **Uploads:** banner and KYC images are re-encoded with sharp before anyone sees them (`apps/api/src/lib/images.ts`).
+- **Personal data:** a super admin can remove a suspended account's personal data (Admin → user → Remove personal data). What is kept, and for how long: [data retention](docs/data-retention.md).
+- **`API_ROLE`:** `all` (default), `app` or `ads`. Production runs the ad server as its own `ads` service from the same image.
+- **Redis lost?** `pnpm --filter @adspherio/api serving:rebuild` (or `node dist/serving-rebuild.js`) puts the spend and wallet counters back from MongoDB. See [backup and restore](docs/runbooks/backup-and-restore.md).
+- **Load test:** k6 scripts and the last numbers in [load/README.md](load/README.md).
+- **End-to-end test:** with the local stack and demo data running, `pnpm --filter @adspherio/e2e e2e`. It uses the installed Google Chrome, reads emails from Mailpit and resets the demo admin's 2FA. Login limits allow about two runs every 15 minutes.
+- **Launch:** every remaining step, and who does it, is in the [launch checklist](docs/runbooks/launch-checklist.md).
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.
@@ -247,7 +258,7 @@ All host ports can be changed with environment variables when running `pnpm infr
 
 ## CI, Docker and deploys
 
-- **CI** (`.github/workflows/ci.yml`) runs on every pull request and on `main`: format check, lint, typecheck, tests (with Redis, S3 and Mailpit services), build, ad tag size check, and a gitleaks secret scan.
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request and on `main`: `pnpm audit` (high and above), format check, lint, typecheck, tests (with Redis, S3 and Mailpit services), build, ad tag size check, and a gitleaks secret scan.
 - **Docker image** for the API and the worker: `docker build -f apps/api/Dockerfile -t adspherio-api .`
 - **Deploys** (`.github/workflows/deploy.yml`): staging after CI passes on `main`; production by manual run or `v*` tag, with approval. See [deploy and rollback](docs/runbooks/deploy-and-rollback.md) and [GitHub setup](docs/runbooks/github-setup.md).
 - **Monitoring:** Sentry (API, worker, web; off when the DSN is empty), Prometheus metrics at `GET /metrics` (bearer `METRICS_TOKEN`; locally without a token only from localhost), worker heartbeat ping (`HEARTBEAT_URL`).

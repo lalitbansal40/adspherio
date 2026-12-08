@@ -101,8 +101,15 @@ export function SignupPage() {
           name="role"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>I want to</FormLabel>
-              <div role="radiogroup" className="grid grid-cols-2 gap-3">
+              {/* A group, not one input: the label names it instead of pointing at an id. */}
+              <FormLabel id="signup-role-label" htmlFor={undefined}>
+                I want to
+              </FormLabel>
+              <div
+                role="radiogroup"
+                aria-labelledby="signup-role-label"
+                className="grid grid-cols-2 gap-3"
+              >
                 {ROLES.map((role) => (
                   <button
                     key={role.value}

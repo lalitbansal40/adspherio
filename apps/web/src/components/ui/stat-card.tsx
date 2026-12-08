@@ -44,7 +44,7 @@ export function StatCard({
         ) : null}
       </div>
       {loading ? (
-        <Skeleton className="mt-2 h-8 w-32" />
+        <Skeleton className="mt-1 h-8 w-32" />
       ) : (
         <p className="mt-1 font-heading text-2xl font-bold text-brand-navy">{value}</p>
       )}

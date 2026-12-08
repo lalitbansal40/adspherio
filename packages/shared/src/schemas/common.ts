@@ -86,6 +86,17 @@ export const httpsUrlSchema = z
   .max(2048)
   .pipe(z.url({ protocol: /^https$/, error: 'Must be a valid https URL' }));
 
+/**
+ * An optional text field as forms send it: blank (or only spaces) means "not given". Without this,
+ * `schema.optional()` rejects the empty string an untouched form input holds.
+ */
+export const blankAsUndefined = <T extends z.ZodType<unknown, string>>(schema: T) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => (value?.trim() ? value : undefined))
+    .pipe(schema.optional());
+
 const HOSTNAME_LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 
 /**

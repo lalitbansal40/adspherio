@@ -59,6 +59,31 @@ owner, because they need the owner's accounts, domain and keys.
 - k6 numbers, the Playwright run and the Lighthouse scores are written in this plan.
 - `pnpm lint`, `typecheck`, `test`, `build` and CI pass.
 
+## Results
+
+**Load (H9, k6, local, one `API_ROLE=ads` process):** at 200 requests per second, ad requests
+p95 4.8 ms, events p95 0.7 ms, 0 errors, every request filled. At 1,000 per second the ad request
+p95 is 52 ms: one instance carries about five times the target. Details in `load/README.md`.
+
+**End to end (H10, Playwright, local, 2.3 minutes):** signup → email link → profile → admin
+approval (with 2FA) → top-up and GST invoice → the demo page shows a paid banner → the impression is
+billed by the minute job → reports and payouts open for both roles. All 5 steps pass.
+
+**Lighthouse (H11, built app with the production headers, Lighthouse 12):**
+
+| Page                 | Device  | Performance | Accessibility | Best practices | SEO  |
+| -------------------- | ------- | ----------- | ------------- | -------------- | ---- |
+| `/login`             | Mobile  | 85          | 100           | 96             | 100  |
+| `/login`             | Desktop | 98          | 100           | 96             | 100  |
+| `/advertiser` (home) | Mobile  | 79          | 100           | 100            | 63\* |
+| `/advertiser` (home) | Desktop | 80          | 100           | 100            | 66\* |
+
+\* The panel is kept out of search engines on purpose (`robots.txt`). Best practices loses 4 on
+`/login` for the expected 401 of the session check when nobody is logged in.
+
+**Backup drill (H7):** 2.6 MB dump, restored in 3 s, 44 of 44 collections equal, then
+`serving:rebuild` on an empty Redis.
+
 ## Changes found while building
 
 | #   | Change                                                                                                                                                                          | Why                                                                                                                                                                        |

@@ -27,3 +27,7 @@ pnpm-debug.log*
 
 # Downloaded location data (GeoNames, MaxMind GeoLite2)
 apps/api/data/
+
+# Playwright output (e2e)
+e2e/report/
+e2e/results/

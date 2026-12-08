@@ -140,7 +140,8 @@ function Alerts({ alerts }: { alerts: DashboardAlert[] | undefined }) {
 }
 
 function Updated({ iso }: { iso: string | null | undefined }) {
-  return <p className="mb-4 text-xs text-muted-foreground">{lastUpdatedText(iso)}</p>;
+  // Keeps its line while loading, so the page does not jump when the time arrives.
+  return <p className="mb-4 min-h-4 text-xs text-muted-foreground">{lastUpdatedText(iso)}</p>;
 }
 
 const firstName = (name: string) => name.split(' ')[0] ?? name;

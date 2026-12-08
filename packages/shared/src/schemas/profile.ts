@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { stateByCode } from '../constants/indianStates';
 import { PublisherTypeSchema } from '../enums/account';
 import {
+  blankAsUndefined,
   gstinSchema,
   httpsUrlSchema,
   indianMobileSchema,
@@ -33,10 +34,10 @@ export const advertiserProfileRequestSchema = z
     contactPerson: personNameSchema,
     phone: indianMobileSchema,
     address: addressInputSchema,
-    website: httpsUrlSchema.optional(),
+    website: blankAsUndefined(httpsUrlSchema),
     /** Category slug of the industry. */
     industry: z.string().trim().min(2, 'Choose an industry').max(60),
-    gstin: gstinSchema.optional(),
+    gstin: blankAsUndefined(gstinSchema),
   })
   .refine(
     (value) =>

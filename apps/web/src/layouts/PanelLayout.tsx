@@ -108,7 +108,7 @@ function Sidebar({ me, onNavigate }: { me: Me; onNavigate?: () => void }) {
         onClick={onNavigate}
         aria-label="Adspherio home"
       >
-        <img src="/logo-white.svg" alt="Adspherio" className="h-7" />
+        <img src="/logo-white.svg" alt="Adspherio" width={121} height={28} className="h-7 w-auto" />
       </Link>
       <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Main">
         {NAV[me.role].map((item) => (
