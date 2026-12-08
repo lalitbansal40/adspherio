@@ -245,6 +245,23 @@ describe.skipIf(!redisUp)('reports API (RPT-01) and export (RPT-06)', () => {
     expect(all.body.data.rows).toHaveLength(2);
     expect(all.body.data.totals).toMatchObject({ spendPaise: 7, platformRevenuePaise: 7 - 4.9 });
 
+    // RPT-04: split by pricing model (through the campaign); removed records get a label, not an id.
+    const pricing = await request(app)
+      .get(`/api/v1/reports?from=${today}&to=${today}&groupBy=pricingModel`)
+      .set(bearer(admin));
+    expect(pricing.body.data.rows).toEqual([
+      expect.objectContaining({ key: 'cpm', label: 'CPM (per 1,000 impressions)', spendPaise: 7 }),
+    ]);
+    const { CampaignModel } = await import('@/modules/campaigns/campaign.model');
+    await CampaignModel.deleteOne({ _id: w.campaign._id });
+    clearReportCache();
+    const byCampaign = await request(app)
+      .get(`/api/v1/reports?from=${today}&to=${today}&groupBy=campaign`)
+      .set(bearer(admin));
+    expect(byCampaign.body.data.rows.map((row: { label: string }) => row.label)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Removed campaign \(/)]),
+    );
+
     const long = await request(app)
       .get(`/api/v1/reports?from=2026-01-01&to=2026-03-01&groupBy=hour`)
       .set(bearer(admin));

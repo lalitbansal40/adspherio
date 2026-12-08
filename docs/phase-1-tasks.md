@@ -661,11 +661,11 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### PUB-06 · Publisher home dashboard · M · Needs: RPT-01
 
-- [ ] Estimated earnings for today, yesterday, last 7 days and this month
-- [ ] Impressions, clicks, CTR, eCPM, fill rate
-- [ ] Earnings chart; top sites and ad units
-- [ ] Balance: pending, available, on hold, paid (PAY-01)
-- [ ] Alerts: tag not detected, site verification lost, KYC needed before payout
+- [x] Estimated earnings for today, yesterday, last 7 days and this month
+- [x] Impressions, clicks, CTR, eCPM, fill rate
+- [x] Earnings chart; top sites and ad units
+- [x] Balance: pending, available, on hold, paid (PAY-01)
+- [x] Alerts: tag not detected, site verification lost, KYC needed before payout
 
 ---
 
@@ -748,14 +748,14 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-03 · Campaign list and detail · M · Needs: CMP-02, RPT-01
 
-- [ ] **List:**
-  - [ ] Columns: status, impressions, clicks, CTR, spend, budget-used bar, dates
-  - [ ] Filters, search, sort
-- [ ] **Detail:**
-  - [ ] KPIs and chart
-  - [ ] Ads with their review status
-  - [ ] Budget, placement and targeting summary
-  - [ ] Status history
+- [x] **List:**
+  - [x] Columns: status, impressions, clicks, CTR, spend, budget-used bar, dates
+  - [x] Filters, search, sort
+- [x] **Detail:**
+  - [x] KPIs and chart
+  - [x] Ads with their review status
+  - [x] Budget, placement and targeting summary
+  - [x] Status history
 
 ### CMP-04 · Pause, resume, stop, edit, duplicate · M · Needs: CMP-02
 
@@ -769,11 +769,11 @@ Write one schema document, then create a Mongoose model for each collection:
 
 ### CMP-05 · Estimated reach · M · Needs: TRK-04, GEO-04
 
-- [ ] API uses the last 30 days of traffic totals that match the chosen placement and targeting
-- [ ] Shows a range of people and of impressions per day
-- [ ] Combines with budget and bid to show expected impressions and clicks per day
-- [ ] Shows "not enough data yet" while the platform is new
-- [ ] Note that this is an estimate only
+- [x] API uses the last 30 days of traffic totals that match the chosen placement and targeting
+- [x] Shows a range of people and of impressions per day
+- [x] Combines with budget and bid to show expected impressions and clicks per day
+- [x] Shows "not enough data yet" while the platform is new
+- [x] Note that this is an estimate only
 
 ### CMP-06 · Campaign scheduled jobs · S · Needs: FND-06, CMP-01
 
@@ -1079,27 +1079,27 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### TRK-04 · Rollups for reports · M · Needs: TRK-02
 
-- [ ] Hourly and daily totals, by:
-  - [ ] Campaign, ad, advertiser
-  - [ ] Site, unit, publisher
-  - [ ] Country, state, city, pincode
-  - [ ] Device, OS
-  - [ ] Hour of day, date
-- [ ] Measures:
-  - [ ] Requests, served, rendered, viewable
-  - [ ] Clicks, video starts, 25/50/75/100%, views
-  - [ ] Spend, publisher earnings, platform commission
-  - [ ] Invalid impressions and clicks
-- [ ] Delay of no more than 1–2 minutes (this is what makes reports "live")
-- [ ] Raw events deleted after the retention period; rollups kept forever
+- [x] Hourly and daily totals, by:
+  - [x] Campaign, ad, advertiser
+  - [x] Site, unit, publisher
+  - [ ] Country, state, city, pincode (country, state and city are rolled up; pincode is not: IP lookups rarely know it, and the rows would grow a lot. Plan 09)
+  - [x] Device, OS
+  - [x] Hour of day, date
+- [x] Measures:
+  - [x] Requests, served, rendered, viewable
+  - [x] Clicks, video starts, 25/50/75/100%, views
+  - [x] Spend, publisher earnings, platform commission
+  - [x] Invalid impressions and clicks
+- [x] Delay of no more than 1–2 minutes (this is what makes reports "live")
+- [x] Raw events deleted after the retention period; rollups kept forever
 
 ### TRK-05 · Daily reconciliation · S · Needs: TRK-03
 
-- [ ] Daily check:
-  - [ ] Billed events = wallet debits
-  - [ ] Wallet debits = publisher earnings + platform commission
-  - [ ] Razorpay payments = wallet top-up credits
-- [ ] Admin alert if anything does not match
+- [x] Daily check:
+  - [x] Billed events = wallet debits
+  - [x] Wallet debits = publisher earnings + platform commission
+  - [x] Razorpay payments = wallet top-up credits
+- [x] Admin alert if anything does not match
 
 ---
 
@@ -1138,15 +1138,15 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### FRD-06 · Fraud dashboard (admin) · M · Needs: FRD-05, RPT-01
 
-- [ ] Invalid traffic % per site and per publisher, and a trend chart
-- [ ] Top suspicious IPs and sites
-- [ ] Alerts on sudden spikes
-- [ ] Actions:
-  - [ ] Block IP or range
-  - [ ] Pause site
-  - [ ] Hold publisher earnings
-  - [ ] Suspend publisher
-  - [ ] Every action is audit logged
+- [x] Invalid traffic % per site and per publisher, and a trend chart
+- [x] Top suspicious IPs and sites
+- [x] Alerts on sudden spikes
+- [x] Actions:
+  - [x] Block IP or range
+  - [x] Pause site
+  - [x] Hold publisher earnings
+  - [x] Suspend publisher
+  - [x] Every action is audit logged
 
 ---
 
@@ -1154,71 +1154,71 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### RPT-01 · Reports API · M · Needs: TRK-04
 
-- [ ] Query the rollups by:
-  - [ ] Date range
-  - [ ] Hourly or daily detail
-  - [ ] Group-by fields and filters
-  - [ ] Sort, page
-- [ ] Role scoping:
-  - [ ] Advertisers see only their own campaigns
-  - [ ] Publishers see only their own sites
-  - [ ] Admins see everything
-- [ ] All dates in IST; short caching
+- [x] Query the rollups by:
+  - [x] Date range
+  - [x] Hourly or daily detail
+  - [x] Group-by fields and filters
+  - [x] Sort, page
+- [x] Role scoping:
+  - [x] Advertisers see only their own campaigns
+  - [x] Publishers see only their own sites
+  - [x] Admins see everything
+- [x] All dates in IST; short caching
 
 ### RPT-02 · Advertiser reports · L · Needs: RPT-01, UI-04
 
-- [ ] KPIs:
-  - [ ] Impressions (viewable), clicks, CTR, spend
-  - [ ] Average CPM and CPC
-  - [ ] Video views, view rate
-- [ ] Chart over time
-- [ ] Breakdown tabs:
-  - [ ] Campaign, ad
-  - [ ] Country, state, city, pincode
-  - [ ] Device, OS
-  - [ ] Website
-  - [ ] Hour of day, date
-- [ ] **Video report:** funnel of 25%, 50%, 75% and 100% watched
-- [ ] Invalid clicks and impressions filtered (shown so advertisers see the protection working)
-- [ ] Filters: campaign, ad, date range
-- [ ] Export (RPT-06)
+- [x] KPIs:
+  - [x] Impressions (viewable), clicks, CTR, spend
+  - [x] Average CPM and CPC
+  - [x] Video views, view rate
+- [x] Chart over time
+- [x] Breakdown tabs:
+  - [x] Campaign, ad
+  - [ ] Country, state, city, pincode (country, state and city done; pincode is not in the rollups, plan 09)
+  - [x] Device, OS
+  - [x] Website
+  - [x] Hour of day, date
+- [x] **Video report:** funnel of 25%, 50%, 75% and 100% watched
+- [x] Invalid clicks and impressions filtered (shown so advertisers see the protection working)
+- [x] Filters: campaign, ad, date range
+- [x] Export (RPT-06)
 
 ### RPT-03 · Publisher reports · M · Needs: RPT-01
 
-- [ ] Measures: earnings, impressions, viewable impressions, clicks, CTR, eCPM, fill rate
-- [ ] Group by site, ad unit, country, device, date, hour
-- [ ] Export
-- [ ] Monthly earnings statement (PDF, from PAY-05)
+- [x] Measures: earnings, impressions, viewable impressions, clicks, CTR, eCPM, fill rate
+- [x] Group by site, ad unit, country, device, date, hour
+- [x] Export
+- [ ] Monthly earnings statement (PDF, from PAY-05) (comes with PAY-05 in M8)
 
 ### RPT-04 · Admin platform reports · M · Needs: RPT-01
 
-- [ ] Money:
-  - [ ] Total ad spend (revenue)
-  - [ ] Publisher earnings
-  - [ ] **Platform profit (commission)**
-  - [ ] Wallet top-ups, refunds, payouts
-- [ ] Top lists: advertisers, publishers, sites
-- [ ] Split by ad format and pricing model
-- [ ] Invalid traffic summary
-- [ ] Export
+- [x] Money:
+  - [x] Total ad spend (revenue)
+  - [x] Publisher earnings
+  - [x] **Platform profit (commission)**
+  - [ ] Wallet top-ups, refunds, payouts (top-ups on the admin dashboard in M7; refunds and payouts come with M8)
+- [x] Top lists: advertisers, publishers, sites
+- [x] Split by ad format and pricing model
+- [x] Invalid traffic summary
+- [x] Export
 
 ### RPT-05 · Live refresh · S · Needs: RPT-02
 
-- [ ] Dashboards refresh every 60 seconds
-- [ ] "Last updated" time shown, with a note that data can be 1–2 minutes behind
+- [x] Dashboards refresh every 60 seconds
+- [x] "Last updated" time shown, with a note that data can be 1–2 minutes behind
 
 ### RPT-06 · CSV and Excel export · S · Needs: RPT-01
 
-- [ ] CSV and XLSX (exceljs)
-- [ ] Large exports run as a background job and give a download link when ready
+- [x] CSV and XLSX (exceljs)
+- [x] Large exports run as a background job and give a download link when ready
 
 ### RPT-07 · Advertiser home dashboard · S · Needs: RPT-01, WAL-03
 
-- [ ] Wallet balance with an "Add funds" button
-- [ ] Today's spend, impressions and clicks
-- [ ] Active campaigns with budget used
-- [ ] Ads waiting for review
-- [ ] Alerts: low balance, ad rejected, campaign paused for funds
+- [x] Wallet balance with an "Add funds" button
+- [x] Today's spend, impressions and clicks
+- [x] Active campaigns with budget used
+- [x] Ads waiting for review
+- [x] Alerts: low balance, ad rejected, campaign paused for funds
 
 ---
 
@@ -1282,23 +1282,23 @@ Plain TypeScript, no React. Lives in `packages/ad-tag`.
 
 ### ADM-01 · Admin home dashboard · M · Needs: RPT-04
 
-- [ ] Today and this month:
-  - [ ] Ad spend
-  - [ ] Platform profit
-  - [ ] Publisher earnings
-  - [ ] Top-ups
-- [ ] Active campaigns, active sites
-- [ ] **Waiting for action** counts with links:
-  - [ ] Advertisers to approve
-  - [ ] Publishers to approve
-  - [ ] Sites to approve
-  - [ ] Ads to review
-  - [ ] KYC to review
-  - [ ] Refunds
-  - [ ] Payouts
-  - [ ] Fraud alerts
-- [ ] Invalid traffic %
-- [ ] Charts
+- [x] Today and this month:
+  - [x] Ad spend
+  - [x] Platform profit
+  - [x] Publisher earnings
+  - [x] Top-ups
+- [x] Active campaigns, active sites
+- [x] **Waiting for action** counts with links:
+  - [x] Advertisers to approve
+  - [x] Publishers to approve
+  - [x] Sites to approve
+  - [x] Ads to review
+  - [x] KYC to review
+  - [x] Refunds
+  - [x] Payouts
+  - [x] Fraud alerts
+- [x] Invalid traffic %
+- [x] Charts
 
 ### ADM-02 · User management · M · Needs: AUTH-05, UI-04
 

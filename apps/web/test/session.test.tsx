@@ -155,6 +155,17 @@ function mockApi(user: Me | null) {
         return user ? json(token()) : json({ code: 'UNAUTHORIZED', message: 'Please log in' }, 401);
       if (url.endsWith('/me')) return json(user);
       if (url.endsWith('/me/summary')) return json({ wallet: { availablePaise: 12_345 } });
+      if (url.endsWith('/advertiser/dashboard'))
+        return json({
+          walletPaise: 12_345,
+          lowBalanceAlertPaise: null,
+          today: { spendPaise: 0, impressions: 0, viewableImpressions: 0, clicks: 0 },
+          last30: [],
+          activeCampaigns: [],
+          adsInReview: 0,
+          alerts: [],
+          lastUpdated: null,
+        });
       if (url.includes('/notifications/unread-count')) return json({ unread: 3 });
       if (url.includes('/advertiser/profile')) return json(null);
       return json({});

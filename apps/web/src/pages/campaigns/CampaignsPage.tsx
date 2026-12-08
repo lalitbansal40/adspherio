@@ -14,6 +14,7 @@ import { PageHeader } from '@/layouts/PanelLayout';
 import { apiList } from '@/lib/api/client';
 import { FORMAT_LABELS, PRICING_LABELS, campaignKeys, rupees } from '@/lib/campaigns';
 import { formatDate } from '@/lib/format';
+import { countOf, percentOf } from '@/lib/reports';
 
 const STATUSES: CampaignStatus[] = [
   'draft',
@@ -48,7 +49,7 @@ export function BudgetBar({
   );
 }
 
-/** CMP-03 (basic list until M7 adds the numbers): the advertiser's campaigns. */
+/** CMP-03: the advertiser's campaigns with their numbers since the start (M7). */
 export function CampaignsPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -57,6 +58,7 @@ export function CampaignsPage() {
     q?: string;
     status?: string | undefined;
     format?: string | undefined;
+    sort?: string | undefined;
   }>({ page: 1, status: params.get('status') ?? undefined });
   const list = useQuery({
     queryKey: campaignKeys.list(query),
@@ -67,6 +69,7 @@ export function CampaignsPage() {
     {
       key: 'name',
       header: 'Campaign',
+      sortKey: 'name',
       cell: (row) => (
         <div>
           <p className="font-medium text-brand-navy">{row.name}</p>
@@ -77,12 +80,47 @@ export function CampaignsPage() {
         </div>
       ),
     },
-    { key: 'status', header: 'Status', cell: (row) => <StatusBadge status={row.status} /> },
-    { key: 'budget', header: 'Budget used', cell: (row) => <BudgetBar campaign={row} /> },
+    {
+      key: 'status',
+      header: 'Status',
+      sortKey: 'status',
+      cell: (row) => <StatusBadge status={row.status} />,
+    },
+    {
+      key: 'impressions',
+      header: 'Impressions',
+      align: 'right',
+      cell: (row) => <span className="tabular-nums">{countOf(row.performance?.impressions)}</span>,
+    },
+    {
+      key: 'clicks',
+      header: 'Clicks',
+      align: 'right',
+      cell: (row) => (
+        <span className="tabular-nums">
+          {row.format === 'video'
+            ? `${countOf(row.performance?.videoViews)} views`
+            : countOf(row.performance?.clicks)}
+        </span>
+      ),
+    },
+    {
+      key: 'ctr',
+      header: 'CTR',
+      align: 'right',
+      cell: (row) => <span className="tabular-nums">{percentOf(row.performance?.ctr)}</span>,
+    },
+    {
+      key: 'budget',
+      header: 'Budget used',
+      sortKey: 'spentPaise',
+      cell: (row) => <BudgetBar campaign={row} />,
+    },
     { key: 'daily', header: 'Daily', align: 'right', cell: (row) => rupees(row.dailyBudgetPaise) },
     {
       key: 'dates',
       header: 'Dates',
+      sortKey: 'startAt',
       cell: (row) =>
         row.startAt
           ? `${formatDate(row.startAt)} → ${row.endAt ? formatDate(row.endAt) : 'open'}`
@@ -130,6 +168,8 @@ export function CampaignsPage() {
           onSearchChange={(q) => setQuery({ ...query, q, page: 1 })}
           searchPlaceholder="Search campaigns"
           onPageChange={(page) => setQuery({ ...query, page })}
+          sort={query.sort}
+          onSortChange={(sort) => setQuery({ ...query, sort, page: 1 })}
           filters={
             <>
               <Combobox

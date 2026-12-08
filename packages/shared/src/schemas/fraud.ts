@@ -90,3 +90,45 @@ export const earningsHoldSchema = z.strictObject({
   hold: z.boolean(),
   reason: z.string().trim().min(5, 'Say why').max(2_000).optional(),
 });
+
+/** Fraud dashboard (FRD-06). */
+export interface TrafficRow {
+  id: string;
+  label: string;
+  impressions: number;
+  invalidImpressions: number;
+  clicks: number;
+  invalidClicks: number;
+  invalidRate: number | null;
+}
+
+export interface FraudOverview {
+  days: number;
+  totals: {
+    impressions: number;
+    invalidImpressions: number;
+    clicks: number;
+    invalidClicks: number;
+    invalidRate: number | null;
+  };
+  trend: {
+    date: string;
+    impressions: number;
+    invalidImpressions: number;
+    invalidRate: number | null;
+  }[];
+  sites: (TrafficRow & { publisherId: string; status: string })[];
+  publishers: (TrafficRow & { earningsHold: { reason: string; at: string } | null })[];
+  /** Last 24 hours, from the raw events. IP hashes only (never raw IPs). */
+  suspiciousIps: { ipHash: string; invalidEvents: number; reasons: string[]; sites: number }[];
+  alerts: {
+    id: string;
+    type: string;
+    severity: string;
+    siteId: string | null;
+    site: string | null;
+    metrics: Record<string, unknown>;
+    status: string;
+    createdAt: string;
+  }[];
+}

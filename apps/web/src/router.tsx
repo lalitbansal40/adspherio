@@ -34,6 +34,7 @@ const status = () => import('./pages/account/StatusPages');
 const settings = () => import('./pages/settings/SettingsPages');
 const homes = () => import('./pages/home/HomePages');
 const adminSites = () => import('./pages/admin/AdminSitesPage');
+const reports = () => import('./pages/reports/ReportsPage');
 const adminAds = () => import('./pages/admin/AdminAdsPage');
 const adminCampaigns = () => import('./pages/admin/AdminCampaignsPage');
 const campaignsList = () => import('./pages/campaigns/CampaignsPage');
@@ -207,6 +208,11 @@ export const routes: RouteObject[] = [
                     ...title('Notifications'),
                   },
                   {
+                    path: 'downloads/:exportId',
+                    ...page(() => import('./pages/reports/DownloadPage'), 'DownloadPage'),
+                    ...title('Download'),
+                  },
+                  {
                     path: 'settings',
                     ...page(settings, 'SettingsLayout'),
                     ...title('Settings'),
@@ -233,6 +239,11 @@ export const routes: RouteObject[] = [
                     element: <RequireRole roles={['advertiser']} />,
                     children: [
                       { path: 'advertiser', ...page(homes, 'AdvertiserHome'), ...title('Home') },
+                      {
+                        path: 'advertiser/reports',
+                        ...page(reports, 'AdvertiserReportsPage'),
+                        ...title('Reports'),
+                      },
                       {
                         path: 'advertiser/campaigns',
                         ...title('Campaigns'),
@@ -279,6 +290,11 @@ export const routes: RouteObject[] = [
                     element: <RequireRole roles={['publisher']} />,
                     children: [
                       { path: 'publisher', ...page(homes, 'PublisherHome'), ...title('Home') },
+                      {
+                        path: 'publisher/reports',
+                        ...page(reports, 'PublisherReportsPage'),
+                        ...title('Reports'),
+                      },
                       {
                         path: 'publisher/sites',
                         ...title('Websites'),
@@ -365,6 +381,16 @@ export const routes: RouteObject[] = [
                             ...title('Campaign'),
                           },
                         ],
+                      },
+                      {
+                        path: 'reports',
+                        ...page(reports, 'AdminReportsPage'),
+                        ...title('Platform reports'),
+                      },
+                      {
+                        path: 'fraud',
+                        ...page(() => import('./pages/admin/AdminFraudPage'), 'AdminFraudPage'),
+                        ...title('Fraud'),
                       },
                       {
                         path: 'blocklist',

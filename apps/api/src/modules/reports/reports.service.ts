@@ -97,8 +97,34 @@ function groupKey(groupBy: ReportGroupBy): unknown {
       return '$device';
     case 'os':
       return '$os';
+    case 'format':
+    case 'pricingModel':
+      // Grouped by campaign first; the campaign's format or pricing is looked up afterwards.
+      return '$campaignId';
   }
 }
+
+/** Format and pricing live on the campaign: regroup the per-campaign rows by that field. */
+const viaCampaign = (
+  field: 'format' | 'pricingModel',
+  sums: Record<string, unknown>,
+): PipelineStage[] => [
+  {
+    $lookup: {
+      from: 'campaigns',
+      localField: '_id',
+      foreignField: '_id',
+      pipeline: [{ $project: { [field]: 1 } }],
+      as: 'campaign',
+    },
+  },
+  {
+    $group: {
+      _id: { $ifNull: [{ $first: `$campaign.${field}` }, 'unknown'] },
+      ...Object.fromEntries(Object.keys(sums).map((key) => [key, { $sum: `$${key}` }])),
+    },
+  },
+];
 
 const div = (a: number, b: number) => (b > 0 ? a / b : null);
 
@@ -257,9 +283,34 @@ async function labelsFor(groupBy: ReportGroupBy, keys: string[]): Promise<Map<st
     case 'os':
       for (const key of keys) map.set(key, OS_LABEL[key] ?? key);
       break;
+    case 'format':
+      for (const key of keys) map.set(key, { banner: 'Banner', video: 'Video' }[key] ?? 'Unknown');
+      break;
+    case 'pricingModel':
+      for (const key of keys)
+        map.set(
+          key,
+          { cpm: 'CPM (per 1,000 impressions)', cpc: 'CPC (per click)', cpv: 'CPV (per view)' }[
+            key
+          ] ?? 'Unknown',
+        );
+      break;
   }
+  // Rows can outlive what they point to (a deleted draft, a removed unit): never show raw ids.
+  const removed = REMOVED_LABEL[groupBy];
+  if (removed)
+    for (const key of keys) if (!map.has(key)) map.set(key, `${removed} (${key.slice(-6)})`);
   return map;
 }
+
+const REMOVED_LABEL: Partial<Record<ReportGroupBy, string>> = {
+  campaign: 'Removed campaign',
+  ad: 'Removed ad',
+  site: 'Removed website',
+  unit: 'Removed ad unit',
+  advertiser: 'Advertiser without a profile',
+  publisher: 'Publisher without a profile',
+};
 
 /** The scope and filters as a `$match` on rollup rows. */
 function matchFor(query: ReportQueryInput, scope: ReportScope): Record<string, unknown> {
@@ -336,6 +387,9 @@ export async function runReport(
   const pipeline: PipelineStage[] = [
     { $match: match },
     { $group: { _id: groupKey(query.groupBy), ...sums } },
+    ...(query.groupBy === 'format' || query.groupBy === 'pricingModel'
+      ? viaCampaign(query.groupBy, sums)
+      : []),
     {
       $facet: {
         rows: [

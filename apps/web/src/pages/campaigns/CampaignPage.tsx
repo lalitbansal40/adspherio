@@ -36,6 +36,7 @@ import {
   budgetFrom,
   targetingFrom,
 } from './CampaignWizard';
+import { CampaignPerformance } from './CampaignPerformance';
 import { BudgetBar } from './CampaignsPage';
 import { DeliveryStats } from './DeliveryStats';
 import { TargetingEditor } from './TargetingEditor';
@@ -308,11 +309,11 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
                 <BudgetBar campaign={campaign} />
                 <DeliveryStats campaignId={campaign.id} pricingModel={campaign.pricingModel} />
                 <p className="mt-3 text-sm text-muted-foreground">
-                  Spend is taken from your wallet every minute as ads run. Charts and breakdowns
-                  arrive with reports.
+                  Spend is taken from your wallet every minute as ads run.
                 </p>
               </CardContent>
             </Card>
+            <CampaignPerformance campaignId={campaign.id} pricingModel={campaign.pricingModel} />
             <Card>
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle>Setup</CardTitle>

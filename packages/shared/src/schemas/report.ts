@@ -18,6 +18,9 @@ export const REPORT_GROUP_BYS = [
   'city',
   'device',
   'os',
+  /** Admins: by ad format and pricing model (RPT-04), through the campaign. */
+  'format',
+  'pricingModel',
 ] as const;
 export type ReportGroupBy = (typeof REPORT_GROUP_BYS)[number];
 

@@ -1,20 +1,23 @@
 /**
- * First home pages for each role. They show what works today and what comes next; the full
- * dashboards arrive with reports (RPT, PUB-06).
+ * Home dashboards (RPT-07, PUB-06, ADM-01): one request per page, refreshed every minute
+ * (RPT-05). New accounts also see their next steps.
  */
-import type { AdminUserListItem, CampaignInfo, SiteInfo } from '@adspherio/shared';
+import type {
+  AdminDashboard,
+  AdvertiserDashboard,
+  DashboardAlert,
+  PublisherDashboard,
+  SiteInfo,
+} from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
 import {
+  AlertTriangle,
   CheckCircle2,
   ChevronRight,
-  Globe,
   Circle,
-  Clock,
-  IndianRupee,
-  Megaphone,
-  MonitorSmartphone,
+  Info,
   ShieldCheck,
-  Wallet,
+  XCircle,
 } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -22,20 +25,18 @@ import { useCurrentUser } from '@/app/guards';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Money } from '@/components/ui/money';
+import { AreaChart, LineChart } from '@/components/ui/charts';
 import { StatCard } from '@/components/ui/stat-card';
 import { PageHeader } from '@/layouts/PanelLayout';
-import { apiList, apiRequest } from '@/lib/api/client';
+import { apiRequest } from '@/lib/api/client';
+import { REFRESH_MS, countOf, lastUpdatedText, percentOf, rupeesOf, shortDay } from '@/lib/reports';
+import { cn } from '@/lib/utils';
 
-interface Summary {
-  wallet?: { availablePaise: number };
-  earnings?: { pendingPaise: number; availablePaise: number };
-}
-
-function useSummary() {
+function useDashboard<T>(path: string) {
   return useQuery({
-    queryKey: ['me', 'summary'],
-    queryFn: () => apiRequest<Summary>('/me/summary'),
+    queryKey: ['dashboard', path],
+    queryFn: () => apiRequest<T>(path),
+    refetchInterval: REFRESH_MS,
   });
 }
 
@@ -44,6 +45,7 @@ function NextSteps({
 }: {
   steps: { label: string; done?: boolean; soon?: string; to?: string }[];
 }) {
+  if (steps.every((step) => step.done)) return null;
   return (
     <Card>
       <CardHeader>
@@ -99,65 +101,182 @@ function TwoFactorTip() {
   );
 }
 
+const ALERT_ICON = { info: Info, warning: AlertTriangle, error: XCircle } as const;
+const ALERT_STYLE = {
+  info: 'border-info/30 bg-info/5',
+  warning: 'border-warning/40 bg-warning/5',
+  error: 'border-error/40 bg-error/5',
+} as const;
+
+function Alerts({ alerts }: { alerts: DashboardAlert[] | undefined }) {
+  if (!alerts?.length) return null;
+  return (
+    <ul className="mb-6 space-y-2" aria-label="Alerts">
+      {alerts.map((alert) => {
+        const Icon = ALERT_ICON[alert.level];
+        return (
+          <li
+            key={`${alert.kind}:${alert.text}`}
+            className={cn(
+              'flex items-start gap-3 rounded-card border p-3 text-sm',
+              ALERT_STYLE[alert.level],
+            )}
+          >
+            <Icon className="mt-0.5 size-4 shrink-0" />
+            <span className="flex-1 text-brand-navy">{alert.text}</span>
+            {alert.link ? (
+              <Link
+                to={alert.link}
+                className="shrink-0 font-medium text-brand-blue hover:underline"
+              >
+                Open
+              </Link>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Updated({ iso }: { iso: string | null | undefined }) {
+  return <p className="mb-4 text-xs text-muted-foreground">{lastUpdatedText(iso)}</p>;
+}
+
+const firstName = (name: string) => name.split(' ')[0] ?? name;
+
+// --- RPT-07 ---------------------------------------------------------------------------------
+
 export function AdvertiserHome() {
   const me = useCurrentUser();
-  const summary = useSummary();
-  const campaigns = useQuery({
-    queryKey: ['advertiser', 'campaigns', 'home'],
-    queryFn: () => apiList<CampaignInfo>('/advertiser/campaigns', { query: { limit: 100 } }),
-  });
-  const items = campaigns.data?.items;
-  const list = Array.isArray(items) ? items : [];
-  const running = list.filter((campaign) => campaign.status === 'active').length;
-  const funded = (summary.data?.wallet?.availablePaise ?? 0) > 0;
-  const submitted = list.some((campaign) => campaign.status !== 'draft');
+  const dash = useDashboard<AdvertiserDashboard>('/advertiser/dashboard');
+  const data = dash.data;
+  const loading = dash.isPending;
   return (
     <>
       <PageHeader
-        title={`Welcome, ${me.name.split(' ')[0] ?? me.name}`}
-        description="Your advertiser account is active."
+        title={`Welcome, ${firstName(me.name)}`}
+        description="Today's numbers, your wallet and your running campaigns."
         actions={
           <Button asChild>
             <Link to="/advertiser/campaigns/new">New campaign</Link>
           </Button>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <Updated iso={data?.lastUpdated} />
+      <Alerts alerts={data?.alerts} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Wallet balance"
-          icon={Wallet}
-          loading={summary.isPending}
-          value={<Money paise={summary.data?.wallet?.availablePaise ?? 0} />}
+          loading={loading}
+          value={rupeesOf(data?.walletPaise)}
+          hint={
+            <Link to="/advertiser/wallet" className="font-medium text-brand-blue hover:underline">
+              Add funds
+            </Link>
+          }
         />
-        <Link
-          to="/advertiser/campaigns?status=active"
-          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <StatCard
-            label="Running campaigns"
-            icon={Megaphone}
-            loading={campaigns.isPending}
-            value={running}
-            hint={`${list.length.toString()} in total`}
-          />
-        </Link>
+        <StatCard label="Spend today" loading={loading} value={rupeesOf(data?.today.spendPaise)} />
         <StatCard
-          label="Spend today"
-          icon={IndianRupee}
-          value={<Money paise={0} />}
-          hint="Reports arrive soon"
+          label="Impressions today"
+          loading={loading}
+          value={countOf(data?.today.impressions)}
         />
+        <StatCard label="Clicks today" loading={loading} value={countOf(data?.today.clicks)} />
+      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Last 30 days</CardTitle>
+            <CardDescription>
+              <Link to="/advertiser/reports" className="text-brand-blue hover:underline">
+                Open reports
+              </Link>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AreaChart
+              data={(data?.last30 ?? []).map((point) => ({
+                x: shortDay(point.date),
+                spend: Math.round(point.spendPaise) / 100,
+              }))}
+              xKey="x"
+              series={[{ key: 'spend', label: 'Spend (₹)' }]}
+              formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Running campaigns</CardTitle>
+            <CardDescription>
+              {data?.adsInReview
+                ? `${String(data.adsInReview)} ad${data.adsInReview === 1 ? '' : 's'} waiting for review`
+                : 'Budget used so far'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {(data?.activeCampaigns ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No campaign is running right now.</p>
+            ) : (
+              <ul className="space-y-4">
+                {(data?.activeCampaigns ?? []).map((campaign) => {
+                  const used = campaign.totalBudgetPaise
+                    ? Math.min(
+                        100,
+                        Math.round((campaign.spentPaise / campaign.totalBudgetPaise) * 100),
+                      )
+                    : 0;
+                  return (
+                    <li key={campaign.id} className="text-sm">
+                      <Link
+                        to={`/advertiser/campaigns/${campaign.id}`}
+                        className="font-medium text-brand-navy hover:underline"
+                      >
+                        {campaign.name}
+                      </Link>
+                      <div
+                        className="mt-1 h-1.5 rounded-full bg-brand-light-blue"
+                        role="progressbar"
+                        aria-valuenow={used}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${campaign.name} budget used`}
+                      >
+                        <div
+                          className="h-full rounded-full bg-brand-blue"
+                          style={{ width: `${String(used)}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {rupeesOf(campaign.spentPaise)} of {rupeesOf(campaign.totalBudgetPaise)} ·{' '}
+                        {rupeesOf(campaign.todaySpentPaise)} today
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <NextSteps
           steps={[
             { label: 'Create your account', done: true },
             { label: 'Get approved', done: true },
-            { label: 'Add funds to your wallet', done: funded, to: '/advertiser/wallet' },
             {
-              label: 'Create your first campaign',
-              done: submitted,
-              to: list.length ? '/advertiser/campaigns' : '/advertiser/campaigns/new',
+              label: 'Add funds to your wallet',
+              done:
+                (data?.walletPaise ?? 0) > 0 || (data?.last30 ?? []).some((p) => p.spendPaise > 0),
+              to: '/advertiser/wallet',
+            },
+            {
+              label: 'Start your first campaign',
+              done:
+                (data?.activeCampaigns.length ?? 0) > 0 ||
+                (data?.last30 ?? []).some((p) => p.impressions > 0),
+              to: '/advertiser/campaigns/new',
             },
           ]}
         />
@@ -167,46 +286,138 @@ export function AdvertiserHome() {
   );
 }
 
+// --- PUB-06 ---------------------------------------------------------------------------------
+
 export function PublisherHome() {
   const me = useCurrentUser();
-  const summary = useSummary();
+  const dash = useDashboard<PublisherDashboard>('/publisher/dashboard');
   const sites = useQuery({
     queryKey: ['publisher', 'sites'],
     queryFn: () => apiRequest<SiteInfo[]>('/publisher/sites'),
   });
+  const data = dash.data;
+  const loading = dash.isPending;
   const list = sites.data ?? [];
   const approved = list.filter((site) => site.status === 'approved').length;
   return (
     <>
       <PageHeader
-        title={`Welcome, ${me.name.split(' ')[0] ?? me.name}`}
-        description="Your publisher account is active."
+        title={`Welcome, ${firstName(me.name)}`}
+        description="Estimated earnings, traffic and your best ad units."
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <Updated iso={data?.lastUpdated} />
+      <Alerts alerts={data?.alerts} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Earnings (pending)"
-          icon={Clock}
-          loading={summary.isPending}
-          value={<Money paise={summary.data?.earnings?.pendingPaise ?? 0} />}
+          label="Earnings today"
+          loading={loading}
+          value={rupeesOf(data?.earnings.todayPaise)}
+          hint="Estimated"
         />
         <StatCard
-          label="Available for payout"
-          icon={IndianRupee}
-          loading={summary.isPending}
-          value={<Money paise={summary.data?.earnings?.availablePaise ?? 0} />}
+          label="Yesterday"
+          loading={loading}
+          value={rupeesOf(data?.earnings.yesterdayPaise)}
         />
-        <Link
-          to="/publisher/sites"
-          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <StatCard
-            label="Websites"
-            icon={Globe}
-            loading={sites.isPending}
-            value={list.length}
-            hint={`${approved} approved`}
-          />
-        </Link>
+        <StatCard
+          label="Last 7 days"
+          loading={loading}
+          value={rupeesOf(data?.earnings.last7Paise)}
+        />
+        <StatCard
+          label="This month"
+          loading={loading}
+          value={rupeesOf(data?.earnings.monthPaise)}
+        />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard
+          label="Impressions (7 days)"
+          loading={loading}
+          value={countOf(data?.last7.impressions)}
+        />
+        <StatCard label="Clicks (7 days)" loading={loading} value={countOf(data?.last7.clicks)} />
+        <StatCard label="CTR" loading={loading} value={percentOf(data?.last7.ctr)} />
+        <StatCard
+          label="eCPM"
+          loading={loading}
+          value={rupeesOf(data?.last7.ecpmPaise)}
+          hint="Per 1,000 impressions"
+        />
+        <StatCard
+          label="Fill rate"
+          loading={loading}
+          value={percentOf(data?.last7.fillRate)}
+          hint="Requests with a paid ad"
+        />
+      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Earnings, last 30 days</CardTitle>
+            <CardDescription>
+              <Link to="/publisher/reports" className="text-brand-blue hover:underline">
+                Open reports
+              </Link>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AreaChart
+              data={(data?.last30 ?? []).map((point) => ({
+                x: shortDay(point.date),
+                earnings: Math.round(point.publisherRevenuePaise) / 100,
+              }))}
+              xKey="x"
+              series={[{ key: 'earnings', label: 'Earnings (₹)' }]}
+              formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Balance</CardTitle>
+            <CardDescription>
+              Earnings are final after the monthly invalid-traffic review.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <dl className="space-y-2 text-sm">
+              {[
+                ['Pending', data?.balance.pendingPaise],
+                ['Available for payout', data?.balance.availablePaise],
+                ['On hold', data?.balance.onHoldPaise],
+                ['Paid', data?.balance.paidPaise],
+              ].map(([label, value]) => (
+                <div key={label as string} className="flex justify-between">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium tabular-nums">
+                    {rupeesOf(value as number | undefined)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+        <TopList
+          title="Top websites (7 days)"
+          rows={(data?.topSites ?? []).map((row) => ({
+            id: row.id,
+            label: row.label,
+            sub: `${countOf(row.impressions)} impressions`,
+            value: rupeesOf(row.earningsPaise),
+          }))}
+        />
+        <TopList
+          title="Top ad units (7 days)"
+          rows={(data?.topUnits ?? []).map((row) => ({
+            id: row.id,
+            label: row.label,
+            sub: `${row.site} · ${countOf(row.impressions)} impressions`,
+            value: rupeesOf(row.earningsPaise),
+          }))}
+        />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <NextSteps
@@ -225,7 +436,6 @@ export function PublisherHome() {
               done: list.some((site) => site.adUnitCount > 0),
               to: '/publisher/install-guide',
             },
-            { label: 'Complete KYC before your first payout', soon: 'Coming soon' },
           ]}
         />
         <TwoFactorTip />
@@ -234,83 +444,169 @@ export function PublisherHome() {
   );
 }
 
-function usePendingCount(role: 'advertiser' | 'publisher') {
-  return useQuery({
-    queryKey: ['admin', 'users', role, 'pending-count'],
-    queryFn: () =>
-      apiList<AdminUserListItem>('/admin/users', {
-        query: { role, status: 'pending_approval', limit: 1 },
-      }),
-    select: (result) => result.meta.total,
-  });
+function TopList({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: { id: string; label: string; sub: string; value: string }[];
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No earnings yet. Numbers show up a minute or two after ads are shown.
+          </p>
+        ) : (
+          <ul className="divide-y text-sm">
+            {rows.map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 py-2">
+                <span>
+                  <span className="font-medium text-brand-navy">{row.label}</span>
+                  <span className="block text-xs text-muted-foreground">{row.sub}</span>
+                </span>
+                <span className="font-medium tabular-nums">{row.value}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
+// --- ADM-01 ---------------------------------------------------------------------------------
+
 export function AdminHome() {
-  const advertisers = usePendingCount('advertiser');
-  const publishers = usePendingCount('publisher');
-  const ads = useQuery({
-    queryKey: ['admin', 'ads', 'queue-count'],
-    queryFn: () => apiRequest<{ count: number }>('/admin/ads/queue-count'),
-    select: (result) => result.count,
-  });
-  const sites = useQuery({
-    queryKey: ['admin', 'sites', 'pending-count'],
-    queryFn: () =>
-      apiList<SiteInfo>('/admin/sites', { query: { status: 'pending_approval', limit: 1 } }),
-    select: (result) => result.meta.total,
-  });
+  const dash = useDashboard<AdminDashboard>('/admin/dashboard');
+  const data = dash.data;
+  const loading = dash.isPending;
+  const waiting: { label: string; value: number | undefined; to?: string; soon?: string }[] = [
+    {
+      label: 'Advertisers to approve',
+      value: data?.waiting.advertisers,
+      to: '/admin/advertisers?status=pending_approval',
+    },
+    {
+      label: 'Publishers to approve',
+      value: data?.waiting.publishers,
+      to: '/admin/publishers?status=pending_approval',
+    },
+    { label: 'Websites to approve', value: data?.waiting.sites, to: '/admin/sites' },
+    { label: 'Ads to review', value: data?.waiting.ads, to: '/admin/ads' },
+    { label: 'Fraud alerts', value: data?.waiting.fraudAlerts, to: '/admin/fraud' },
+    { label: 'KYC to review', value: data?.waiting.kyc, soon: 'With payouts' },
+    { label: 'Refund requests', value: data?.waiting.refunds, soon: 'With payouts' },
+    { label: 'Payouts to approve', value: data?.waiting.payouts, soon: 'With payouts' },
+  ];
   return (
     <>
       <PageHeader
         title="Admin dashboard"
-        description="Accounts waiting for you, and quick links."
+        description="Money, activity and everything waiting for you."
       />
+      <Updated iso={data?.lastUpdated} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Ad spend today"
+          loading={loading}
+          value={rupeesOf(data?.today.spendPaise)}
+          hint={`This month ${rupeesOf(data?.month.spendPaise)}`}
+        />
+        <StatCard
+          label="Platform revenue today"
+          loading={loading}
+          value={rupeesOf(data?.today.platformRevenuePaise)}
+          hint={`This month ${rupeesOf(data?.month.platformRevenuePaise)}`}
+        />
+        <StatCard
+          label="Publisher earnings today"
+          loading={loading}
+          value={rupeesOf(data?.today.publisherRevenuePaise)}
+          hint={`This month ${rupeesOf(data?.month.publisherRevenuePaise)}`}
+        />
+        <StatCard
+          label="Top-ups today"
+          loading={loading}
+          value={rupeesOf(data?.today.topupsPaise)}
+          hint={`This month ${rupeesOf(data?.month.topupsPaise)}`}
+        />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Running campaigns"
+          loading={loading}
+          value={countOf(data?.activeCampaigns)}
+        />
+        <StatCard label="Approved websites" loading={loading} value={countOf(data?.activeSites)} />
         <Link
-          to="/admin/advertisers?status=pending_approval"
+          to="/admin/fraud"
           className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
         >
           <StatCard
-            label="Advertisers waiting for approval"
-            icon={Megaphone}
-            loading={advertisers.isPending}
-            value={advertisers.data ?? 0}
-            hint="Open the list"
+            label="Invalid traffic (7 days)"
+            loading={loading}
+            value={percentOf(data?.invalidRate7, 1)}
+            hint="Open the fraud dashboard"
           />
         </Link>
-        <Link
-          to="/admin/publishers?status=pending_approval"
-          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <StatCard
-            label="Publishers waiting for approval"
-            icon={MonitorSmartphone}
-            loading={publishers.isPending}
-            value={publishers.data ?? 0}
-            hint="Open the list"
-          />
-        </Link>
-        <Link
-          to="/admin/sites"
-          className="rounded-card focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <StatCard
-            label="Websites waiting for approval"
-            icon={Globe}
-            loading={sites.isPending}
-            value={sites.data ?? 0}
-            hint="Open the queue"
-          />
-        </Link>
-        <Link to="/admin/ads" className="rounded-card focus-visible:ring-2 focus-visible:ring-ring">
-          <StatCard
-            label="Ads waiting for review"
-            icon={ShieldCheck}
-            loading={ads.isPending}
-            value={ads.data ?? 0}
-            hint="Open the review queue"
-          />
-        </Link>
+      </div>
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Last 30 days</CardTitle>
+            <CardDescription>
+              <Link to="/admin/reports" className="text-brand-blue hover:underline">
+                Open platform reports
+              </Link>
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <LineChart
+              data={(data?.last30 ?? []).map((point) => ({
+                x: shortDay(point.date),
+                spend: Math.round(point.spendPaise) / 100,
+                profit: Math.round(point.platformRevenuePaise) / 100,
+              }))}
+              xKey="x"
+              series={[
+                { key: 'spend', label: 'Ad spend (₹)' },
+                { key: 'profit', label: 'Platform revenue (₹)' },
+              ]}
+              formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Waiting for action</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y text-sm">
+              {waiting.map((item) => (
+                <li key={item.label} className="flex items-center justify-between gap-2 py-2">
+                  {item.to ? (
+                    <Link to={item.to} className="text-brand-navy hover:underline">
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">{item.label}</span>
+                  )}
+                  <span className="flex items-center gap-2">
+                    {item.soon ? <Badge variant="outline">{item.soon}</Badge> : null}
+                    <Badge variant={item.value ? 'accent' : 'outline'}>
+                      {loading ? '…' : countOf(item.value ?? 0)}
+                    </Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
       </div>
     </>
   );

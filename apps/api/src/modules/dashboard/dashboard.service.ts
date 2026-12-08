@@ -312,7 +312,7 @@ export async function publisherDashboard(
     last30: series,
     topSites: topSiteRows.map((row) => ({
       id: row._id.toString(),
-      label: domainOf.get(row._id.toString()) ?? 'Website',
+      label: domainOf.get(row._id.toString()) ?? 'Removed website',
       earningsPaise: toPaise(row.revenue),
       impressions: row.impressions,
     })),
@@ -320,7 +320,7 @@ export async function publisherDashboard(
       const unit = units.find((item) => item._id.equals(row._id));
       return {
         id: row._id.toString(),
-        label: unit?.name ?? 'Ad unit',
+        label: unit?.name ?? 'Removed ad unit',
         site: unit ? (domainOf.get(unit.siteId.toString()) ?? '') : '',
         earningsPaise: toPaise(row.revenue),
         impressions: row.impressions,

@@ -50,6 +50,7 @@ import { categoryName, useCategories } from '@/lib/sites';
 import { AdEditor } from './AdEditor';
 import { CreativePreview } from './AdPreview';
 import { SitePicker } from './SitePicker';
+import { ReachEstimatePanel } from './ReachEstimatePanel';
 import { EMPTY_TARGETING, TargetingEditor, type TargetingValue } from './TargetingEditor';
 
 const STEP_LABELS: Record<CampaignWizardStep, string> = {
@@ -876,6 +877,7 @@ function TargetingStep({
       }
     >
       <TargetingEditor value={value} onChange={setValue} />
+      <ReachEstimatePanel campaign={campaign} targeting={value} />
       <ServerErrors error={steps.error} />
     </StepCard>
   );

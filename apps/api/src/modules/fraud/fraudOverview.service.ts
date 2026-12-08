@@ -3,7 +3,7 @@
  * the most suspicious IPs and sites, open alerts, IVT spike alerts, and the publisher earnings
  * hold. Every admin action is audit logged.
  */
-import { EventType, istDayKey } from '@adspherio/shared';
+import { EventType, istDayKey, type FraudOverview } from '@adspherio/shared';
 import { Types, trusted, type Model } from 'mongoose';
 
 import { notFound } from '@/lib/errors';
@@ -23,16 +23,6 @@ const DAY = 86_400_000;
 const MIN_IMPRESSIONS = 200;
 const stats = StatsDailyModel as unknown as Model<never>;
 const events = EventModel as unknown as Model<never>;
-
-export interface TrafficRow {
-  id: string;
-  label: string;
-  impressions: number;
-  invalidImpressions: number;
-  clicks: number;
-  invalidClicks: number;
-  invalidRate: number | null;
-}
 
 interface Grouped {
   _id: Types.ObjectId;
@@ -69,37 +59,6 @@ async function trafficBy(
     { $sort: { share: -1, invalidImpressions: -1 } },
     { $limit: limit },
   ]);
-}
-
-export interface FraudOverview {
-  days: number;
-  totals: {
-    impressions: number;
-    invalidImpressions: number;
-    clicks: number;
-    invalidClicks: number;
-    invalidRate: number | null;
-  };
-  trend: {
-    date: string;
-    impressions: number;
-    invalidImpressions: number;
-    invalidRate: number | null;
-  }[];
-  sites: (TrafficRow & { publisherId: string; status: string })[];
-  publishers: (TrafficRow & { earningsHold: { reason: string; at: string } | null })[];
-  /** Last 24 hours, from the raw events. IP hashes only (never raw IPs). */
-  suspiciousIps: { ipHash: string; invalidEvents: number; reasons: string[]; sites: number }[];
-  alerts: {
-    id: string;
-    type: string;
-    severity: string;
-    siteId: string | null;
-    site: string | null;
-    metrics: Record<string, unknown>;
-    status: string;
-    createdAt: string;
-  }[];
 }
 
 export async function fraudOverview(days = 7, now = new Date()): Promise<FraudOverview> {

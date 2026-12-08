@@ -208,6 +208,14 @@ All host ports can be changed with environment variables when running `pnpm infr
   2. The site's domain must be `demo.localhost`, and the publisher's own logins from 127.0.0.1 count as self-traffic, so log the publisher out first.
   3. Add `&adspherio_test=1` for a test ad and `&adspherio_debug=1` for console logs.
 
+## Reports (M7)
+
+- **Rollups:** the worker's `stats.rollup` job adds raw events to `statsHourly` and `statsDaily` every minute, up to 30 seconds ago (`apps/api/src/modules/stats`). Requests and fill rate come from per-unit Redis counters copied into `unitStatsDaily`. Reports are at most 1–2 minutes behind.
+- **API:** `GET /api/v1/reports` (date range, grouping, filters, sort, page) is scoped by role. `GET /api/v1/reports/export` gives CSV or XLSX; over 5,000 rows the file is made in the background and a notification links to `/downloads/:id`.
+- **Dashboards:** one request per home page: `/advertiser/dashboard`, `/publisher/dashboard`, `/admin/dashboard`. The pages refresh every 60 seconds.
+- **Reconciliation:** `reconcile.daily` (01:30 IST) checks yesterday's money and notifies admins of any difference; results are in `reconciliations`.
+- **Fraud:** Admin → Fraud shows invalid traffic per site and publisher, alerts (CTR and invalid-traffic spikes, hourly), reversals and the earnings hold.
+
 ## Background jobs
 
 - The worker (`apps/api/src/worker.ts`) runs every queued job. `pnpm dev` starts it next to the API.
