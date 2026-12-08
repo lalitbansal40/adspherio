@@ -7,6 +7,8 @@ import {
   LedgerEntryType,
   buildPageMeta,
   endOfIstDay,
+  formatINR,
+  paise,
   startOfIstDay,
   type LedgerItem,
   type PageMeta,
@@ -217,6 +219,13 @@ export async function adjustWallet(
       amountPaise: input.amountPaise,
     },
     note: input.reason,
+  });
+  // NTF-03: the advertiser is told about every admin adjustment.
+  const { notify } = await import('@/modules/notifications/notification.service');
+  await notify(advertiserId, 'money.wallet_adjusted', {
+    amount: formatINR(paise(input.amountPaise)),
+    direction: input.direction,
+    reason: input.reason,
   });
   // WAL-05: a credit can resume paused campaigns; a debit can empty the wallet.
   const { onWalletChanged } = await import('@/modules/events/spend.service');

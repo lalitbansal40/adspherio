@@ -429,11 +429,16 @@ export async function verifySite(
     await refreshAdsTxt(site._id, site.domain, site.publisherId, now).catch((error: unknown) =>
       logger.warn({ err: error }, 'ads.txt check failed'),
     );
-    if (firstTime)
+    if (firstTime) {
       await notifyAdmins('admin.site_review_needed', {
         domain: site.domain,
         siteId: site._id.toString(),
       });
+      await notify(site.publisherId, 'publishing.site_verified', {
+        domain: site.domain,
+        siteId: site._id.toString(),
+      });
+    }
   }
   return {
     ok: result.ok,

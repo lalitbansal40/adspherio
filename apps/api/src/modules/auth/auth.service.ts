@@ -228,6 +228,11 @@ export async function verifyEmail(
       after: { status: update.status ?? user.status },
     },
   );
+  // NTF-03: welcome once, the first time the email is confirmed.
+  if (!user.emailVerifiedAt && (user.role === 'advertiser' || user.role === 'publisher')) {
+    const full = await UserModel.findById(user._id).select('name').lean();
+    await notify(user._id, 'account.welcome', { name: full?.name ?? 'there', role: user.role });
+  }
   return { email: user.email };
 }
 

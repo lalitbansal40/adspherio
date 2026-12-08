@@ -102,6 +102,8 @@ const userSchema = new Schema(
     /** Login lockout (AUTH-02). */
     failedLoginCount: { type: Number, required: true, default: 0, min: 0 },
     lockedUntil: { type: Date },
+    /** SEC-02: when an admin removed the personal data (the account cannot be used again). */
+    anonymisedAt: { type: Date },
     /**
      * Notification types whose emails the user switched off (NTF-01). Types are dotted names, which
      * cannot be Mongoose map keys, so a list is used. Required types are always emailed anyway.

@@ -26,7 +26,7 @@ import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model
 import { audit } from '@/modules/audit/audit.service';
 import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { KycModel } from '@/modules/kyc/kyc.model';
-import { notify } from '@/modules/notifications/notification.service';
+import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { getSettings } from '@/modules/settings/settings.service';
 import { UserModel } from '@/modules/users/user.model';
 
@@ -134,6 +134,12 @@ export async function createMonthlyPayouts(
       after: { month, created },
     });
     logger.info({ month, created }, 'payouts created');
+    const totals = await PayoutBatchModel.findById(batch._id).lean();
+    await notifyAdmins('admin.payouts_ready', {
+      month,
+      count: totals?.payoutCount ?? created,
+      net: rupees(totals?.totalNetPaise ?? 0),
+    });
   }
   return toBatchInfo((await PayoutBatchModel.findById(batch._id).lean())!);
 }

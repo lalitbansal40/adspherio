@@ -584,6 +584,172 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'account.welcome': define<{ name: string; role: 'advertiser' | 'publisher' }>({
+    label: 'Welcome',
+    category: 'account',
+    emailRequired: true,
+    audience: CUSTOMERS,
+    build: (data) => ({
+      title: `Welcome to Adspherio, ${data.name}`,
+      body:
+        data.role === 'advertiser'
+          ? 'Tell us about your business; we approve accounts within a working day.'
+          : 'Tell us about yourself and your website; we approve accounts within a working day.',
+      link: '/onboarding',
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Hi ${data.name}, your email is confirmed. Welcome to Adspherio.`,
+          data.role === 'advertiser'
+            ? 'Next, add your business details. Once we approve your account you can add funds and start your first campaign.'
+            : 'Next, add your details. Once we approve your account you can add your website and start earning from ads.',
+        ],
+        ctaLabel: 'Continue',
+      },
+    }),
+  }),
+  'publishing.site_verified': define<{ domain: string; siteId: string }>({
+    label: 'Website verified',
+    category: 'publishing',
+    emailRequired: false,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: `${data.domain} is verified`,
+      body: 'We are reviewing it now, usually within a working day.',
+      link: `/publisher/sites/${data.siteId}`,
+      level: 'success',
+      email: {
+        paragraphs: [
+          `We confirmed that you own ${data.domain}. Our team is reviewing the website, usually within a working day.`,
+        ],
+        ctaLabel: 'Open the website',
+      },
+    }),
+  }),
+  'money.refund_requested': define<{ amount: string }>({
+    label: 'Refund requested',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `We received your refund request of ${data.amount}`,
+      body: 'The amount is on hold while we review it, usually within 2–3 working days.',
+      link: '/advertiser/wallet',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `We received your request for a refund of ${data.amount}.`,
+          'The amount is on hold in your wallet while our team reviews it, usually within 2–3 working days.',
+        ],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'money.refund_approved': define<{ amount: string; method: 'razorpay' | 'manual_bank' }>({
+    label: 'Refund approved',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Your refund of ${data.amount} is approved`,
+      body:
+        data.method === 'razorpay'
+          ? 'It is on its way to the card or UPI you paid with.'
+          : 'We are sending it by bank transfer.',
+      link: '/advertiser/wallet',
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Your refund of ${data.amount} is approved.`,
+          data.method === 'razorpay'
+            ? 'It goes back to the card or UPI you paid with; banks take 5–7 working days to show it.'
+            : 'We are sending it by bank transfer and will email you the reference when it is done.',
+        ],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'money.wallet_adjusted': define<{
+    amount: string;
+    direction: 'credit' | 'debit';
+    reason: string;
+  }>({
+    label: 'Wallet adjusted',
+    category: 'money',
+    emailRequired: true,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title:
+        data.direction === 'credit'
+          ? `${data.amount} added to your wallet`
+          : `${data.amount} taken from your wallet`,
+      body: data.reason,
+      link: '/advertiser/wallet',
+      level: data.direction === 'credit' ? 'success' : 'warning',
+      email: {
+        paragraphs: [
+          data.direction === 'credit'
+            ? `Our team added ${data.amount} to your Adspherio wallet.`
+            : `Our team took ${data.amount} from your Adspherio wallet to correct it.`,
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Open wallet',
+      },
+    }),
+  }),
+  'payouts.earnings_hold': define<{ reason: string }>({
+    label: 'Earnings on hold',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: (data) => ({
+      title: 'Your earnings are on hold',
+      body: data.reason,
+      link: '/publisher/payouts',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          'Your earnings are on hold while our team reviews the traffic on your websites. Ads keep running, and nothing is lost while the review lasts.',
+        ],
+        details: [{ label: 'Reason', value: data.reason }],
+        ctaLabel: 'Open payouts',
+      },
+    }),
+  }),
+  'payouts.earnings_released': define<Record<string, never>>({
+    label: 'Earnings released',
+    category: 'payouts',
+    emailRequired: true,
+    audience: ['publisher'],
+    build: () => ({
+      title: 'Your earnings are released',
+      body: 'They go out with the next payout.',
+      link: '/publisher/payouts',
+      level: 'success',
+      email: {
+        paragraphs: ['The hold on your earnings is lifted. They go out with the next payout.'],
+        ctaLabel: 'Open payouts',
+      },
+    }),
+  }),
+  'admin.payouts_ready': define<{ month: string; count: number; net: string }>({
+    label: 'Payouts ready',
+    category: 'payouts',
+    emailRequired: false,
+    audience: ['admin'],
+    build: (data) => ({
+      title: `${data.count.toString()} payouts ready for ${data.month}`,
+      body: `${data.net} to pay`,
+      link: '/admin/finance?tab=payouts',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `${data.count.toString()} publisher payouts for ${data.month} (${data.net}) are waiting for approval.`,
+        ],
+        ctaLabel: 'Review payouts',
+      },
+    }),
+  }),
   'fraud.alert': define<{ domain: string; what: string }>({
     label: 'Fraud alert',
     category: 'publishing',

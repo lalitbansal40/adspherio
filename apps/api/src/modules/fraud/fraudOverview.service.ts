@@ -12,7 +12,7 @@ import type { RequestContext } from '@/lib/requestContext';
 import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model';
 import { audit } from '@/modules/audit/audit.service';
 import { EventModel } from '@/modules/events/event.model';
-import { notifyAdmins } from '@/modules/notifications/notification.service';
+import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { getSettings } from '@/modules/settings/settings.service';
 import { SiteModel } from '@/modules/sites/site.model';
 import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
@@ -320,6 +320,11 @@ export async function setEarningsHold(
   // PAY-01: finalised earnings not yet in a payout follow the hold.
   const { applyEarningsHold } = await import('@/modules/earnings/earnings.service');
   await applyEarningsHold(profile.userId, hold);
+  if (hold)
+    await notify(profile.userId, 'payouts.earnings_hold', {
+      reason: reason ?? 'Invalid traffic review',
+    });
+  else if (before) await notify(profile.userId, 'payouts.earnings_released', {});
   await audit(ctx, {
     action: hold ? 'publisher.earnings_hold' : 'publisher.earnings_release',
     targetType: 'user',

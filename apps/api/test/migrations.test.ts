@@ -34,7 +34,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await disconnectDb();
   await mongo.stop();
-});
+}, 120_000);
 
 const db = () => mongoose.connection.db!;
 

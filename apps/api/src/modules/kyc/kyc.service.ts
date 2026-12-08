@@ -9,6 +9,7 @@ import {
   type IfscInfo,
   type KycInfo,
   type kycSubmitSchema,
+  UPLOAD_PURPOSES,
 } from '@adspherio/shared';
 import { Types, trusted } from 'mongoose';
 import type { z } from 'zod';
@@ -16,17 +17,20 @@ import type { z } from 'zod';
 import { badRequest, conflict, notFound, serviceUnavailable } from '@/lib/errors';
 import { blindIndex, decryptField, encryptField, lastChars } from '@/lib/crypto';
 import type { RequestContext } from '@/lib/requestContext';
-import { headObject, signedDownloadUrl } from '@/lib/storage';
+import { reencodeImage } from '@/lib/images';
+import { getObjectBuffer, putObject, signedDownloadUrl } from '@/lib/storage';
 import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model';
 import { audit } from '@/modules/audit/audit.service';
 import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { wasUploadedBy } from '@/modules/uploads/uploads.owners';
+import { sniffMime } from '@/modules/uploads/uploads.rules';
 import { UserModel } from '@/modules/users/user.model';
 
 import { KycModel, type Kyc } from './kyc.model';
 
 type SubmitInput = z.output<typeof kycSubmitSchema>;
 const oid = (id: string | Types.ObjectId) => new Types.ObjectId(id.toString());
+const KYC_TYPES: readonly string[] = UPLOAD_PURPOSES.kyc_document.allowedMimeTypes;
 
 /** `ravi.k@okicici` → `ra****@okicici`. */
 export function maskUpi(upi: string): string {
@@ -139,11 +143,27 @@ export async function submitKyc(
       throw badRequest('Upload the file again', [
         { path, message: 'This file was not uploaded from your account' },
       ]);
-    const info = await headObject('private', doc.fileKey);
-    if (!info)
+    const buffer = await getObjectBuffer('private', doc.fileKey).catch(() => null);
+    if (!buffer)
       throw badRequest('Upload the file again', [
         { path, message: 'The uploaded file is missing' },
       ]);
+    // SEC-07: the file must really be a PDF, JPG or PNG; photos are re-encoded without metadata.
+    const mime = sniffMime(buffer.subarray(0, 16));
+    if (!mime || !KYC_TYPES.includes(mime))
+      throw badRequest('Use a PDF, JPG or PNG file', [
+        { path, message: 'This file type is not accepted' },
+      ]);
+    let bytes = buffer.length;
+    if (mime !== 'application/pdf') {
+      const clean = await reencodeImage(buffer, mime, { orient: true }).catch(() => null);
+      if (!clean)
+        throw badRequest('Upload the file again', [
+          { path, message: 'The image could not be read' },
+        ]);
+      await putObject('private', doc.fileKey, clean, mime);
+      bytes = clean.length;
+    }
     // One document per type: a new upload replaces the old one.
     const at = documents.findIndex((item) => item.type === doc.type);
     const stored: StoredDoc = {
@@ -151,8 +171,8 @@ export async function submitKyc(
       file: {
         bucket: 'private',
         key: doc.fileKey,
-        mime: info.contentType ?? 'application/octet-stream',
-        bytes: info.size,
+        mime,
+        bytes,
       },
       uploadedAt: new Date(),
     };

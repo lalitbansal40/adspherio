@@ -283,6 +283,8 @@ export async function getUserDetail(userId: string) {
       suspension: user.suspension
         ? { reason: user.suspension.reason, at: user.suspension.at.toISOString() }
         : null,
+      /** SEC-02: set once the personal data is removed; nothing more can be done to the account. */
+      anonymisedAt: user.anonymisedAt?.toISOString() ?? null,
     },
     notes: notes.map((note) => ({
       id: note._id.toString(),
@@ -416,9 +418,10 @@ export async function getUserDetail(userId: string) {
 async function loadTarget(userId: string, ctx: RequestContext) {
   if (!Types.ObjectId.isValid(userId)) throw notFound('User not found');
   const user = await UserModel.findById(userId).select(
-    'role status name email isSuperAdmin suspension rejection',
+    'role status name email isSuperAdmin suspension rejection anonymisedAt',
   );
   if (!user) throw notFound('User not found');
+  if (user.anonymisedAt) throw badRequest('This account is anonymised and cannot be changed');
   if (ctx.actorId && user._id.toString() === ctx.actorId)
     throw forbidden('You cannot do this to your own account');
   return user;

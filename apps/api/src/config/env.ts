@@ -15,6 +15,11 @@ const baseSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_ENV: z.enum(['local', 'test', 'staging', 'production']).default('local'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  /**
+   * What this API process serves (plan 11 H8): `all` (default), `app` (the web app's /api/v1 and
+   * webhooks) or `ads` (only the ad server /ad/v1). Lets the ad server scale on its own later.
+   */
+  API_ROLE: z.enum(['all', 'app', 'ads']).default('all'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   API_PUBLIC_URL: z.url(),
   /** Public origin of the ad server (`ads.` domain, SRV-01). Empty = API_PUBLIC_URL. */

@@ -1,6 +1,7 @@
 /** Plan 10 batch 1: refunds, earnings stages, KYC, payouts, statements and the finance centre. */
 import { EarningStage, KycStatus, LedgerEntryType, Role, istMonthKey } from '@adspherio/shared';
 import mongoose from 'mongoose';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -327,7 +328,12 @@ describe('earnings stages (PAY-01)', () => {
 describe.skipIf(!redisUp || !s3Up)('KYC (PAY-02, PAY-03)', () => {
   async function uploaded(userId: string, name: string) {
     const key = `kyc/2026/12/${new mongoose.Types.ObjectId().toString()}-${name}.png`;
-    await putObject('private', key, Buffer.from('fake-image'), 'image/png');
+    const png = await sharp({
+      create: { width: 40, height: 20, channels: 3, background: '#2251cc' },
+    })
+      .png()
+      .toBuffer();
+    await putObject('private', key, png, 'image/png');
     await rememberUploadOwner(key, userId, true);
     stored.push(key);
     return key;

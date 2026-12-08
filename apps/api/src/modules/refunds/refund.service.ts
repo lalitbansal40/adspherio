@@ -101,6 +101,7 @@ export async function requestRefund(
     after: { amountPaise: input.amountPaise },
     note: input.reason,
   });
+  await notify(id, 'money.refund_requested', { amount: rupees(input.amountPaise) });
   const user = await UserModel.findById(id).select('name').lean();
   await notifyAdmins('admin.refund_requested', {
     advertiser: user?.name ?? 'An advertiser',
@@ -164,6 +165,10 @@ export async function approveRefund(
   );
   if (moved.modifiedCount !== 1)
     throw conflict('This refund changed in the meantime. Reload and try again');
+  await notify(refund.advertiserId, 'money.refund_approved', {
+    amount: rupees(refund.amountPaise),
+    method,
+  });
   await audit(ctx, {
     action: 'refund.approve',
     targetType: 'refund',

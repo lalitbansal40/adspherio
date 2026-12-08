@@ -1,5 +1,6 @@
 import {
   ACCOUNT_REJECTION_REASON_LABELS,
+  ANONYMISE_CONFIRM_WORD,
   AccountRejectionReason,
   addAdminNoteRequestSchema,
 } from '@adspherio/shared';
@@ -23,6 +24,7 @@ import {
   SubmitButton,
   useZodForm,
 } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Money } from '@/components/ui/money';
 import {
@@ -67,6 +69,7 @@ interface Detail {
     signupAttribution: Record<string, string> | null;
     rejection: { reason: AccountRejectionReason; note: string | null; at: string } | null;
     suspension: { reason: string; at: string } | null;
+    anonymisedAt: string | null;
   };
   notes: {
     id: string;
@@ -180,7 +183,8 @@ const attributionText = (value: Record<string, string>) =>
 const address = (value: Address) =>
   [value.line1, value.line2, value.city, value.stateCode, value.pincode].filter(Boolean).join(', ');
 
-type Action = 'approve' | 'reject' | 'suspend' | 'reactivate' | 'resend' | 'reset2fa' | null;
+type Action =
+  'approve' | 'reject' | 'suspend' | 'reactivate' | 'resend' | 'reset2fa' | 'anonymise' | null;
 
 function Actions({ detail }: { detail: Detail }) {
   const client = useQueryClient();
@@ -188,6 +192,7 @@ function Actions({ detail }: { detail: Detail }) {
   const [action, setAction] = useState<Action>(null);
   const [reason, setReason] = useState<AccountRejectionReason>('incomplete_details');
   const [text, setText] = useState('');
+  const [word, setWord] = useState('');
   const { user } = detail;
   const run = async (path: string, body?: unknown, message = 'Done') => {
     await apiRequest(`/admin/users/${user.id}/${path}`, { method: 'POST', body });
@@ -197,6 +202,9 @@ function Actions({ detail }: { detail: Detail }) {
   };
   const self = user.id === me.id;
   const customer = user.role !== 'admin';
+  if (user.anonymisedAt)
+    return <Badge variant="outline">Personal data removed {formatDate(user.anonymisedAt)}</Badge>;
+  const closed = user.status === 'suspended' || user.status === 'rejected';
   return (
     <div className="flex flex-wrap gap-2">
       {customer && user.status === 'pending_approval' ? (
@@ -225,6 +233,15 @@ function Actions({ detail }: { detail: Detail }) {
       {user.twoFactorEnabled && !self && (customer || me.isSuperAdmin) ? (
         <Button variant="outline" onClick={() => setAction('reset2fa')}>
           Reset 2FA
+        </Button>
+      ) : null}
+      {customer && closed && me.isSuperAdmin ? (
+        <Button
+          variant="outline"
+          className="text-destructive"
+          onClick={() => setAction('anonymise')}
+        >
+          Remove personal data
         </Button>
       ) : null}
 
@@ -317,6 +334,41 @@ function Actions({ detail }: { detail: Detail }) {
         confirmLabel="Send"
         onConfirm={() => run('resend-verification', undefined, 'Verification email sent')}
       />
+      <ConfirmDialog
+        open={action === 'anonymise'}
+        onOpenChange={() => setAction(null)}
+        title={`Remove ${user.name}’s personal data?`}
+        description="Use this when the person asks for their data to be deleted (DPDP Act). Name, email, phone, sign-in, notifications, bank details and KYC files are removed for good. Invoices, payouts, the ledger and tax records are kept, as the law requires. This cannot be undone."
+        confirmLabel="Remove personal data"
+        destructive
+        confirmDisabled={text.trim().length < 5 || word !== ANONYMISE_CONFIRM_WORD}
+        onConfirm={async () => {
+          await run('anonymise', { reason: text.trim(), confirm: word }, 'Personal data removed');
+          setWord('');
+        }}
+      >
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="anonymise-reason">Reason (for the audit log)</Label>
+            <Textarea
+              id="anonymise-reason"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              maxLength={2000}
+              placeholder="Deletion request by email on …"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="anonymise-word">Type {ANONYMISE_CONFIRM_WORD} to confirm</Label>
+            <Input
+              id="anonymise-word"
+              value={word}
+              onChange={(event) => setWord(event.target.value)}
+              autoComplete="off"
+            />
+          </div>
+        </div>
+      </ConfirmDialog>
       <ConfirmDialog
         open={action === 'reset2fa'}
         onOpenChange={() => setAction(null)}

@@ -42,6 +42,16 @@ export const suspendUserRequestSchema = z.strictObject({
 });
 export type SuspendUserRequest = z.input<typeof suspendUserRequestSchema>;
 
+/** SEC-02: removing a closed account's personal data cannot be undone, so the admin types a word. */
+export const ANONYMISE_CONFIRM_WORD = 'ANONYMISE';
+export const anonymiseUserRequestSchema = z.strictObject({
+  reason: z.string().trim().min(5, 'Give a reason (at least 5 characters)').max(2_000),
+  confirm: z.literal(ANONYMISE_CONFIRM_WORD, {
+    error: `Type ${ANONYMISE_CONFIRM_WORD} to confirm`,
+  }),
+});
+export type AnonymiseUserRequest = z.input<typeof anonymiseUserRequestSchema>;
+
 export const addAdminNoteRequestSchema = z.strictObject({
   text: z.string().trim().min(1, 'Write a note').max(5_000),
 });

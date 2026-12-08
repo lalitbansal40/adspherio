@@ -10,6 +10,8 @@ export const SESSION_REVOKE_REASONS = [
   /** Replaced by a newer session in the same family on refresh (decision L2). */
   'rotated',
   'admin_disabled',
+  /** SEC-02: the account's personal data was removed. */
+  'account_anonymised',
 ] as const;
 
 /**

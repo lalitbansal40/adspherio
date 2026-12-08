@@ -52,6 +52,8 @@ export interface AppOptions {
   bullBoard?: BullBoardOptions | false;
   /** Bearer token for /metrics and debug-error. Default: METRICS_TOKEN. */
   metricsToken?: string;
+  /** What to serve (plan 11 H8). Default: API_ROLE. */
+  role?: Env['API_ROLE'];
 }
 
 function resolveBullBoard(
@@ -73,6 +75,9 @@ export function createApp(options: AppOptions = {}): Express {
   const appEnv = options.appEnv ?? env.APP_ENV;
   const allowedOrigins = new Set(options.corsOrigins ?? env.CORS_ORIGINS);
   const metricsToken = options.metricsToken ?? env.METRICS_TOKEN;
+  const role = options.role ?? env.API_ROLE;
+  const servesApp = role !== 'ads';
+  const servesAds = role !== 'app';
   const app = express();
 
   // 1. Real client IP behind Render / Cloudflare
@@ -94,7 +99,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.get('/metrics', requireBearerToken(metricsToken), metricsHandler);
 
   // Job dashboard (own auth and CSP, so it is mounted before the global helmet)
-  const bullBoard = resolveBullBoard(appEnv, options.bullBoard);
+  const bullBoard = servesApp && resolveBullBoard(appEnv, options.bullBoard);
   if (bullBoard) app.use(BULL_BOARD_PATH, createBullBoardRouter(bullBoard));
 
   // 4–8. Security headers, CORS, compression, body and cookie parsing
@@ -124,16 +129,18 @@ export function createApp(options: AppOptions = {}): Express {
   );
   app.use(compression());
   // Payment webhooks need the raw body for the signature check, so they come before express.json.
-  app.use('/api/v1/payments/webhooks', paymentWebhookRouter);
+  if (servesApp) app.use('/api/v1/payments/webhooks', paymentWebhookRouter);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
   // 9. Routes
   app.use(healthRouter);
-  app.use(AD_SERVER_PATH, adServerRouter);
-  // The built ad tag, for local development only (the CDN serves it elsewhere).
-  if (appEnv === 'local' || appEnv === 'test') app.get('/tag.js', serveLocalTag);
-  app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
+  if (servesAds) {
+    app.use(AD_SERVER_PATH, adServerRouter);
+    // The built ad tag, for local development only (the CDN serves it elsewhere).
+    if (appEnv === 'local' || appEnv === 'test') app.get('/tag.js', serveLocalTag);
+  }
+  if (servesApp) app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
   options.configure?.(app);
 
   // 10–11. 404 and errors

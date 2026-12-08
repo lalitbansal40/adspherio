@@ -10,6 +10,7 @@ export default defineConfig({
     'src/geo-import.ts',
     'src/geoip-download.ts',
     'src/fraud-update-ranges.ts',
+    'src/serving-rebuild.ts',
   ],
   format: ['esm'],
   target: 'node24',

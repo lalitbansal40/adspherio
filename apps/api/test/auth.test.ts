@@ -97,6 +97,9 @@ describe('signup and email verification (AUTH-01)', () => {
     const user = await UserModel.findOne({ email: 'riya@example.com' }).lean();
     expect(user?.status).toBe('pending_profile');
     expect(user?.emailVerifiedAt).toBeInstanceOf(Date);
+    expect(
+      await NotificationModel.countDocuments({ userId: user?._id, type: 'account.welcome' }),
+    ).toBe(1);
     const again = await request(app).post('/api/v1/auth/verify-email').send({ token });
     expect(again.status).toBe(401);
   });

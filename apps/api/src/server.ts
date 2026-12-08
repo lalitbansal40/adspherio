@@ -61,11 +61,18 @@ async function start(): Promise<void> {
   void checkEvictionPolicy(getRedis());
   stopQueueMetrics = startQueueMetrics(Object.values(QUEUE).map((name) => getQueue(name)));
   // Ad server (plan 07 G2): listen for changes from other processes, and warm the snapshot.
-  subscribeServingChanges();
-  getSnapshot().catch((error: unknown) => logger.error({ err: error }, 'serving snapshot failed'));
+  if (env.API_ROLE !== 'app') {
+    subscribeServingChanges();
+    getSnapshot().catch((error: unknown) =>
+      logger.error({ err: error }, 'serving snapshot failed'),
+    );
+  }
   const app = createApp();
   server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, appEnv: env.APP_ENV }, `api listening on :${env.PORT}`);
+    logger.info(
+      { port: env.PORT, appEnv: env.APP_ENV, role: env.API_ROLE },
+      `api listening on :${env.PORT}`,
+    );
   });
 }
 

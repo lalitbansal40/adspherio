@@ -1,4 +1,5 @@
 import {
+  anonymiseUserRequestSchema,
   Role,
   addAdminNoteRequestSchema,
   adminUserListQuerySchema,
@@ -22,12 +23,14 @@ import { downloadUrl, listInvoices } from '@/modules/billing/billing.service';
 import { adjustWallet } from '@/modules/wallet/wallet.service';
 
 import * as users from './adminUsers.service';
+import { anonymiseUser } from './anonymise.service';
 
 const idParams = { params: z.strictObject({ id: objectIdSchema }) };
 const listSchemas = { query: adminUserListQuerySchema };
 const exportSchemas = { query: adminUserListQuerySchema.omit({ page: true, limit: true }) };
 const rejectSchemas = { ...idParams, body: rejectUserRequestSchema };
 const suspendSchemas = { ...idParams, body: suspendUserRequestSchema };
+const anonymiseSchemas = { ...idParams, body: anonymiseUserRequestSchema };
 const noteSchemas = { ...idParams, body: addAdminNoteRequestSchema };
 const inviteSchemas = { body: inviteAdminRequestSchema };
 const auditSchemas = { query: auditLogQuerySchema };
@@ -182,6 +185,17 @@ adminRouter.post(
   handler(async (req, res, next) => {
     await users.enableAdmin(valid(req, idParams).params.id, requestContext(req));
     done()(req, res, next);
+  }),
+);
+
+// --- SEC-02: remove a closed account's personal data (super admin only) ---
+adminRouter.post(
+  '/users/:id/anonymise',
+  superAdmin,
+  validate(anonymiseSchemas),
+  handler(async (req, res) => {
+    const { params, body } = valid(req, anonymiseSchemas);
+    ok(res, await anonymiseUser(params.id, body.reason, requestContext(req)));
   }),
 );
 

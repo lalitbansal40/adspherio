@@ -10,7 +10,8 @@ import { getAdSize, type BannerInput, type FieldError } from '@adspherio/shared'
 import { imageSize } from 'image-size';
 
 import { badRequest } from '@/lib/errors';
-import { getObjectBuffer, headObject, publicUrl } from '@/lib/storage';
+import { reencodeImage } from '@/lib/images';
+import { getObjectBuffer, headObject, publicUrl, putObject } from '@/lib/storage';
 import { getSettings } from '@/modules/settings/settings.service';
 import { wasUploadedBy } from '@/modules/uploads/uploads.owners';
 import { normaliseMime, sniffMime } from '@/modules/uploads/uploads.rules';
@@ -108,6 +109,13 @@ export async function resolveBanner(
       });
   }
   if (errors.length > 0) throw badRequest('This image cannot be used', errors);
+  // SEC-07: the stored file is replaced by a clean copy before it can be served.
+  const clean = await reencodeImage(buffer, mime!).catch(() => null);
+  if (!clean)
+    throw badRequest('This image cannot be used', [
+      { path, message: 'The image could not be read' },
+    ]);
+  await putObject('public', input.fileKey, clean, mime!);
   return {
     sizeKey: size.key,
     size: { width: size.width, height: size.height },
@@ -116,7 +124,7 @@ export async function resolveBanner(
       key: input.fileKey,
       url: publicUrl(input.fileKey),
       mime: mime!,
-      bytes: buffer.length,
+      bytes: clean.length,
     },
   };
 }
