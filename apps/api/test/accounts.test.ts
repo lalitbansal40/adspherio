@@ -90,10 +90,13 @@ describe('two-factor login (AUTH-04)', () => {
           .send({ code: '000000' })
       ).status,
     ).toBe(400);
+    // Kept: the same code is tried again below. Generating it again could land in the next
+    // 30-second step and then it would (rightly) be accepted.
+    const confirmCode = codeFor(secret);
     const confirm = await request(app)
       .post('/api/v1/me/2fa/confirm')
       .set(bearer(accessToken))
-      .send({ code: codeFor(secret) });
+      .send({ code: confirmCode });
     expect(confirm.status).toBe(200);
     const backupCodes = confirm.body.data.backupCodes as string[];
     expect(backupCodes).toHaveLength(10);
@@ -108,7 +111,7 @@ describe('two-factor login (AUTH-04)', () => {
     expect(first.headers['set-cookie']).toBeUndefined();
     const reused = await request(app)
       .post('/api/v1/auth/login/2fa')
-      .send({ challengeToken: first.body.data.challengeToken, code: codeFor(secret) });
+      .send({ challengeToken: first.body.data.challengeToken, code: confirmCode });
     expect(reused.status).toBe(400);
     const next = await request(app)
       .post('/api/v1/auth/login/2fa')
