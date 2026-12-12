@@ -66,7 +66,6 @@ export function ScheduledReport({
         <Link href={unsubscribeUrl} style={{ color: emailTheme.muted }}>
           Unsubscribe from this report
         </Link>
-        .
       </Paragraph>
     </Layout>
   );

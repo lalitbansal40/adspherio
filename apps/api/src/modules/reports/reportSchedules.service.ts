@@ -76,7 +76,8 @@ export function readLinkToken(
   token: string,
   now = Date.now(),
 ): { scheduleId: string; email: string } | null {
-  const parts = token.split('.');
+  // Mail apps sometimes keep a full stop that follows a link in plain text.
+  const parts = token.replace(/\.+$/, '').split('.');
   if (parts.length !== 4) return null;
   const [scheduleId = '', email64 = '', expires = '', signature = ''] = parts;
   if (!/^[a-f0-9]{24}$/.test(scheduleId) || !/^\d{1,12}$/.test(expires)) return null;

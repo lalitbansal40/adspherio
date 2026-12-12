@@ -460,5 +460,7 @@ describe('sending scheduled reports (RPX-04)', () => {
     expect(readLinkToken('confirm', confirm, now + 8 * 86_400_000)).toBeNull();
     const leave = linkToken('unsubscribe', id, 'a@example.com', now);
     expect(readLinkToken('unsubscribe', leave, now + 365 * 86_400_000)).not.toBeNull();
+    // A full stop kept by a mail app after a plain-text link still works.
+    expect(readLinkToken('unsubscribe', `${leave}.`, now)).not.toBeNull();
   });
 });

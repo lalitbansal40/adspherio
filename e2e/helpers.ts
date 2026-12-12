@@ -1,4 +1,8 @@
 /** Helpers for the end-to-end test: local database, Mailpit and two-factor codes. */
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
 import { expect, type Page } from '@playwright/test';
 import { MongoClient, type Db } from 'mongodb';
 import { Secret, TOTP } from 'otpauth';
@@ -120,28 +124,70 @@ interface MailpitList {
   messages: { ID: string; To: { Address: string }[]; Subject: string }[];
 }
 
+/** An email as Mailpit returns it (the fields the tests read). */
+export interface Email {
+  ID: string;
+  Subject: string;
+  Text: string;
+  HTML: string;
+  To: { Address: string }[];
+  Attachments?: { FileName: string; ContentType: string; Size: number }[];
+}
+
 /** The newest email to `to` whose subject matches, from Mailpit. */
-export async function latestEmail(to: string, subject: RegExp) {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
+export async function latestEmail(to: string, subject: RegExp, timeoutMs = 30_000) {
+  const until = Date.now() + timeoutMs;
+  do {
     const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`);
     const list = (await res.json()) as MailpitList;
     const found = list.messages.find((m) => subject.test(m.Subject));
     if (found) {
       const message = await fetch(`${MAILPIT}/api/v1/message/${found.ID}`);
-      return (await message.json()) as { Subject: string; Text: string; HTML: string };
+      return (await message.json()) as Email;
     }
     await sleep(1_000);
-  }
+  } while (Date.now() < until);
   throw new Error(`No email "${subject.source}" to ${to}`);
 }
 
+/** How many emails to `to` have a subject that matches. */
+export async function countEmails(to: string, subject: RegExp): Promise<number> {
+  const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`);
+  const list = (await res.json()) as MailpitList;
+  return list.messages.filter((m) => subject.test(m.Subject)).length;
+}
+
+const API_DIR = fileURLToPath(new URL('../apps/api/', import.meta.url));
+
+/**
+ * Queues one scheduled email report for the running worker, as the 08:00 IST job does
+ * (reports.schedules → reports.scheduleSend, same job id). Runs the API's own queue code with tsx
+ * in apps/api (its .env, local Redis); nothing else is started.
+ */
+export async function queueScheduledReport(scheduleId: string): Promise<void> {
+  if (!/^[a-f0-9]{24}$/.test(scheduleId)) throw new Error('Not a schedule id');
+  const code = [
+    "import { istDayKey } from '@adspherio/shared';",
+    "import { SYSTEM_JOB, closeQueues, enqueueSystemJob } from '@/jobs/queues';",
+    "import { closeRedis } from '@/lib/redis';",
+    'const day = istDayKey(new Date());',
+    `await enqueueSystemJob(SYSTEM_JOB.reportsScheduleSend, { scheduleId: '${scheduleId}', day },`,
+    `  { jobId: 'report-schedule-${scheduleId}-' + day, attempts: 1 });`,
+    'await closeQueues();',
+    'await closeRedis();',
+  ].join('\n');
+  await promisify(execFile)(
+    'pnpm',
+    ['exec', 'tsx', '--env-file-if-exists=.env', '--input-type=module', '--eval', code],
+    { cwd: API_DIR, timeout: 120_000 },
+  );
+}
+
 /** The first link in an email that contains `path`. */
-export function linkIn(
-  email: { Subject: string; Text: string; HTML: string },
-  path: string,
-): string {
+export function linkIn(email: Pick<Email, 'Subject' | 'Text' | 'HTML'>, path: string): string {
+  // A sentence's full stop after a link in the text part is not part of the link.
   const links = [...`${email.Text}\n${email.HTML}`.matchAll(/https?:\/\/[^\s"'<>)]+/g)].map((m) =>
-    m[0].replace(/&amp;/g, '&'),
+    m[0].replace(/&amp;/g, '&').replace(/[.,;:!?]+$/, ''),
   );
   const link = links.find((url) => url.includes(path));
   if (!link) throw new Error(`No ${path} link in "${email.Subject}"`);
