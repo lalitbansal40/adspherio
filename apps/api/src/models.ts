@@ -41,6 +41,7 @@ import { SettingHistoryModel } from '@/modules/settings/settingHistory.model';
 import { AdUnitModel } from '@/modules/sites/adUnit.model';
 import { SiteModel } from '@/modules/sites/site.model';
 import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
+import { ReportScheduleModel } from '@/modules/reports/reportSchedule.model';
 import { ReportViewModel } from '@/modules/reports/reportView.model';
 import { ConversionDailyModel } from '@/modules/stats/conversionDaily.model';
 import { StatsPincodeDailyModel } from '@/modules/stats/statsPincodeDaily.model';
@@ -86,6 +87,7 @@ export const ALL_MODELS: readonly Model<never>[] = [
   StatsPincodeDailyModel,
   ConversionDailyModel,
   ReportViewModel,
+  ReportScheduleModel,
   ConversionGoalModel,
   ConversionHitModel,
   RollupStateModel,

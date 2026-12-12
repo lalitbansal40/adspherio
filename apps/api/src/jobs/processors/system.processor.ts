@@ -108,6 +108,26 @@ export async function processSystemJob(
       });
       return { ok: true };
     }
+    case SYSTEM_JOB.reportsSchedules: {
+      systemJobSchemas[SYSTEM_JOB.reportsSchedules].parse(job.data);
+      const { queueDueSchedules } = await import('@/modules/reports/reportSchedules.service');
+      const { getQueue, QUEUE } = await import('../queues');
+      // One job per schedule and day (the job id), so a repeated run never sends twice.
+      await queueDueSchedules(new Date(), (scheduleId, day) =>
+        getQueue(QUEUE.system).add(
+          SYSTEM_JOB.reportsScheduleSend,
+          { scheduleId, day },
+          { jobId: `report-schedule-${scheduleId}-${day}`, attempts: 1 },
+        ),
+      );
+      return { ok: true };
+    }
+    case SYSTEM_JOB.reportsScheduleSend: {
+      const data = systemJobSchemas[SYSTEM_JOB.reportsScheduleSend].parse(job.data);
+      const { sendSchedule } = await import('@/modules/reports/reportSchedules.service');
+      await sendSchedule(data.scheduleId);
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

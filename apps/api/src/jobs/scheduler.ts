@@ -90,6 +90,13 @@ export const SCHEDULES = [
     jobName: SYSTEM_JOB.payoutsDay,
     data: {},
   },
+  {
+    id: SYSTEM_JOB.reportsSchedules,
+    queue: QUEUE.system,
+    pattern: '0 8 * * *', // 08:00 IST
+    jobName: SYSTEM_JOB.reportsSchedules,
+    data: {},
+  },
 ] as const;
 
 export const SCHEDULER_TZ = 'Asia/Kolkata';

@@ -408,6 +408,25 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'reports.schedule_paused': define<{ name: string }>({
+    label: 'Scheduled report paused',
+    category: 'account',
+    emailRequired: true,
+    audience: ['admin', 'advertiser', 'publisher'],
+    build: (data) => ({
+      title: 'A scheduled report was paused',
+      body: `"${data.name}" could not be sent 3 times in a row.`,
+      link: '/reports/schedules',
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `We could not send your scheduled report "${data.name}" 3 times in a row, so we paused it.`,
+          'Check its settings and turn it back on. Contact support if it keeps failing.',
+        ],
+        ctaLabel: 'Open scheduled reports',
+      },
+    }),
+  }),
   'admin.refund_requested': define<{ advertiser: string; amount: string }>({
     label: 'Refund requested',
     category: 'money',

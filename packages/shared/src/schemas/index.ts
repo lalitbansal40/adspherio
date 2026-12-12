@@ -15,6 +15,7 @@ export * from './ad';
 export * from './contact';
 export * from './fraud';
 export * from './report';
+export * from './reportSchedule';
 export * from './dashboard';
 export * from './moneyOut';
 export * from './conversion';

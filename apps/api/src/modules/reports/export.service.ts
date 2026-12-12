@@ -192,7 +192,8 @@ const FILTER_LABEL: [keyof ReportQueryInput, string][] = [
   ['publisherId', 'one publisher'],
 ];
 
-async function accountName(scope: ReportScope): Promise<string> {
+/** The name shown on reports: the business or publisher name. */
+export async function accountName(scope: ReportScope): Promise<string> {
   const userId = new Types.ObjectId(scope.userId);
   if (scope.role === 'advertiser')
     return (

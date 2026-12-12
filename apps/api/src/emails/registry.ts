@@ -9,6 +9,7 @@ import * as emailChange from './templates/EmailChange';
 import * as notification from './templates/Notification';
 import * as passwordReset from './templates/PasswordReset';
 import * as paymentReceipt from './templates/PaymentReceipt';
+import * as scheduledReport from './templates/ScheduledReport';
 import * as testEmail from './templates/TestEmail';
 import * as verifyEmail from './templates/VerifyEmail';
 
@@ -67,6 +68,11 @@ export const templates = {
     propsSchema: contactMessage.propsSchema,
     subject: contactMessage.subject,
     Component: contactMessage.ContactMessage,
+  }),
+  scheduled_report: define({
+    propsSchema: scheduledReport.propsSchema,
+    subject: scheduledReport.subject,
+    Component: scheduledReport.ScheduledReport,
   }),
 } as const;
 

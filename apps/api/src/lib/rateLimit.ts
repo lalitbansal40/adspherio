@@ -43,6 +43,8 @@ export const LIMITS = {
   /** Conversion calls (CNV-02): per visitor IP and per goal. Over the limit they are dropped. */
   conversionsPerIp: { name: 'conv_ip', points: 30, durationSeconds: 60 },
   conversionsPerGoal: { name: 'conv_goal', points: 3_000, durationSeconds: 60 },
+  /** Confirm and unsubscribe links from report emails (RPX-04). */
+  reportLinksPerIp: { name: 'report_link_ip', points: 20, durationSeconds: 60 * 60 },
 } as const satisfies Record<string, LimitRule>;
 
 const limiters = new Map<string, RateLimiterAbstract>();

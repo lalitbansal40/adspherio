@@ -54,6 +54,10 @@ export const SYSTEM_JOB = {
   reconcileDaily: 'reconcile.daily',
   /** A big report export, made in the background (RPT-06). */
   reportsExport: 'reports.export',
+  /** 08:00 IST: queue the scheduled email reports that are due (RPX-04). */
+  reportsSchedules: 'reports.schedules',
+  /** One scheduled email report (RPX-04). */
+  reportsScheduleSend: 'reports.scheduleSend',
   /** 02:00 IST: finalise earnings past their hold period (PAY-01). */
   earningsFinalise: 'earnings.finalise',
   /** 03:00 IST: on the payout day, make the month's payouts (PAY-04). */
@@ -79,6 +83,11 @@ export const systemJobSchemas = {
   [SYSTEM_JOB.reconcileDaily]: z.strictObject({}),
   [SYSTEM_JOB.earningsFinalise]: z.strictObject({}),
   [SYSTEM_JOB.payoutsDay]: z.strictObject({}),
+  [SYSTEM_JOB.reportsSchedules]: z.strictObject({}),
+  [SYSTEM_JOB.reportsScheduleSend]: z.strictObject({
+    scheduleId: objectIdSchema,
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
   [SYSTEM_JOB.reportsExport]: z.strictObject({
     scope: z.strictObject({
       role: z.enum(['admin', 'advertiser', 'publisher']),

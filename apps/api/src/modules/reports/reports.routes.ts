@@ -2,14 +2,18 @@ import {
   Role,
   objectIdSchema,
   reportExportQuerySchema,
+  reportLinkSchema,
   reportQuerySchema,
+  reportScheduleRequestSchema,
   reportViewRequestSchema,
 } from '@adspherio/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
 import { getQueue, QUEUE, SYSTEM_JOB } from '@/jobs/queues';
-import { notFound } from '@/lib/errors';
+import { badRequest, notFound } from '@/lib/errors';
+import { LIMITS, rateLimit } from '@/lib/rateLimit';
+import { requestContext } from '@/lib/requestContext';
 import { created, noContent, ok } from '@/lib/http';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
@@ -24,6 +28,7 @@ import {
   getSignedUrlFor,
 } from './export.service';
 import { runReport, type ReportScope } from './reports.service';
+import * as schedules from './reportSchedules.service';
 import * as views from './reportViews.service';
 
 const listSchemas = { query: reportQuerySchema };
@@ -32,6 +37,10 @@ const downloadSchemas = { params: z.strictObject({ exportId: z.string().regex(EX
 const viewBodySchemas = { body: reportViewRequestSchema };
 const viewIdSchemas = { params: z.strictObject({ id: objectIdSchema }) };
 const viewUpdateSchemas = { ...viewIdSchemas, ...viewBodySchemas };
+const scheduleBodySchemas = { body: reportScheduleRequestSchema };
+const scheduleIdSchemas = viewIdSchemas;
+const scheduleUpdateSchemas = { ...scheduleIdSchemas, ...scheduleBodySchemas };
+const linkSchemas = { body: reportLinkSchema };
 
 const scopeOf = (req: Parameters<RequestHandler>[0]): ReportScope => {
   const auth = authOf(req);
@@ -105,3 +114,58 @@ reportsRouter.delete('/views/:id', validate(viewIdSchemas), (async (req, res) =>
   await views.removeView(authOf(req).userId, params.id);
   noContent(res);
 }) as RequestHandler);
+
+/** Scheduled email reports (RPX-04): private to the user who made them. */
+reportsRouter.get('/schedules', (async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  ok(res, await schedules.listSchedules(authOf(req).userId));
+}) as RequestHandler);
+
+reportsRouter.post('/schedules', validate(scheduleBodySchemas), (async (req, res) => {
+  const { body } = valid(req, scheduleBodySchemas);
+  created(res, await schedules.createSchedule(authOf(req).userId, body, requestContext(req)));
+}) as RequestHandler);
+
+reportsRouter.put('/schedules/:id', validate(scheduleUpdateSchemas), (async (req, res) => {
+  const { params, body } = valid(req, scheduleUpdateSchemas);
+  ok(res, await schedules.updateSchedule(authOf(req).userId, params.id, body, requestContext(req)));
+}) as RequestHandler);
+
+reportsRouter.post('/schedules/:id/pause', validate(scheduleIdSchemas), (async (req, res) => {
+  const { params } = valid(req, scheduleIdSchemas);
+  ok(res, await schedules.setScheduleStatus(authOf(req).userId, params.id, 'paused'));
+}) as RequestHandler);
+
+reportsRouter.post('/schedules/:id/resume', validate(scheduleIdSchemas), (async (req, res) => {
+  const { params } = valid(req, scheduleIdSchemas);
+  ok(res, await schedules.setScheduleStatus(authOf(req).userId, params.id, 'active'));
+}) as RequestHandler);
+
+reportsRouter.delete('/schedules/:id', validate(scheduleIdSchemas), (async (req, res) => {
+  const { params } = valid(req, scheduleIdSchemas);
+  await schedules.removeSchedule(authOf(req).userId, params.id, requestContext(req));
+  noContent(res);
+}) as RequestHandler);
+
+/**
+ * /api/v1/public/report-links: confirm or unsubscribe from a report email (no login; the link is
+ * signed). POST only, so mail scanners that open links change nothing.
+ */
+export const reportLinksRouter: Router = Router();
+
+for (const action of ['confirm', 'unsubscribe'] as const) {
+  reportLinksRouter.post(
+    `/${action}`,
+    rateLimit(LIMITS.reportLinksPerIp),
+    validate(linkSchemas),
+    (async (req, res) => {
+      const { body } = valid(req, linkSchemas);
+      const done =
+        action === 'confirm'
+          ? await schedules.confirmRecipient(body.token)
+          : await schedules.unsubscribeRecipient(body.token);
+      if (!done) throw badRequest('This link is not valid or has expired');
+      ok(res, { done: true });
+    }) as RequestHandler,
+  );
+}

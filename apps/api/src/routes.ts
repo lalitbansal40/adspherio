@@ -24,7 +24,7 @@ import { geoRouter } from '@/modules/geo/geo.routes';
 import { adminKycRouter, publisherKycRouter } from '@/modules/kyc/kyc.routes';
 import { adminPayoutsRouter, publisherPayoutsRouter } from '@/modules/payouts/payout.routes';
 import { adminRefundsRouter, advertiserRefundsRouter } from '@/modules/refunds/refund.routes';
-import { reportsRouter } from '@/modules/reports/reports.routes';
+import { reportLinksRouter, reportsRouter } from '@/modules/reports/reports.routes';
 import { publicSellersRouter } from '@/modules/sellers/sellers.routes';
 import { adminSettingsRouter, publicRouter } from '@/modules/settings/settings.routes';
 import {
@@ -87,6 +87,7 @@ export function createApiRouter({
   router.use('/reports', reportsRouter);
   router.use('/admin', adminRouter);
   router.use('/public', publicRouter);
+  router.use('/public/report-links', reportLinksRouter);
   // Plan 08: the public website's contact form and sellers.json
   router.use('/public', publicContactRouter);
   router.use('/public', publicSellersRouter);

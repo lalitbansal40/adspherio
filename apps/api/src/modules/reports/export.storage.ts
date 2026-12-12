@@ -1,8 +1,10 @@
 /** Where background exports are kept (private bucket, one folder per user, plan 09 R8). */
 import { headObject, putObject, signedDownloadUrl } from '@/lib/storage';
 
-const keyFor = (userId: string, exportId: string) => `exports/${userId}/${exportId}`;
-export const EXPORT_ID = /^[0-9a-f-]{36}\.(csv|xlsx)$/;
+/** Storage key of an export (also used by scheduled reports, RPX-04). */
+export const exportKey = (userId: string, exportId: string) => `exports/${userId}/${exportId}`;
+const keyFor = exportKey;
+export const EXPORT_ID = /^[0-9a-f-]{36}\.(csv|xlsx|pdf)$/;
 /** Links in the "export ready" notification work for this long. */
 export const EXPORT_KEEP_HOURS = 24;
 
