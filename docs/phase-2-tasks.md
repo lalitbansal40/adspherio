@@ -61,7 +61,7 @@ A task is finished only when its **Done when** line is true.
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Interest targeting           | **Contextual:** interests come from the site or app category and the page's topic, never from a profile of the person                                                                                                  | No personal data to collect or protect (DPDP Act); works from day one                                             |
 | Conversions                  | **Report only.** Conversions are counted and shown (count, rate, cost per conversion). No CPA pricing                                                                                                                  | The PDF's pricing models are CPM, CPC and CPV. CPA billing can come later once conversion data is trusted         |
-| Conversion attribution       | **Last click within 7 days; view-through within 1 day, shown separately and off by default**                                                                                                                           | Common, easy to explain, no cross-site tracking                                                                   |
+| Conversion attribution       | **Last click within 7 days.** No view-through (see CNV-03)                                                                                                                                                             | Common, easy to explain, no cross-site tracking                                                                   |
 | A/B testing                  | Inside one campaign: 2 or 3 ads split evenly, one goal (CTR, view rate or conversion rate), winner chosen only at **95% confidence** with a minimum sample size, then pushed automatically if the advertiser allows it | Matches the PDF ("automatically push the best one") without picking a winner from noise                           |
 | PDF reports                  | The same data as the report page, rendered server-side with pdfkit (already used for invoices)                                                                                                                         | No headless browser to run                                                                                        |
 | Email reports                | Daily (08:00 IST) or weekly (Monday 08:00 IST), with a CSV/Excel attachment and a link to the PDF                                                                                                                      | Uses the existing email and export jobs                                                                           |
@@ -91,30 +91,31 @@ A task is finished only when its **Done when** line is true.
 
 ### CNV-01 · Conversion data model and settings · S
 
-- [ ] `ConversionGoal` per advertiser: name, type (`purchase`, `signup`, `lead`, `other`), counting (`every` or `one_per_click`), default value in paise (optional), status
-- [ ] `Conversion` records: goal, campaign, ad, site/app, click id, attribution (`click` or `view`), value, order id (to drop duplicates), time; indexes for reports
-- [ ] Attribution windows in platform settings: click 7 days, view 1 day, view-through off by default
-- [ ] Shared enums and Zod schemas
+- [x] `ConversionGoal` per advertiser: name, type (`purchase`, `signup`, `lead`, `other`), counting (`every` or `one_per_click`), default value in paise (optional), status
+- [x] `Conversion` records: goal, campaign, ad, site/app, click id, value, order id (to drop duplicates), time; indexes for reports (stored as `conversion` events that copy the click's dimensions, with a unique dedupe key)
+- [x] Click window (7 days) and largest value (₹10,00,000) in platform settings
+- [x] Shared enums and Zod schemas
 
 **Done when:** goals can be created, listed and archived through the API, with tests.
 
 ### CNV-02 · Click id and conversion pixel · M · Needs: CNV-01
 
-- [ ] Every billed click gets a click id (`adsp_cid`) added to the landing URL (the advertiser can turn this off per ad if their site breaks on extra query parameters)
-- [ ] First-party script `conv.js` (under 3 KB) stores the click id in a first-party cookie on the advertiser's own domain (no third-party cookies)
-- [ ] `adsp('convert', { goal, value, orderId })` call and a no-JavaScript image pixel
-- [ ] Server-to-server postback endpoint with a per-advertiser secret, for shops that send conversions from their backend
-- [ ] Checks: goal belongs to the advertiser, click id valid and inside the window, the same order id is counted once, rate limits
-- [ ] Clicks that the fraud filters marked invalid never get a conversion
+- [x] Every billed click gets a click id (`adsp_cid`) added to the landing URL (the advertiser can turn this off per ad if their site breaks on extra query parameters)
+- [x] First-party script `conv.js` (under 3 KB) stores the click id in a first-party cookie on the advertiser's own domain (no third-party cookies)
+- [x] `adsp('convert', { goal, value, orderId })` call and a no-JavaScript image pixel
+- [x] Server-to-server postback endpoint with a per-advertiser secret, for shops that send conversions from their backend
+- [x] Checks: goal belongs to the advertiser, click id valid and inside the window, the same order id is counted once, rate limits
+- [x] Clicks that the fraud filters marked invalid never get a conversion
 
 **Done when:** a click on the demo site followed by a purchase on a demo shop page records exactly one conversion, also when the pixel fires twice.
 
-### CNV-03 · View-through conversions · S · Needs: CNV-02
+### CNV-03 · View-through conversions · Not built (decision 2026-12-11)
 
-- [ ] When on, a viewable impression stores a short-lived view id (1 day) for the browser, the same way
-- [ ] Shown in its own column and never added to click conversions
-
-**Done when:** a conversion after a view without a click appears only in the view-through column.
+Linking a conversion to an ad that was only seen (not clicked) needs either a third-party cookie
+from the ad server, which Safari and Firefox block and Chrome is phasing out, or matching people by
+IP address and browser, which is fingerprinting. Neither fits the privacy rules in 0.2, and the PDF
+asks only for "conversions on the advertiser's website". Adspherio counts click conversions only.
+Revisit with the mobile SDK (M13), where an app can report its own installs and events.
 
 ### CNV-04 · Conversion setup screens · M · Needs: CNV-02
 

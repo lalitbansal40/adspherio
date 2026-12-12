@@ -8,9 +8,12 @@ const { version } = JSON.parse(
   version: string;
 };
 
-/** Builds dist/tag.js and a versioned copy dist/tag.<version>.js (TAG-01). */
+/**
+ * Builds dist/tag.js and a versioned copy dist/tag.<version>.js (TAG-01), and dist/conv.js, the
+ * advertisers' conversion script (CNV-02).
+ */
 export default defineConfig({
-  entry: { tag: 'src/index.ts' },
+  entry: { tag: 'src/index.ts', conv: 'src/conv.ts' },
   format: ['iife'],
   target: 'es2017',
   platform: 'browser',

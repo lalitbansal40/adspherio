@@ -73,6 +73,8 @@ const adSchema = new Schema(
     categorySlug: { type: String, required: true },
     policyAcceptedAt: { type: Date },
     policyVersion: { type: String, maxlength: 20 },
+    /** Adds `adsp_cid` to the landing URL on clicks (CNV-02). Not a creative field: no review. */
+    appendClickId: { type: Boolean, required: true, default: true },
     status: {
       type: String,
       enum: Object.values(AdStatus),

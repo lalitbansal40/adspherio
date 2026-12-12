@@ -17,6 +17,8 @@ export const EventType = {
   VideoMute: 'video_mute',
   VideoUnmute: 'video_unmute',
   AdClose: 'ad_close',
+  /** A sale or sign-up after an ad click (CNV-02). Never billed; copies the click's dimensions. */
+  Conversion: 'conversion',
 } as const;
 export type EventType = (typeof EventType)[keyof typeof EventType];
 export const EventTypeSchema = z.enum(EventType);

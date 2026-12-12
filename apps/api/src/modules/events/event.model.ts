@@ -58,6 +58,14 @@ const eventSchema = new Schema(
     billingBatchId: { type: String, maxlength: 40 },
     /** Set when an admin reverses the charge (FRD-05). */
     reversedAt: { type: Date },
+    /**
+     * Conversion tracking (CNV-02, plan 12 C1, C4): on a click, the id added to the landing URL;
+     * on a conversion, the id of the click it came from.
+     */
+    clickId: { type: String, maxlength: 32 },
+    /** Conversions only: the goal and the value (INR, micros). */
+    goalId: { type: Schema.Types.ObjectId, ref: 'ConversionGoal' },
+    valueMicros: microsField(),
     expiresAt: { type: Date, required: true },
   },
   { collection: 'events', versionKey: false },
@@ -71,6 +79,8 @@ eventSchema.index({ siteId: 1, at: -1 });
 eventSchema.index({ adUnitId: 1, at: -1 });
 eventSchema.index({ invalidReason: 1, at: -1 }, { sparse: true });
 eventSchema.index({ ipHash: 1, at: -1 });
+// Conversions find their click by the click id (CNV-02).
+eventSchema.index({ clickId: 1, type: 1 }, { sparse: true });
 // Billing batches claim billed events that have no batch yet.
 eventSchema.index({ billable: 1, billingBatchId: 1, at: 1 });
 eventSchema.index({ billingBatchId: 1, campaignId: 1 }, { sparse: true });

@@ -30,6 +30,8 @@ const common = {
   landingUrl: httpsUrlSchema,
   /** Adds utm_source, utm_medium and utm_campaign when missing (A5). */
   addUtm: z.boolean().default(true),
+  /** Adds `adsp_cid` to the landing URL on every click, for conversion tracking (CNV-02). */
+  appendClickId: z.boolean().default(true),
   categorySlug,
   policyAccepted: z.literal(true, { error: 'Accept the ad content policy' }),
 };
@@ -154,6 +156,8 @@ export interface AdInfo extends AdCreativeInfo {
   status: AdStatus;
   altText: string | null;
   categorySlug: string;
+  /** Adds `adsp_cid` to the landing URL on clicks (CNV-02). */
+  appendClickId: boolean;
   policyAcceptedAt: string | null;
   review: {
     decision: 'approved' | 'rejected';

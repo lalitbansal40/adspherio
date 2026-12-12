@@ -12,9 +12,11 @@ import { EventModel } from '@/modules/events/event.model';
 import { counterKeys } from '@/modules/serving/counters';
 import { getSettings } from '@/modules/settings/settings.service';
 
+import { ConversionDailyModel } from './conversionDaily.model';
 import { RollupStateModel } from './rollupState.model';
 import { StatsDailyModel } from './statsDaily.model';
 import { StatsHourlyModel } from './statsHourly.model';
+import { StatsPincodeDailyModel } from './statsPincodeDaily.model';
 import { UnitStatsDailyModel } from './unitStatsDaily.model';
 
 const STATE_ID = 'events';
@@ -35,6 +37,9 @@ export const METRICS = [
   'videoQ75',
   'videoCompletes',
   'videoViews',
+  'videoSkips',
+  'conversions',
+  'conversionValueMicros',
   'invalidImpressions',
   'invalidClicks',
   'spendMicros',
@@ -64,6 +69,17 @@ const measures = {
   videoQ75: countIf('video_q75', true),
   videoCompletes: countIf('video_complete', true),
   videoViews: countIf('video_view', true),
+  videoSkips: countIf('video_skip', true),
+  conversions: countIf('conversion', true),
+  conversionValueMicros: {
+    $sum: {
+      $cond: [
+        { $and: [{ $eq: ['$type', 'conversion'] }, valid] },
+        { $ifNull: ['$valueMicros', 0] },
+        0,
+      ],
+    },
+  },
   invalidImpressions: countIf('rendered', false),
   invalidClicks: countIf('click', false),
   spendMicros: { $sum: { $cond: ['$billable', '$costMicros', 0] } },
@@ -105,8 +121,15 @@ const revenueStages = (defaultBps: number): PipelineStage[] => [
   { $unset: ['profile', '_id'] },
 ];
 
-/** Adds to existing rows instead of replacing them. */
-const mergeInto = (collection: string, on: string[]): PipelineStage => ({
+/**
+ * Adds to existing rows instead of replacing them. A row written before a metric existed has no
+ * such field, so it counts as 0.
+ */
+const mergeInto = (
+  collection: string,
+  on: string[],
+  metrics: readonly string[] = METRICS,
+): PipelineStage => ({
   $merge: {
     into: collection,
     on,
@@ -114,7 +137,10 @@ const mergeInto = (collection: string, on: string[]): PipelineStage => ({
       {
         $set: {
           ...Object.fromEntries(
-            METRICS.map((metric) => [metric, { $add: [`$${metric}`, `$$new.${metric}`] }]),
+            metrics.map((metric) => [
+              metric,
+              { $add: [{ $ifNull: [`$${metric}`, 0] }, `$$new.${metric}`] },
+            ]),
           ),
           updatedAt: '$$NOW',
         },
@@ -173,6 +199,94 @@ export async function rollUpEvents(match: Record<string, unknown>): Promise<void
     flatten(dayExtra),
     ...revenueStages(business.commissionBps),
     mergeInto('statsDaily', DAILY_KEY),
+  ]);
+  await rollUpPincodes(match);
+  await rollUpConversionGoals(match);
+}
+
+const istDate = { $dateToString: { date: '$at', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } };
+const PINCODE_METRICS = [
+  'impressions',
+  'viewableImpressions',
+  'clicks',
+  'conversions',
+  'spendMicros',
+] as const;
+
+/** Per-pincode daily rows from events with a known pincode (RPX-01, plan 12 C11). */
+async function rollUpPincodes(match: Record<string, unknown>): Promise<void> {
+  await EventModel.aggregate([
+    {
+      $match: {
+        ...match,
+        adId: { $exists: true },
+        'geo.pincode': { $exists: true },
+        type: { $in: ['rendered', 'viewable', 'click', 'conversion', 'video_view'] },
+      },
+    },
+    {
+      $group: {
+        _id: { date: istDate, adId: '$adId', adUnitId: '$adUnitId', pincode: '$geo.pincode' },
+        advertiserId: { $first: '$advertiserId' },
+        campaignId: { $first: '$campaignId' },
+        publisherId: { $first: '$publisherId' },
+        siteId: { $first: '$siteId' },
+        impressions: measures.impressions,
+        viewableImpressions: measures.viewableImpressions,
+        clicks: measures.clicks,
+        conversions: measures.conversions,
+        spendMicros: measures.spendMicros,
+      },
+    },
+    {
+      $set: {
+        date: '$_id.date',
+        adId: '$_id.adId',
+        adUnitId: '$_id.adUnitId',
+        pincode: '$_id.pincode',
+        updatedAt: '$$NOW',
+      },
+    },
+    { $unset: '_id' },
+    mergeInto('statsPincodeDaily', ['date', 'adId', 'adUnitId', 'pincode'], PINCODE_METRICS),
+  ]);
+}
+
+/** Conversions per goal per day (plan 12 C9). */
+async function rollUpConversionGoals(match: Record<string, unknown>): Promise<void> {
+  await EventModel.aggregate([
+    {
+      $match: {
+        ...match,
+        type: 'conversion',
+        goalId: { $exists: true },
+        invalidReason: { $exists: false },
+      },
+    },
+    {
+      $group: {
+        _id: { date: istDate, adId: '$adId', siteId: '$siteId', goalId: '$goalId' },
+        advertiserId: { $first: '$advertiserId' },
+        campaignId: { $first: '$campaignId' },
+        conversions: { $sum: 1 },
+        conversionValueMicros: { $sum: { $ifNull: ['$valueMicros', 0] } },
+      },
+    },
+    {
+      $set: {
+        date: '$_id.date',
+        adId: '$_id.adId',
+        siteId: '$_id.siteId',
+        goalId: '$_id.goalId',
+        updatedAt: '$$NOW',
+      },
+    },
+    { $unset: '_id' },
+    mergeInto(
+      'conversionDaily',
+      ['date', 'adId', 'siteId', 'goalId'],
+      ['conversions', 'conversionValueMicros'],
+    ),
   ]);
 }
 
@@ -295,6 +409,8 @@ export async function rebuildSiteStats(
       dates.push(istDayKey(new Date(day)));
     await StatsHourlyModel.deleteMany({ siteId, hour: trusted({ $gte: start, $lt: end }) });
     await StatsDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
+    await StatsPincodeDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
+    await ConversionDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
     const upTo = new Date(Math.min(end.getTime(), state.watermark.getTime()));
     await rollUpEvents({ siteId, at: { $gte: start, $lte: upTo } });
     return true;

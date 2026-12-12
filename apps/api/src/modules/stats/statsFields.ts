@@ -14,6 +14,10 @@ export const statsMetricsDefinition = {
   videoQ75: countField(),
   videoCompletes: countField(),
   videoViews: countField(),
+  videoSkips: countField(),
+  /** Conversions after an ad click (CNV-05), counted on the day of the conversion. */
+  conversions: countField(),
+  conversionValueMicros: microsField({ required: true, default: 0 }),
   invalidImpressions: countField(),
   invalidClicks: countField(),
   spendMicros: microsField({ required: true, default: 0 }),

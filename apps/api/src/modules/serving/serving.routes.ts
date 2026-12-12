@@ -13,6 +13,8 @@ import { env } from '@/config/env';
 import { enqueueEvents, TRACKED_EVENT_TYPES } from '@/jobs/queues';
 import { logger } from '@/lib/logger';
 import { LIMITS, consume } from '@/lib/rateLimit';
+import { newClickId, withClickId } from '@/modules/conversions/clickId';
+import { addConversionRoutes } from '@/modules/conversions/conversion.routes';
 
 import { adRequestSchema, decide, type AdResponse } from './decide';
 import { pageDomainOf } from './eligibility';
@@ -126,15 +128,24 @@ adServerRouter.get('/click', (async (req: Request, res: Response) => {
   const payload = check.ok || check.reason === 'expired_token' ? check.payload : undefined;
   let target = `${env.PUBLIC_SITE_URL}/`;
   try {
+    // Conversion tracking (CNV-02): a valid paid click gets an id, added to the landing URL.
+    let clickId: string | undefined;
     if (payload?.k === 'test') target = `${env.WEB_APP_URL}/publisher/install-guide?test_click=1`;
     else if (payload?.k === 'house') target = `${env.PUBLIC_SITE_URL}/advertisers`;
     else if (payload?.a) {
       const snapshot = await getSnapshot();
-      target = snapshot.adsById.get(payload.a)?.landingUrl ?? target;
+      const ad = snapshot.adsById.get(payload.a);
+      if (ad) {
+        target = ad.landingUrl;
+        if (check.ok && ad.appendClickId) {
+          clickId = newClickId();
+          target = withClickId(ad.landingUrl, clickId);
+        }
+      }
     }
     if (check.ok) {
       await enqueueEvents({
-        events: [{ token, type: 'click' }],
+        events: [{ token, type: 'click', ...(clickId ? { clickId } : {}) }],
         ip: ip(req),
         userAgent: userAgent(req),
         pageDomain: pageDomainOf(req.get('referer')),
@@ -148,6 +159,9 @@ adServerRouter.get('/click', (async (req: Request, res: Response) => {
   }
   res.redirect(302, target);
 }) as RequestHandler);
+
+// Conversion calls from advertisers' sites (CNV-02).
+addConversionRoutes(adServerRouter);
 
 adServerRouter.get('/house/:size.svg', (req: Request, res: Response) => {
   const svg = houseSvg(String(req.params.size), req.query.test === '1');

@@ -40,6 +40,9 @@ export const LIMITS = {
   adEventsPerIp: { name: 'ad_events_ip', points: 600, durationSeconds: 60 },
   /** Contact form on adspherio.com (plan 08). */
   contactPerIp: { name: 'contact_ip', points: 5, durationSeconds: 60 * 60 },
+  /** Conversion calls (CNV-02): per visitor IP and per goal. Over the limit they are dropped. */
+  conversionsPerIp: { name: 'conv_ip', points: 30, durationSeconds: 60 },
+  conversionsPerGoal: { name: 'conv_goal', points: 3_000, durationSeconds: 60 },
 } as const satisfies Record<string, LimitRule>;
 
 const limiters = new Map<string, RateLimiterAbstract>();

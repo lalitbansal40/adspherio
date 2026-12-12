@@ -257,6 +257,7 @@ export async function processEvents(
       ipHash: ctx.ipHash,
       uaHash: uaHashOf(job.userAgent),
       ...(job.pageDomain ? { pageDomain: job.pageDomain } : {}),
+      ...(type === EventType.Click && event.clickId ? { clickId: event.clickId } : {}),
       expiresAt: new Date(now + retentionMs),
     });
     if (invalidReason) result.invalid += 1;

@@ -432,10 +432,14 @@ describe.skipIf(!redisUp)('GET /ad/v1/click (SRV-06)', () => {
       .query({ t: served.body.token as string })
       .set('Referer', PAGE_URL);
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('https://shop.example/sale');
+    // The stored landing page, plus the click id for conversion tracking (CNV-02).
+    const location = new URL(res.headers.location as string);
+    expect(`${location.origin}${location.pathname}`).toBe('https://shop.example/sale');
+    const clickId = location.searchParams.get('adsp_cid');
+    expect(clickId).toMatch(/^[A-Za-z0-9_-]{22}$/);
     expect(queuedEvents).toHaveLength(1);
     expect(queuedEvents[0]).toMatchObject({
-      events: [{ type: 'click' }],
+      events: [{ type: 'click', clickId }],
       pageDomain: 'news.example',
     });
   });

@@ -114,7 +114,7 @@ export interface ServingSnapshot {
   campaigns: SnapCampaign[];
   campaignsById: Map<string, SnapCampaign>;
   /** Ad id → landing URL and campaign, for click redirects. */
-  adsById: Map<string, { landingUrl: string; campaignId: string }>;
+  adsById: Map<string, { landingUrl: string; campaignId: string; appendClickId: boolean }>;
   sensitiveCategories: Set<string>;
   blockedIps: IpRangeSet;
   datacenterIps: IpRangeSet;
@@ -225,7 +225,10 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
   }
 
   const adsByCampaign = new Map<string, SnapAd[]>();
-  const adsById = new Map<string, { landingUrl: string; campaignId: string }>();
+  const adsById = new Map<
+    string,
+    { landingUrl: string; campaignId: string; appendClickId: boolean }
+  >();
   for (const ad of ads) {
     const video = ad.video;
     if (ad.format === 'video' && (!video || video.processing !== 'ready')) continue;
@@ -252,7 +255,11 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
     };
     const key = ad.campaignId.toString();
     adsByCampaign.set(key, [...(adsByCampaign.get(key) ?? []), snap]);
-    adsById.set(snap.id, { landingUrl: ad.landingUrl, campaignId: key });
+    adsById.set(snap.id, {
+      landingUrl: ad.landingUrl,
+      campaignId: key,
+      appendClickId: ad.appendClickId !== false,
+    });
   }
 
   const snapCampaigns: SnapCampaign[] = [];

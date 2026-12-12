@@ -107,6 +107,7 @@ export function toAdInfo(ad: AdDoc): AdInfo {
     ...creativeInfo(ad),
     altText: ad.altText ?? null,
     categorySlug: ad.categorySlug,
+    appendClickId: ad.appendClickId !== false,
     policyAcceptedAt: iso(ad.policyAcceptedAt),
     review: ad.review
       ? {
@@ -324,6 +325,7 @@ export async function createAd(
     landingDomain: built.landingDomain,
     ...(input.altText ? { altText: input.altText } : {}),
     categorySlug: built.categorySlug,
+    appendClickId: input.appendClickId,
     policyAcceptedAt: now,
     policyVersion: AD_POLICY_VERSION,
     status,
@@ -367,6 +369,7 @@ export async function updateAd(
   const built = await buildCreative(input, advertiserId, ad.campaignId.toString(), ad);
   const direct = {
     name: input.name,
+    appendClickId: input.appendClickId,
     ...(input.altText ? { altText: input.altText } : {}),
   };
   const unsetAlt: Record<string, 1> = input.altText ? {} : { altText: 1 };

@@ -16,6 +16,9 @@ const advertiserProfileSchema = new Schema(
     industry: { type: String, trim: true, maxlength: 60 },
     /** Optional GSTIN (format and checksum checked by the shared schema). */
     gstin: { type: String, uppercase: true, trim: true, match: /^[0-9A-Z]{15}$/ },
+    /** Secret for signed conversion postbacks (CNV-02), encrypted; shown to the advertiser once. */
+    conversionPostbackSecret: { type: String },
+    conversionPostbackSecretAt: { type: Date },
     submittedAt: { type: Date },
     reviewedAt: { type: Date },
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },

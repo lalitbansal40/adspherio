@@ -3,6 +3,7 @@ import type { Job } from 'bullmq';
 import { QUEUE, type QueueName } from '../queues';
 
 import { processBillingJob } from './billing.processor';
+import { processConversionsJob } from './conversions.processor';
 import { processEmailJob } from './email.processor';
 import { processEventsJob } from './events.processor';
 import { processMediaJob } from './media.processor';
@@ -24,4 +25,6 @@ export const processors: readonly ProcessorDefinition[] = [
   { queue: QUEUE.media, concurrency: 1, process: processMediaJob },
   // Ad events: short jobs, mostly Redis; charges are atomic in a Lua script.
   { queue: QUEUE.events, concurrency: 10, process: processEventsJob },
+  // Conversion calls: one or two small reads and writes each.
+  { queue: QUEUE.conversions, concurrency: 5, process: processConversionsJob },
 ];

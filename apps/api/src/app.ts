@@ -20,8 +20,9 @@ import {
 } from '@/modules/admin/bullBoard';
 import { healthRouter } from '@/modules/health/health.routes';
 import { paymentWebhookRouter } from '@/modules/payments/webhook.routes';
-import { serveLocalTag } from '@/modules/serving/localTag';
+import { serveLocalConv, serveLocalTag } from '@/modules/serving/localTag';
 import { adServerRouter } from '@/modules/serving/serving.routes';
+import { conversionPostbackRouter } from '@/modules/conversions/conversion.routes';
 import { createApiRouter } from '@/routes';
 
 export type AppEnv = Env['APP_ENV'];
@@ -130,6 +131,8 @@ export function createApp(options: AppOptions = {}): Express {
   app.use(compression());
   // Payment webhooks need the raw body for the signature check, so they come before express.json.
   if (servesApp) app.use('/api/v1/payments/webhooks', paymentWebhookRouter);
+  // Signed conversion postbacks (CNV-02) need the raw body too.
+  if (servesAds) app.use(`${AD_SERVER_PATH}/conv/postback`, conversionPostbackRouter);
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -138,7 +141,10 @@ export function createApp(options: AppOptions = {}): Express {
   if (servesAds) {
     app.use(AD_SERVER_PATH, adServerRouter);
     // The built ad tag, for local development only (the CDN serves it elsewhere).
-    if (appEnv === 'local' || appEnv === 'test') app.get('/tag.js', serveLocalTag);
+    if (appEnv === 'local' || appEnv === 'test') {
+      app.get('/tag.js', serveLocalTag);
+      app.get('/conv.js', serveLocalConv);
+    }
   }
   if (servesApp) app.use('/api/v1', createApiRouter({ appEnv, metricsToken, allowedOrigins }));
   options.configure?.(app);

@@ -12,6 +12,8 @@ export const sentEmails: {
 export const queuedMedia: { adId: string; target: 'live' | 'pending'; key: string }[] = [];
 /** Ad event batches queued in this test file. */
 export const queuedEvents: Record<string, unknown>[] = [];
+/** Conversion calls queued in this test file. */
+export const queuedConversions: Record<string, unknown>[] = [];
 /** Billing jobs queued in this test file. */
 export const queuedBilling: { documentId: string; kind: string }[] = [];
 
@@ -29,6 +31,10 @@ export function mockEmailQueue(actual: typeof Queues): typeof Queues {
     enqueueEvents: (data: Record<string, unknown>) => {
       queuedEvents.push(data);
       return Promise.resolve(`events-${queuedEvents.length}`);
+    },
+    enqueueConversion: (data: Record<string, unknown>) => {
+      queuedConversions.push(data);
+      return Promise.resolve(`conversion-${queuedConversions.length.toString()}`);
     },
     enqueueBilling: (data: { documentId: string; kind: string }) => {
       queuedBilling.push(data);

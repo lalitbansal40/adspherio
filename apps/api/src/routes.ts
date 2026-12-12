@@ -12,6 +12,7 @@ import {
 } from '@/modules/campaigns/campaign.routes';
 import { adminCategoriesRouter, categoriesRouter } from '@/modules/categories/category.routes';
 import { adminContactRouter, publicContactRouter } from '@/modules/contact/contact.routes';
+import { advertiserConversionsRouter } from '@/modules/conversions/conversion.routes';
 import {
   adminDashboardRouter,
   advertiserDashboardRouter,
@@ -71,6 +72,7 @@ export function createApiRouter({
   router.use('/advertiser/campaigns', advertiserCampaignsRouter);
   router.use('/advertiser/ads', advertiserAdsRouter);
   router.use('/advertiser/directory', advertiserDirectoryRouter);
+  router.use('/advertiser/conversions', advertiserConversionsRouter);
   router.use('/admin/campaigns', adminCampaignsRouter);
   router.use('/admin/ads', adminAdsRouter);
   router.use('/admin/settings', adminSettingsRouter);

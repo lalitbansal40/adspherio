@@ -13,6 +13,8 @@ export const QUEUE = {
   media: 'media',
   /** Ad events from the tag and click redirects (TRK-01, TRK-02). */
   events: 'events',
+  /** Conversion calls from advertisers' sites and servers (CNV-02). */
+  conversions: 'conversions',
 } as const;
 export type QueueName = (typeof QUEUE)[keyof typeof QUEUE];
 
@@ -243,6 +245,11 @@ export const eventsJobSchema = z.strictObject({
         type: z.enum(TRACKED_EVENT_TYPES),
         /** Seconds watched (video_view). */
         watched: z.number().min(0).max(3_600).optional(),
+        /** Click redirect only: the id added to the landing URL (CNV-02). */
+        clickId: z
+          .string()
+          .regex(/^[A-Za-z0-9_-]{16,32}$/)
+          .optional(),
       }),
     )
     .min(1)
@@ -268,6 +275,41 @@ export async function enqueueEvents(
   const parsed = eventsJobSchema.parse(data);
   const job = await queue.add(EVENTS_JOB.process, parsed, {
     attempts: 3,
+    removeOnComplete: { age: 3_600, count: 1_000 },
+    removeOnFail: { age: 86_400 },
+  });
+  return job.id as string;
+}
+
+// ---------- Conversions (CNV-02, plan 12 C5, C6) ----------
+
+export const CONVERSIONS_JOB = { process: 'conversions.process' } as const;
+/** Tries to find the click: it may still be in the events queue for a few seconds. */
+export const CONVERSION_ATTEMPTS = 4;
+export const conversionsJobSchema = z.strictObject({
+  goalKey: z.string().regex(/^[A-Za-z0-9_-]{16,32}$/),
+  clickId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{16,32}$/)
+    .optional(),
+  valuePaise: z.number().int().min(0).optional(),
+  /** Keyed hash of the shop's order id (never the order id itself). */
+  orderHash: z.string().max(64).optional(),
+  source: z.enum(['script', 'pixel', 'postback']),
+  /** When the API received it (ms). */
+  receivedAt: z.number().int(),
+});
+export type ConversionsJobData = z.infer<typeof conversionsJobSchema>;
+
+/** Queues one conversion call. Retries (with a short backoff) give the click time to arrive. */
+export async function enqueueConversion(
+  data: ConversionsJobData,
+  queue: Queue = getQueue(QUEUE.conversions),
+): Promise<string> {
+  const parsed = conversionsJobSchema.parse(data);
+  const job = await queue.add(CONVERSIONS_JOB.process, parsed, {
+    attempts: CONVERSION_ATTEMPTS,
+    backoff: { type: 'fixed', delay: 3_000 },
     removeOnComplete: { age: 3_600, count: 1_000 },
     removeOnFail: { age: 86_400 },
   });

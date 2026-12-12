@@ -148,10 +148,11 @@ export async function reverseSiteTraffic(
     advertisers: 0,
   };
   const advertiserIds = new Set<string>();
+  let lastConversionAt: Date | null = null;
   await inTransaction(async (session) => {
     advertiserIds.clear();
     const events = await EventModel.find(match)
-      .select('_id advertiserId campaignId costMicros at billingBatchId')
+      .select('_id type clickId advertiserId campaignId costMicros at billingBatchId')
       .session(session)
       .lean();
     if (events.length === 0) {
@@ -220,6 +221,30 @@ export async function reverseSiteTraffic(
       },
       { session },
     );
+    // Conversions that came from reversed clicks are invalid too (CNV-02, plan 12).
+    const clickIds = events.flatMap((event) =>
+      event.type === EventType.Click && event.clickId ? [event.clickId] : [],
+    );
+    if (clickIds.length > 0) {
+      const conversionMatch = {
+        type: EventType.Conversion,
+        clickId: trusted({ $in: clickIds }),
+        invalidReason: trusted({ $exists: false }),
+      };
+      const latest = await EventModel.findOne(conversionMatch)
+        .sort({ at: -1 })
+        .select('at')
+        .session(session)
+        .lean();
+      if (latest) lastConversionAt = latest.at;
+      await EventModel.updateMany(
+        conversionMatch,
+        {
+          $set: { reversedAt: new Date(), invalidReason: InvalidTrafficReason.AdminReversal },
+        },
+        { session },
+      );
+    }
     result = {
       reversalId: reversalId.toString(),
       events: events.length,
@@ -245,7 +270,11 @@ export async function reverseSiteTraffic(
   // Reports must match the events again (plan 09 R4).
   if (result.events > 0) {
     const { rebuildSiteStats } = await import('@/modules/stats/rollup.service');
-    await rebuildSiteStats(site._id, input.from, input.to);
+    // Conversions are counted on their own day, which can be after the reversed period.
+    // (Set inside the transaction callback, which TypeScript does not follow.)
+    const latest = lastConversionAt as Date | null;
+    const until = latest && latest > input.to ? latest : input.to;
+    await rebuildSiteStats(site._id, input.from, until);
   }
   return result;
 }

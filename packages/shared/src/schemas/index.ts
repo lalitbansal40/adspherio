@@ -17,3 +17,4 @@ export * from './fraud';
 export * from './report';
 export * from './dashboard';
 export * from './moneyOut';
+export * from './conversion';

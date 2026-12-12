@@ -6,5 +6,6 @@ export * from './ad';
 export * from './campaign';
 export * from './targeting';
 export * from './events';
+export * from './conversion';
 export * from './money';
 export * from './errors';

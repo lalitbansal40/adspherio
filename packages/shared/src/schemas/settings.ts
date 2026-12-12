@@ -52,6 +52,10 @@ export const businessSettingsSchema = z
     defaultCtrBps: bps.default(50),
     /** Starting view rate for CPV ranking (SRV-02), 3000 = 30%. */
     defaultViewRateBps: bps.default(3_000),
+    /** A conversion counts if it comes at most this many days after the ad click (CNV-02). */
+    conversionClickWindowDays: count(1, 30).default(7),
+    /** Larger conversion values are capped to this and flagged (plan 12 C2). */
+    conversionMaxValuePaise: money(100).default(10_00_000_00),
   })
   .refine((value) => value.maxTopupPaise >= value.minTopupPaise, {
     path: ['maxTopupPaise'],
