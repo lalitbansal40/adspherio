@@ -33,6 +33,7 @@ import {
   type Visitor,
 } from './eligibility';
 import { ecpmPaise } from './ranking';
+import { variantFor } from './split';
 import {
   getSnapshot,
   type SnapAd,
@@ -190,7 +191,7 @@ function testAd(
   unit: SnapUnit,
   site: SnapSite,
   slotWidth: number | null,
-  base: Omit<AdTokenPayload, 'c' | 'a' | 'v' | 'm' | 'b' | 'k' | 'z'>,
+  base: Omit<AdTokenPayload, 'c' | 'a' | 'v' | 'm' | 'b' | 'k' | 'z' | 'x' | 'e'>,
 ): AdResponse | null {
   const house = houseAd(unit, slotWidth);
   if (!house?.fill || !house.banner) return null;
@@ -333,6 +334,17 @@ export async function decide(
     for (const candidate of ranked) {
       if (!(await capAllows(candidate.campaign.id, person, candidate.campaign.frequencyCap)))
         continue;
+      const experiment = candidate.campaign.experiment;
+      if (experiment) {
+        // A/B test (ABT-02, plan 13 D6): the person's own variant, the same on every request.
+        // When it cannot show here (brand safety or slot size), the campaign is skipped instead of
+        // showing another variant, so the split stays even.
+        const variantId = variantFor(experiment, person);
+        const ad = candidate.ads.find((item) => item.id === variantId);
+        if (!ad) continue;
+        choice = { campaign: candidate.campaign, ad, banner: null };
+        break;
+      }
       // Rotate evenly among the campaign's eligible ads (CRE-03).
       const ad = candidate.ads[Math.floor(random() * candidate.ads.length)] ?? candidate.ads[0]!;
       choice = { campaign: candidate.campaign, ad, banner: null };
@@ -354,6 +366,7 @@ export async function decide(
 
   const creative = creativeOf(choice.ad, unit, slotWidth);
   if (!creative) return noFill(unit, 'no_size');
+  const experiment = choice.campaign.experiment;
   const token = signAdToken({
     ...base,
     c: choice.campaign.id,
@@ -363,6 +376,8 @@ export async function decide(
     b: choice.campaign.bidPaise,
     k: 'paid',
     z: creative.size,
+    // The variant's experiment and epoch go on every event of this impression (plan 13 D7).
+    ...(experiment ? { x: experiment.id, e: experiment.epoch } : {}),
   });
   await countServe('filled', now);
   await countUnitServe('filled', unitRef, now);

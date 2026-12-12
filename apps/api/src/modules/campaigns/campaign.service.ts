@@ -6,6 +6,7 @@ import {
   AdStatus,
   CampaignStatus,
   ConversionGoalStatus,
+  ExperimentStopReason,
   GeoLevel,
   PlacementType,
   SiteStatus,
@@ -36,6 +37,7 @@ import { AdModel } from '@/modules/ads/ad.model';
 import { audit } from '@/modules/audit/audit.service';
 import { CategoryModel } from '@/modules/categories/category.model';
 import { ConversionGoalModel } from '@/modules/conversions/conversionGoal.model';
+import { stopExperimentsOfCampaign } from '@/modules/experiments/experiment.lifecycle';
 import { assertValidGeoRules } from '@/modules/geo/geo.rules';
 import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { getSettings } from '@/modules/settings/settings.service';
@@ -465,7 +467,18 @@ export async function moveCampaign(
       },
     },
   );
-  return result.modifiedCount === 1;
+  const moved = result.modifiedCount === 1;
+  // A/B test (plan 13 D5): a campaign that completes or stops ends its open test.
+  if (moved && (to === CampaignStatus.Completed || to === CampaignStatus.Stopped))
+    await stopExperimentsOfCampaign(
+      campaign._id,
+      to === CampaignStatus.Completed
+        ? ExperimentStopReason.CampaignCompleted
+        : ExperimentStopReason.CampaignStopped,
+      ctx,
+      now,
+    );
+  return moved;
 }
 
 const notifyStarted = (campaign: Pick<CampaignDoc, '_id' | 'name' | 'advertiserId'>) =>

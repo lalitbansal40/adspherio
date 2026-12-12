@@ -128,6 +128,14 @@ async function touchTagHealth(ctx: Context, payload: AdTokenPayload): Promise<vo
   ]);
 }
 
+/** A/B test fields from the token (plan 13 D7); none when missing or malformed. */
+function experimentOf(payload: AdTokenPayload) {
+  const epoch = payload.e;
+  if (!payload.x || !Types.ObjectId.isValid(payload.x)) return {};
+  if (epoch === undefined || !Number.isInteger(epoch) || epoch < 1) return {};
+  return { experimentId: new Types.ObjectId(payload.x), experimentEpoch: epoch };
+}
+
 export interface ProcessResult {
   stored: number;
   billed: number;
@@ -258,6 +266,8 @@ export async function processEvents(
       uaHash: uaHashOf(job.userAgent),
       ...(job.pageDomain ? { pageDomain: job.pageDomain } : {}),
       ...(type === EventType.Click && event.clickId ? { clickId: event.clickId } : {}),
+      // A/B test (plan 13 D7): the experiment and epoch the ad was served in.
+      ...experimentOf(payload),
       expiresAt: new Date(now + retentionMs),
     });
     if (invalidReason) result.invalid += 1;

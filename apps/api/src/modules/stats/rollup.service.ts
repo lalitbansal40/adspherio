@@ -13,6 +13,7 @@ import { counterKeys } from '@/modules/serving/counters';
 import { getSettings } from '@/modules/settings/settings.service';
 
 import { ConversionDailyModel } from './conversionDaily.model';
+import { ExperimentStatsDailyModel } from './experimentStatsDaily.model';
 import { RollupStateModel } from './rollupState.model';
 import { StatsDailyModel } from './statsDaily.model';
 import { StatsHourlyModel } from './statsHourly.model';
@@ -206,6 +207,7 @@ export async function rollUpEvents(match: Record<string, unknown>): Promise<void
   ]);
   await rollUpPincodes(match, business.commissionBps);
   await rollUpConversionGoals(match);
+  await rollUpExperiments(match);
 }
 
 const istDate = { $dateToString: { date: '$at', format: '%Y-%m-%d', timezone: 'Asia/Kolkata' } };
@@ -294,6 +296,73 @@ async function rollUpConversionGoals(match: Record<string, unknown>): Promise<vo
       'conversionDaily',
       ['date', 'adId', 'siteId', 'goalId'],
       ['conversions', 'conversionValueMicros'],
+    ),
+  ]);
+}
+
+const EXPERIMENT_METRICS = [
+  'impressions',
+  'viewableImpressions',
+  'clicks',
+  'videoStarts',
+  'videoViews',
+  'videoCompletes',
+] as const;
+const countType = (type: string) => ({ $sum: { $cond: [{ $eq: ['$type', type] }, 1, 0] } });
+
+/**
+ * A/B test numbers per day, experiment, epoch, ad and site (ABT-03, plan 13 D8), valid traffic
+ * only. Conversions are not rolled up here: the winner check counts converted clicks from the raw
+ * conversion events.
+ */
+async function rollUpExperiments(match: Record<string, unknown>): Promise<void> {
+  await EventModel.aggregate([
+    {
+      $match: {
+        ...match,
+        experimentId: { $exists: true },
+        experimentEpoch: { $exists: true },
+        adId: { $exists: true },
+        invalidReason: { $exists: false },
+        type: {
+          $in: ['rendered', 'viewable', 'click', 'video_start', 'video_view', 'video_complete'],
+        },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          date: istDate,
+          experimentId: '$experimentId',
+          epoch: '$experimentEpoch',
+          adId: '$adId',
+          siteId: '$siteId',
+        },
+        advertiserId: { $first: '$advertiserId' },
+        campaignId: { $first: '$campaignId' },
+        impressions: countType('rendered'),
+        viewableImpressions: countType('viewable'),
+        clicks: countType('click'),
+        videoStarts: countType('video_start'),
+        videoViews: countType('video_view'),
+        videoCompletes: countType('video_complete'),
+      },
+    },
+    {
+      $set: {
+        date: '$_id.date',
+        experimentId: '$_id.experimentId',
+        epoch: '$_id.epoch',
+        adId: '$_id.adId',
+        siteId: '$_id.siteId',
+        updatedAt: '$$NOW',
+      },
+    },
+    { $unset: '_id' },
+    mergeInto(
+      'experimentStatsDaily',
+      ['date', 'experimentId', 'epoch', 'adId', 'siteId'],
+      EXPERIMENT_METRICS,
     ),
   ]);
 }
@@ -419,6 +488,7 @@ export async function rebuildSiteStats(
     await StatsDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
     await StatsPincodeDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
     await ConversionDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
+    await ExperimentStatsDailyModel.deleteMany({ siteId, date: trusted({ $in: dates }) });
     const upTo = new Date(Math.min(end.getTime(), state.watermark.getTime()));
     await rollUpEvents({ siteId, at: { $gte: start, $lte: upTo } });
     return true;

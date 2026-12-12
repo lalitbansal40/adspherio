@@ -21,6 +21,7 @@ import { ConversionHitModel } from '@/modules/conversions/conversionHit.model';
 import { ContactMessageModel } from '@/modules/contact/contactMessage.model';
 import { PublisherEarningModel } from '@/modules/earnings/publisherEarning.model';
 import { EmailLogModel } from '@/modules/email/emailLog.model';
+import { ExperimentModel } from '@/modules/experiments/experiment.model';
 import { EventModel } from '@/modules/events/event.model';
 import { SpendBatchModel } from '@/modules/events/spendBatch.model';
 import { BlocklistModel } from '@/modules/fraud/blocklist.model';
@@ -44,6 +45,7 @@ import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
 import { ReportScheduleModel } from '@/modules/reports/reportSchedule.model';
 import { ReportViewModel } from '@/modules/reports/reportView.model';
 import { ConversionDailyModel } from '@/modules/stats/conversionDaily.model';
+import { ExperimentStatsDailyModel } from '@/modules/stats/experimentStatsDaily.model';
 import { StatsPincodeDailyModel } from '@/modules/stats/statsPincodeDaily.model';
 import { ReconciliationModel } from '@/modules/stats/reconciliation.model';
 import { RollupStateModel } from '@/modules/stats/rollupState.model';
@@ -75,6 +77,7 @@ export const ALL_MODELS: readonly Model<never>[] = [
   AdUnitModel,
   CampaignModel,
   AdModel,
+  ExperimentModel,
   GeoCountryModel,
   GeoStateModel,
   GeoCityModel,
@@ -86,6 +89,7 @@ export const ALL_MODELS: readonly Model<never>[] = [
   UnitStatsDailyModel,
   StatsPincodeDailyModel,
   ConversionDailyModel,
+  ExperimentStatsDailyModel,
   ReportViewModel,
   ReportScheduleModel,
   ConversionGoalModel,

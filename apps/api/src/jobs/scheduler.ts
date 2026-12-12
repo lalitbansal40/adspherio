@@ -91,6 +91,14 @@ export const SCHEDULES = [
     data: {},
   },
   {
+    // Hourly at :20, after the minute rollups. Each run is its own job (one job id per hour).
+    id: SYSTEM_JOB.experimentsCheck,
+    queue: QUEUE.system,
+    pattern: '20 * * * *',
+    jobName: SYSTEM_JOB.experimentsCheck,
+    data: {},
+  },
+  {
     id: SYSTEM_JOB.reportsSchedules,
     queue: QUEUE.system,
     pattern: '0 8 * * *', // 08:00 IST

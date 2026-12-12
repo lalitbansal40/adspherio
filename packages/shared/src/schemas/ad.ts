@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { AD_SIZES } from '../constants/adSizes';
 import { AdFormat, AdRejectionReasonSchema, AdStatusSchema } from '../enums/ad';
-import type { AdRejectionReason, AdStatus } from '../enums/ad';
+import type { AdPausedBy, AdRejectionReason, AdStatus } from '../enums/ad';
 import { httpsUrlSchema, objectIdSchema } from './common';
 import { paginationQuerySchema } from './pagination';
 
@@ -168,6 +168,8 @@ export interface AdInfo extends AdCreativeInfo {
   /** Edits to an approved ad, waiting for review. The approved version keeps running. */
   pendingChange: (AdCreativeInfo & { categorySlug: string; submittedAt: string }) | null;
   adminHold: { action: 'pause' | 'archive'; reason: string; at: string } | null;
+  /** Who paused the ad (plan 13 D11); null when it is not paused. */
+  pausedBy: AdPausedBy | null;
   submittedAt: string | null;
   createdAt: string;
   updatedAt: string;

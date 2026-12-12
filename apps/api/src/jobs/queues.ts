@@ -62,6 +62,8 @@ export const SYSTEM_JOB = {
   earningsFinalise: 'earnings.finalise',
   /** 03:00 IST: on the payout day, make the month's payouts (PAY-04). */
   payoutsDay: 'payouts.day',
+  /** Hourly: A/B test winners, the 24-hour rule and the 30-day limit (ABT-03). */
+  experimentsCheck: 'experiments.check',
 } as const;
 export type SystemJobName = (typeof SYSTEM_JOB)[keyof typeof SYSTEM_JOB];
 
@@ -84,6 +86,7 @@ export const systemJobSchemas = {
   [SYSTEM_JOB.earningsFinalise]: z.strictObject({}),
   [SYSTEM_JOB.payoutsDay]: z.strictObject({}),
   [SYSTEM_JOB.reportsSchedules]: z.strictObject({}),
+  [SYSTEM_JOB.experimentsCheck]: z.strictObject({}),
   [SYSTEM_JOB.reportsScheduleSend]: z.strictObject({
     scheduleId: objectIdSchema,
     day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

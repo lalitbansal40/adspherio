@@ -7,6 +7,7 @@ import {
   AccountStatus,
   AdStatus,
   CampaignStatus,
+  ExperimentStatus,
   SiteStatus,
   type BusinessSettings,
   type DayPart,
@@ -19,6 +20,7 @@ import { AdModel } from '@/modules/ads/ad.model';
 import { SessionModel } from '@/modules/auth/session.model';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
 import { CategoryModel } from '@/modules/categories/category.model';
+import { ExperimentModel } from '@/modules/experiments/experiment.model';
 import { BlocklistModel } from '@/modules/fraud/blocklist.model';
 import { getSettings } from '@/modules/settings/settings.service';
 import { AdUnitModel } from '@/modules/sites/adUnit.model';
@@ -78,6 +80,14 @@ export interface SnapAd {
   } | null;
 }
 
+/** A running A/B test of a campaign (ABT-02, plan 13 D6). */
+export interface SnapExperiment {
+  id: string;
+  epoch: number;
+  /** The variants that can be served now, in label order (A, B, C). */
+  adIds: string[];
+}
+
 export interface SnapCampaign {
   id: string;
   advertiserId: string;
@@ -101,7 +111,10 @@ export interface SnapCampaign {
   languages: string[];
   frequencyCap: { count: number; periodHours: number } | null;
   geo: CompiledGeo;
+  /** While an A/B test runs, only its servable variants. */
   ads: SnapAd[];
+  /** The running A/B test, if any; null when none runs (or it is paused). */
+  experiment: SnapExperiment | null;
 }
 
 export interface ServingSnapshot {
@@ -183,11 +196,22 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
     siteId: trusted({ $in: sites.map((site) => site._id) }),
     status: 'active',
   }).lean();
-  const ads = await AdModel.find({
-    campaignId: trusted({ $in: campaigns.map((campaign) => campaign._id) }),
-    status: AdStatus.Approved,
-    adminHold: trusted({ $exists: false }),
-  }).lean();
+  const [ads, experiments] = await Promise.all([
+    AdModel.find({
+      campaignId: trusted({ $in: campaigns.map((campaign) => campaign._id) }),
+      status: AdStatus.Approved,
+      adminHold: trusted({ $exists: false }),
+    }).lean(),
+    ExperimentModel.find({
+      campaignId: trusted({ $in: campaigns.map((campaign) => campaign._id) }),
+      status: ExperimentStatus.Running,
+    })
+      .select('campaignId epoch variants')
+      .lean(),
+  ]);
+  const experimentByCampaign = new Map(
+    experiments.map((experiment) => [experiment.campaignId.toString(), experiment]),
+  );
 
   const siteMap = new Map<string, SnapSite>();
   const siteById = new Map<string, SnapSite>();
@@ -265,7 +289,17 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
   const snapCampaigns: SnapCampaign[] = [];
   for (const campaign of campaigns) {
     const id = campaign._id.toString();
-    const campaignAds = adsByCampaign.get(id) ?? [];
+    const allAds = adsByCampaign.get(id) ?? [];
+    // A/B test (plan 13 D6): only the servable variants run, in label order; the campaign's other
+    // ads wait until the test ends or is paused.
+    const running = experimentByCampaign.get(id);
+    const variantAds = running
+      ? [...running.variants]
+          .sort((a, b) => a.label.localeCompare(b.label))
+          .map((variant) => allAds.find((ad) => ad.id === variant.adId.toString()))
+          .filter((ad): ad is SnapAd => ad !== undefined)
+      : null;
+    const campaignAds = variantAds ?? allAds;
     if (
       campaignAds.length === 0 ||
       !campaign.bidPaise ||
@@ -304,6 +338,13 @@ export async function buildSnapshot(now = new Date()): Promise<ServingSnapshot> 
         : null,
       geo: compileGeo(t.geoInclude, t.geoExclude),
       ads: campaignAds,
+      experiment: running
+        ? {
+            id: running._id.toString(),
+            epoch: running.epoch,
+            adIds: campaignAds.map((ad) => ad.id),
+          }
+        : null,
     });
   }
 

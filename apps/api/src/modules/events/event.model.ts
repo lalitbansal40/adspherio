@@ -68,6 +68,12 @@ const eventSchema = new Schema(
     valueMicros: microsField(),
     /** Conversions only: the value sent was above `conversionMaxValuePaise` and was cut to it. */
     valueCapped: { type: Boolean },
+    /**
+     * A/B test (ABT-02, plan 13 D7): the experiment and epoch the ad was served in, from the signed
+     * token, on every event of the impression. Conversions copy them from their click.
+     */
+    experimentId: { type: Schema.Types.ObjectId, ref: 'Experiment' },
+    experimentEpoch: { type: Number, min: 1 },
     expiresAt: { type: Date, required: true },
   },
   { collection: 'events', versionKey: false },
@@ -83,6 +89,8 @@ eventSchema.index({ invalidReason: 1, at: -1 }, { sparse: true });
 eventSchema.index({ ipHash: 1, at: -1 });
 // Conversions find their click by the click id (CNV-02).
 eventSchema.index({ clickId: 1, type: 1 }, { sparse: true });
+// A/B test converted clicks are counted from the raw conversions of an epoch (plan 13 D7, D8).
+eventSchema.index({ experimentId: 1, experimentEpoch: 1, type: 1 }, { sparse: true });
 // Billing batches claim billed events that have no batch yet.
 eventSchema.index({ billable: 1, billingBatchId: 1, at: 1 });
 eventSchema.index({ billingBatchId: 1, campaignId: 1 }, { sparse: true });

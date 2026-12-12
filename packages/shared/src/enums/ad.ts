@@ -51,3 +51,12 @@ export const AdRejectionReason = {
 } as const;
 export type AdRejectionReason = (typeof AdRejectionReason)[keyof typeof AdRejectionReason];
 export const AdRejectionReasonSchema = z.enum(AdRejectionReason);
+
+/** Who paused an ad (plan 13 D11): the web app labels ads that lost an A/B test. */
+export const AdPausedBy = {
+  Advertiser: 'advertiser',
+  Admin: 'admin',
+  Experiment: 'experiment',
+} as const;
+export type AdPausedBy = (typeof AdPausedBy)[keyof typeof AdPausedBy];
+export const AdPausedBySchema = z.enum(AdPausedBy);

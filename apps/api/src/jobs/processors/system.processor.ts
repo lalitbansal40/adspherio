@@ -128,6 +128,13 @@ export async function processSystemJob(
       await sendSchedule(data.scheduleId);
       return { ok: true };
     }
+    case SYSTEM_JOB.experimentsCheck: {
+      systemJobSchemas[SYSTEM_JOB.experimentsCheck].parse(job.data);
+      const { checkExperiments } = await import('@/modules/experiments/experiment.jobs');
+      const counts = await checkExperiments();
+      logger.info({ jobId: job.id, ...counts }, 'experiments checked');
+      return { ok: true };
+    }
     default:
       // Retrying cannot fix an unknown job name.
       throw new UnrecoverableError(`unknown system job "${job.name}"`);

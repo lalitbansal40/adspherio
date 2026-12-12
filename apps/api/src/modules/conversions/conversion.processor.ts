@@ -137,6 +137,10 @@ export async function processConversion(
       ...(click.device ? { device: click.device } : {}),
       ...(click.os ? { os: click.os } : {}),
       clickId: data.clickId,
+      // A/B test (plan 13 D7): the conversion counts for the variant of its click.
+      ...(click.experimentId
+        ? { experimentId: click.experimentId, experimentEpoch: click.experimentEpoch }
+        : {}),
       goalId: goal._id,
       ...(valuePaise !== undefined ? { valueMicros: valuePaise * MICROS_PER_PAISE } : {}),
       ...(valueCapped ? { valueCapped: true } : {}),

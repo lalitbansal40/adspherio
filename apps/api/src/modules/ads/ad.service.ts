@@ -8,8 +8,10 @@
 import {
   AD_POLICY_VERSION,
   AdFormat,
+  AdPausedBy,
   AdStatus,
   CampaignStatus,
+  ExperimentStopReason,
   addUtmTags,
   landingDomainOf,
   type AdBannerInfo,
@@ -28,6 +30,10 @@ import { CampaignModel } from '@/modules/campaigns/campaign.model';
 import { FINAL_STATUSES } from '@/modules/campaigns/campaign.status';
 import { ownCampaign, syncCampaignWithAds } from '@/modules/campaigns/campaign.service';
 import { CategoryModel } from '@/modules/categories/category.model';
+import {
+  restartExperimentsOfAd,
+  stopExperimentsOfAd,
+} from '@/modules/experiments/experiment.lifecycle';
 import { notifyAdmins } from '@/modules/notifications/notification.service';
 import { getSettings } from '@/modules/settings/settings.service';
 import { UserModel } from '@/modules/users/user.model';
@@ -131,6 +137,7 @@ export function toAdInfo(ad: AdDoc): AdInfo {
           at: ad.adminHold.at.toISOString(),
         }
       : null,
+    pausedBy: ad.status === AdStatus.Paused ? (ad.pausedBy ?? null) : null,
     submittedAt: iso(ad.submittedAt),
     createdAt: ad.createdAt.toISOString(),
     updatedAt: ad.updatedAt.toISOString(),
@@ -402,6 +409,9 @@ export async function updateAd(
     );
     if (changed && built.newVideoKey)
       await enqueueMedia({ adId, target: 'pending', key: built.newVideoKey });
+    // A/B test (plan 13 D4): saving a creative change starts a new epoch. Approving the change
+    // starts another one, once the new creative is the one served.
+    if (changed) await restartExperimentsOfAd(ad._id, 'creative_changed', ctx, now);
     await audit(ctx, {
       action: changed ? 'ad.change_submitted' : 'ad.update',
       targetType: 'ad',
@@ -492,7 +502,7 @@ export async function pauseAd(
 ) {
   const ad = await ownAd(advertiserId, adId);
   if (ad.status !== AdStatus.Approved) throw conflict('Only approved ads can be paused');
-  await setAdStatus(ad, AdStatus.Paused, ctx, now);
+  await setAdStatus(ad, AdStatus.Paused, ctx, now, { set: { pausedBy: AdPausedBy.Advertiser } });
   await audit(ctx, { action: 'ad.pause', targetType: 'ad', targetId: ad._id });
   return toAdInfo((await AdModel.findById(ad._id).lean<AdDoc>())!);
 }
@@ -506,8 +516,10 @@ export async function resumeAd(
   const ad = await ownAd(advertiserId, adId);
   if (ad.adminHold) throw conflict('Adspherio paused this ad. Contact support to resume it.');
   if (ad.status !== AdStatus.Paused) throw conflict('This ad is not paused');
-  await setAdStatus(ad, AdStatus.Approved, ctx, now);
+  await setAdStatus(ad, AdStatus.Approved, ctx, now, { unset: { pausedBy: 1 } });
   await audit(ctx, { action: 'ad.resume', targetType: 'ad', targetId: ad._id });
+  // A/B test (plan 13 D4): a variant running again starts a new epoch.
+  await restartExperimentsOfAd(ad._id, 'variant_running_again', ctx, now);
   return toAdInfo((await AdModel.findById(ad._id).lean<AdDoc>())!);
 }
 
@@ -520,13 +532,15 @@ export async function archiveAd(
 ) {
   const ad = await ownAd(advertiserId, adId);
   if (ad.status === AdStatus.Archived) throw conflict('This ad is already removed');
-  await setAdStatus(ad, AdStatus.Archived, ctx, now, { unset: { pendingChange: 1 } });
+  await setAdStatus(ad, AdStatus.Archived, ctx, now, { unset: { pendingChange: 1, pausedBy: 1 } });
   await audit(ctx, {
     action: 'ad.archive',
     targetType: 'ad',
     targetId: ad._id,
     before: { status: ad.status },
   });
+  // A/B test (plan 13 D5): a removed variant ends the test.
+  await stopExperimentsOfAd(ad._id, ExperimentStopReason.VariantArchived, ctx, now);
   await syncCampaignWithAds(ad.campaignId, ctx, now);
   return toAdInfo((await AdModel.findById(ad._id).lean<AdDoc>())!);
 }

@@ -33,6 +33,9 @@ export interface AdTokenPayload {
   o?: 1;
   /** Shown size, for example `300x250`. */
   z?: string;
+  /** A/B test (ABT-02, plan 13 D7): experiment id and epoch the ad was chosen in. */
+  x?: string;
+  e?: number;
 }
 
 export const newImpressionId = () => randomBytes(12).toString('base64url');

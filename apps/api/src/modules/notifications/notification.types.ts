@@ -989,6 +989,88 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  // A/B tests (ABT-03, plan 13 D5, D11).
+  'experiment.winner_found': define<{
+    experimentName: string;
+    campaignName: string;
+    campaignId: string;
+    winnerLabel: string;
+    winnerAdName: string;
+    /** The plain sentence, for example "Ad B gets 23% more clicks than Ad A. We are 97% sure…". */
+    sentence: string;
+    /** The losing ads were paused automatically. */
+    applied: boolean;
+  }>({
+    label: 'A/B test winner found',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `Ad ${data.winnerLabel} won "${data.experimentName}"`,
+      body: data.sentence,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'success',
+      email: {
+        paragraphs: [
+          `Your A/B test "${data.experimentName}" in "${data.campaignName}" has a winner: Ad ${data.winnerLabel} (${data.winnerAdName}).`,
+          data.sentence,
+          data.applied
+            ? 'We paused the other ads of the test, so the campaign now shows the winner.'
+            : 'The other ads keep running until you apply the winner on the campaign page.',
+        ],
+        ctaLabel: data.applied ? 'See the result' : 'Apply the winner',
+      },
+    }),
+  }),
+  'experiment.no_winner': define<{
+    experimentName: string;
+    campaignName: string;
+    campaignId: string;
+    days: number;
+  }>({
+    label: 'A/B test ended without a winner',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `"${data.experimentName}" ended without a winner`,
+      body: `After ${data.days.toString()} days no ad was clearly better. All ads keep running.`,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'info',
+      email: {
+        paragraphs: [
+          `Your A/B test "${data.experimentName}" in "${data.campaignName}" ran for ${data.days.toString()} days, and no ad was better with 95% confidence.`,
+          'All the ads keep running as before. Ads that differ more are easier to tell apart.',
+        ],
+        ctaLabel: 'See the numbers',
+      },
+    }),
+  }),
+  'experiment.stopped': define<{
+    experimentName: string;
+    campaignName: string;
+    campaignId: string;
+    /** Why, in plain words, for example "Ad B was removed." */
+    reason: string;
+  }>({
+    label: 'A/B test stopped',
+    category: 'campaigns',
+    emailRequired: false,
+    audience: ['advertiser'],
+    build: (data) => ({
+      title: `"${data.experimentName}" was stopped`,
+      body: data.reason,
+      link: `/advertiser/campaigns/${data.campaignId}`,
+      level: 'warning',
+      email: {
+        paragraphs: [
+          `Your A/B test "${data.experimentName}" in "${data.campaignName}" was stopped: ${data.reason}`,
+          'The campaign shows all its ads as before. You can start a new test from the campaign page.',
+        ],
+        ctaLabel: 'Open the campaign',
+      },
+    }),
+  }),
   'admin.ad_review_needed': define<{ count: number; advertiser: string }>({
     label: 'Ads waiting for review',
     category: 'campaigns',

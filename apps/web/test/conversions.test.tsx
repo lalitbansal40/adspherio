@@ -447,6 +447,7 @@ describe('ad editor click id switch (CNV-02)', () => {
     review: null,
     pendingChange: null,
     adminHold: null,
+    pausedBy: null,
     submittedAt: null,
     createdAt: '2026-12-08T00:00:00.000Z',
     updatedAt: '2026-12-08T00:00:00.000Z',

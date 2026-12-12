@@ -64,6 +64,18 @@
 2. `docs/data-model.md`, `docs/phase-2-tasks.md` ticks.
 3. Security review (security-reviewer) and an e2e test (qa-engineer): start a test with demo traffic, see the winner applied.
 
+## Changes made while building (2026-12-12)
+
+- `experimentStatsDaily` is keyed by site too (date, experimentId, epoch, adId, siteId), so `rebuildSiteStats` can rebuild one site after a reversal.
+- An edit to an approved ad waits for review while the old creative keeps serving, so a creative change starts a new epoch both when it is saved and when it is approved.
+- When a person's variant cannot show on a unit (brand safety or slot size), the campaign is skipped for that request rather than showing another variant, so the split stays even. While no variant is servable the campaign serves nothing; pausing or stopping the test brings normal rotation back.
+- View rate uses `video_view` events (the CPV "view") over starts; completes are stored too.
+- Paused time does not count towards the 30 days.
+- The hourly check is a BullMQ job scheduler (`20 * * * *` IST); it is safe to repeat.
+- Ads get `pausedBy` (`advertiser`, `admin`, `experiment`); a migration backfills ads already paused.
+- Stopping a test yourself sends no notification; automatic stops do. An admin hold on a variant only stops counting, and its release starts a new epoch.
+- Notification types are `experiment.*` in the existing `campaigns` category.
+
 ## Part C: Out of scope here
 
 - Uneven splits, more than 3 variants, multi-armed bandits.

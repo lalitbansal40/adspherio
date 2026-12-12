@@ -18,6 +18,7 @@ import {
   advertiserDashboardRouter,
   publisherDashboardRouter,
 } from '@/modules/dashboard/dashboard.routes';
+import { advertiserExperimentsRouter } from '@/modules/experiments/experiment.routes';
 import { adminFraudRouter } from '@/modules/fraud/fraud.routes';
 import { adminFinanceRouter } from '@/modules/finance/finance.routes';
 import { geoRouter } from '@/modules/geo/geo.routes';
@@ -73,6 +74,7 @@ export function createApiRouter({
   router.use('/advertiser/ads', advertiserAdsRouter);
   router.use('/advertiser/directory', advertiserDirectoryRouter);
   router.use('/advertiser/conversions', advertiserConversionsRouter);
+  router.use('/advertiser/experiments', advertiserExperimentsRouter);
   router.use('/admin/campaigns', adminCampaignsRouter);
   router.use('/admin/ads', adminAdsRouter);
   router.use('/admin/settings', adminSettingsRouter);

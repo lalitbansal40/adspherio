@@ -4,7 +4,9 @@
  */
 import {
   AD_REJECTION_REASON_LABELS,
+  AdPausedBy,
   AdStatus,
+  ExperimentStopReason,
   buildPageMeta,
   type AdInfo,
   type AdRejectionReason,
@@ -20,6 +22,10 @@ import { audit } from '@/modules/audit/audit.service';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
 import { syncCampaignWithAds } from '@/modules/campaigns/campaign.service';
 import { CategoryModel } from '@/modules/categories/category.model';
+import {
+  restartExperimentsOfAd,
+  stopExperimentsOfAd,
+} from '@/modules/experiments/experiment.lifecycle';
 import { notify } from '@/modules/notifications/notification.service';
 import { UserModel } from '@/modules/users/user.model';
 
@@ -289,6 +295,9 @@ export async function approveAd(
     },
     ...(input.note ? { note: input.note } : {}),
   });
+  // A/B test (plan 13 D4): an approved change is the new creative served, so a new epoch.
+  if (ad.status !== AdStatus.PendingReview)
+    await restartExperimentsOfAd(ad._id, 'creative_changed', ctx, now);
   await notify(ad.advertiserId, 'campaigns.ad_approved', {
     adName: ad.name,
     campaignName: await campaignName(ad),
@@ -363,6 +372,10 @@ export async function rejectAd(
     ...(input.note ? { note: input.note } : {}),
     ...(changeOnly ? { changeOnly: true } : {}),
   });
+  // A/B test (plan 13 D5): a rejected variant ends the test. A rejected change does not: the
+  // approved creative keeps running.
+  if (!changeOnly)
+    await stopExperimentsOfAd(ad._id, ExperimentStopReason.VariantRejected, ctx, now);
   if (!changeOnly) await syncCampaignWithAds(ad.campaignId, ctx, now);
 }
 
@@ -401,8 +414,12 @@ export async function holdAd(
   await AdModel.updateOne(
     { _id: ad._id },
     {
-      $set: { status, adminHold: { action, reason, at: now, by: oid(ctx.actorId!) } },
-      ...(action === 'archive' ? { $unset: { pendingChange: 1 } } : {}),
+      $set: {
+        status,
+        adminHold: { action, reason, at: now, by: oid(ctx.actorId!) },
+        ...(action === 'pause' ? { pausedBy: AdPausedBy.Admin } : {}),
+      },
+      ...(action === 'archive' ? { $unset: { pendingChange: 1, pausedBy: 1 } } : {}),
       $push: {
         statusHistory: {
           status,
@@ -428,6 +445,9 @@ export async function holdAd(
     action: action === 'pause' ? 'paused' : 'removed',
     reason,
   });
+  // A/B test (plan 13 D5): a removed variant ends the test; a paused one only stops counting.
+  if (action === 'archive')
+    await stopExperimentsOfAd(ad._id, ExperimentStopReason.VariantArchived, ctx, now);
   await syncCampaignWithAds(ad.campaignId, ctx, now);
 }
 
@@ -443,7 +463,7 @@ export async function releaseAd(
     { _id: ad._id },
     {
       $set: { status: AdStatus.Approved },
-      $unset: { adminHold: 1 },
+      $unset: { adminHold: 1, pausedBy: 1 },
       $push: {
         statusHistory: {
           status: AdStatus.Approved,
@@ -467,4 +487,6 @@ export async function releaseAd(
     campaignId: ad.campaignId.toString(),
     action: 'released',
   });
+  // A/B test (plan 13 D4): a variant running again starts a new epoch.
+  await restartExperimentsOfAd(ad._id, 'variant_running_again', ctx, now);
 }

@@ -9,3 +9,4 @@ export * from './events';
 export * from './conversion';
 export * from './money';
 export * from './errors';
+export * from './experiment';

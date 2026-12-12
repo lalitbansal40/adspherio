@@ -26,6 +26,10 @@ import { valid, validate } from '@/middleware/validate';
 import { getSettings } from '@/modules/settings/settings.service';
 import * as adminAds from '@/modules/ads/adminAds.service';
 import * as ads from '@/modules/ads/ad.service';
+import {
+  addAdminCampaignExperimentRoutes,
+  addCampaignExperimentRoutes,
+} from '@/modules/experiments/experiment.routes';
 
 import * as adminCampaigns from './adminCampaigns.service';
 import * as campaigns from './campaign.service';
@@ -187,6 +191,8 @@ advertiserCampaignsRouter.get(
     ok(res, await ads.listAds(authOf(req).userId, params.id, query.archived === 'true'));
   }),
 );
+// A/B tests of a campaign (ABT-01).
+addCampaignExperimentRoutes(advertiserCampaignsRouter);
 advertiserCampaignsRouter.post(
   '/:id/ads',
   validate(adCreateSchemas),
@@ -282,6 +288,8 @@ adminCampaignsRouter.get(
     ok(res, await adminCampaigns.campaignDetailForAdmin(valid(req, idParams).params.id)),
   ),
 );
+// A/B tests of a campaign, read only (plan 13 D12).
+addAdminCampaignExperimentRoutes(adminCampaignsRouter);
 adminCampaignsRouter.post(
   '/:id/pause',
   validate(reasonSchemas),

@@ -1,4 +1,4 @@
-import { AdFormat, AdRejectionReason, AdStatus } from '@adspherio/shared';
+import { AdFormat, AdPausedBy, AdRejectionReason, AdStatus } from '@adspherio/shared';
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 
 import { sizeSchema, statusChangeSchema, storedFileSchema } from '@/db/fields';
@@ -82,6 +82,8 @@ const adSchema = new Schema(
       default: AdStatus.Draft,
     },
     statusHistory: { type: [statusChangeSchema], default: [] },
+    /** Who paused the ad (plan 13 D11); removed when it runs again. */
+    pausedBy: { type: String, enum: Object.values(AdPausedBy) },
     review: {
       type: new Schema(
         {

@@ -16,6 +16,7 @@ import { MIGRATIONS } from '@/migrations';
 import { ALL_MODELS } from '@/models';
 import { ISO_COUNTRY_CODES } from '@/migrations/20261207-003-seed-geo';
 import { capConversionValue } from '@/migrations/20261212-001-cap-conversion-value';
+import { experiments } from '@/migrations/20261212-002-experiments';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { CategoryModel } from '@/modules/categories/category.model';
 import { EventModel } from '@/modules/events/event.model';
@@ -123,6 +124,44 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
     expect((await SettingModel.findById('business').lean())?.version).toBe(after?.version);
   });
 
+  it('gives paused ads a pausedBy and makes the A/B test indexes (plan 13)', async () => {
+    const ads = db().collection('ads');
+    const base = { name: 'x', format: 'banner', landingUrl: 'https://a.example/' };
+    await ads.insertMany([
+      { ...base, status: 'paused' },
+      { ...base, status: 'paused', adminHold: { action: 'pause', reason: 'r', at: new Date() } },
+      { ...base, status: 'paused', pausedBy: 'experiment' },
+      { ...base, status: 'approved' },
+    ]);
+    const run = () =>
+      experiments.up({
+        db: db(),
+        client: mongoose.connection.getClient(),
+        session: mongoose.connection.getClient().startSession(),
+      });
+    await run();
+    await run();
+    const rows = await ads
+      .find<{ pausedBy?: string }>({}, { projection: { status: 1, pausedBy: 1 } })
+      .toArray();
+    expect(rows.map((row) => row.pausedBy ?? null)).toEqual([
+      'advertiser',
+      'admin',
+      'experiment',
+      null,
+    ]);
+    const indexes = await db().collection('experiments').indexes();
+    expect(indexes.find((index) => index.name === 'campaignId_open_unique')).toMatchObject({
+      unique: true,
+      partialFilterExpression: { status: { $in: ['running', 'paused'] } },
+    });
+    const eventIndexes = await db().collection('events').indexes();
+    expect(
+      eventIndexes.some((index) => index.name === 'experimentId_1_experimentEpoch_1_type_1'),
+    ).toBe(true);
+    await ads.deleteMany({});
+  });
+
   it('the lock stops a parallel run, and a crashed lock is reported', async () => {
     await db()
       .collection('migrationLocks')
@@ -132,7 +171,8 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
   });
 
   it('down rolls back the last migration, and up runs it again', async () => {
-    expect(await createMigrator().down(3)).toEqual([
+    expect(await createMigrator().down(4)).toEqual([
+      '20261212-002-experiments',
       '20261212-001-cap-conversion-value',
       '20261208-001-publisher-seller-ids',
       '20261207-003-seed-geo',
@@ -142,6 +182,7 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
       '20261207-003-seed-geo',
       '20261208-001-publisher-seller-ids',
       '20261212-001-cap-conversion-value',
+      '20261212-002-experiments',
     ]);
     expect(await GeoCountryModel.countDocuments()).toBe(249);
   });

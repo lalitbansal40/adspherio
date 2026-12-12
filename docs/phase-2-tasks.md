@@ -130,7 +130,7 @@ Revisit with the mobile SDK (M13), where an app can report its own installs and 
 - [x] Rollups get `conversions` and `conversionValue` (no `viewConversions`: CNV-03 is not built)
 - [x] Report columns: conversions, conversion rate (per click), cost per conversion, value, ROAS (value ÷ spend)
 - [x] Report summary cards (conversions, cost per conversion, value, ROAS); CSV/Excel/PDF include the new columns
-- [ ] Conversions card on the advertiser home dashboard (follow-up)
+- [x] Conversions card on the advertiser home dashboard
 - [x] Publisher reports do not show advertisers' conversions or values (admins see them, as they see spend)
 
 **Done when:** report totals match the conversion records exactly in tests.
@@ -183,26 +183,26 @@ Revisit with the mobile SDK (M13), where an app can report its own installs and 
 
 ### ABT-01 · Experiment model and rules · M
 
-- [ ] `Experiment` on a campaign: 2 or 3 ad variants, goal (`ctr`, `view_rate`, `conversion_rate`), split (even), start/stop, minimum impressions per variant (default 1,000), confidence 95%, auto-apply winner yes/no, status (`running`, `winner_found`, `no_winner`, `stopped`)
-- [ ] One running experiment per campaign; variants must have the same format and size
-- [ ] Editing a variant's creative restarts the experiment (old data kept but not compared)
+- [x] `Experiment` on a campaign: 2 or 3 ad variants, goal (`ctr`, `view_rate`, `conversion_rate`), split (even), start/stop, minimum impressions per variant (default 1,000), confidence 95%, auto-apply winner yes/no, status (`running`, `paused`, `winner_found`, `no_winner`, `stopped`)
+- [x] One running experiment per campaign; variants must have the same format and size
+- [x] Editing a variant's creative restarts the experiment (old data kept but not compared)
 
 **Done when:** the API creates, pauses and stops experiments with all rules tested.
 
 ### ABT-02 · Even split in the ad server · M · Needs: ABT-01
 
-- [ ] While an experiment runs, the ad server picks among its variants by a hash of the visitor id, not by eCPM, so each person keeps seeing the same variant
-- [ ] Budget, pacing, frequency cap and targeting work exactly as before
-- [ ] The served variant is stored on every event
+- [x] While an experiment runs, the ad server picks among its variants by a hash of the visitor id, not by eCPM, so each person keeps seeing the same variant
+- [x] Budget, pacing, frequency cap and targeting work exactly as before
+- [x] The served variant is stored on every event
 
 **Done when:** across 30,000 simulated requests each variant gets its share ± 2%.
 
 ### ABT-03 · Winner detection · M · Needs: ABT-02
 
-- [ ] Hourly job: two-proportion z-test (with Bonferroni correction for 3 variants) once every variant has the minimum sample
-- [ ] Winner found → notify the advertiser; if auto-apply is on, pause the losing ads and keep the winner
-- [ ] After 30 days without a winner → `no_winner`, notify, all variants keep running normally
-- [ ] Results stored with the numbers used, so the advertiser can see why
+- [x] Hourly job: two-proportion z-test (with Bonferroni correction for 3 variants) once every variant has the minimum sample
+- [x] Winner found → notify the advertiser; if auto-apply is on, pause the losing ads and keep the winner
+- [x] After 30 days without a winner → `no_winner`, notify, all variants keep running normally
+- [x] Results stored with the numbers used, so the advertiser can see why
 
 **Done when:** tests with known data pick the right winner, and pick none when the difference is noise.
 

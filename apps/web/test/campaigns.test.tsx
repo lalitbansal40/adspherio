@@ -249,6 +249,7 @@ describe('admin ad review (REV-01)', () => {
       review: null,
       pendingChange: null,
       adminHold: null,
+      pausedBy: null,
       submittedAt: '2026-12-08T00:00:00Z',
       createdAt: '2026-12-08T00:00:00Z',
       updatedAt: '2026-12-08T00:00:00Z',
