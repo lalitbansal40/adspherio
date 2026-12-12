@@ -159,7 +159,14 @@ function mockApi(user: Me | null) {
         return json({
           walletPaise: 12_345,
           lowBalanceAlertPaise: null,
-          today: { spendPaise: 0, impressions: 0, viewableImpressions: 0, clicks: 0 },
+          today: {
+            spendPaise: 0,
+            impressions: 0,
+            viewableImpressions: 0,
+            clicks: 0,
+            conversions: 0,
+            conversionValuePaise: 0,
+          },
           last30: [],
           activeCampaigns: [],
           adsInReview: 0,
@@ -189,6 +196,11 @@ describe('route guards (UI-02, UI-03)', () => {
     expect(await screen.findByText('Welcome, Riya')).toBeTruthy();
     expect((await screen.findAllByText('₹123.45')).length).toBeGreaterThan(0);
     expect(screen.getByLabelText('Notifications, 3 unread')).toBeTruthy();
+    // No conversions yet: the card points to the tracking setup.
+    expect(screen.getByText('Conversions today')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Set up tracking' }).getAttribute('href')).toBe(
+      '/advertiser/conversions',
+    );
     await waitFor(() => expect(document.title).toBe('Home · Adspherio'));
   });
 

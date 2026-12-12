@@ -181,7 +181,7 @@ export function AdvertiserHome() {
       <Updated iso={data?.lastUpdated} />
       <Loaded loading={loading}>
         <Alerts alerts={data?.alerts} />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <StatCard
             label="Wallet balance"
             loading={loading}
@@ -203,6 +203,23 @@ export function AdvertiserHome() {
             value={countOf(data?.today.impressions)}
           />
           <StatCard label="Clicks today" loading={loading} value={countOf(data?.today.clicks)} />
+          <StatCard
+            label="Conversions today"
+            loading={loading}
+            value={countOf(data?.today.conversions)}
+            hint={
+              data?.today.conversionValuePaise ? (
+                `Value ${rupeesOf(data.today.conversionValuePaise)}`
+              ) : (
+                <Link
+                  to="/advertiser/conversions"
+                  className="font-medium text-brand-blue hover:underline"
+                >
+                  Set up tracking
+                </Link>
+              )
+            }
+          />
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <Card className="lg:col-span-2">

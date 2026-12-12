@@ -53,6 +53,8 @@ interface Totals {
   invalidImpressions: number;
   spendMicros: number;
   publisherRevenueMicros: number;
+  conversions: number;
+  conversionValueMicros: number;
 }
 const ZERO: Totals = {
   impressions: 0,
@@ -61,6 +63,8 @@ const ZERO: Totals = {
   invalidImpressions: 0,
   spendMicros: 0,
   publisherRevenueMicros: 0,
+  conversions: 0,
+  conversionValueMicros: 0,
 };
 const SUMS = Object.fromEntries(Object.keys(ZERO).map((key) => [key, { $sum: `$${key}` }]));
 
@@ -176,6 +180,8 @@ export async function advertiserDashboard(
       impressions: todayTotals.impressions,
       viewableImpressions: todayTotals.viewableImpressions,
       clicks: todayTotals.clicks,
+      conversions: todayTotals.conversions,
+      conversionValuePaise: toPaise(todayTotals.conversionValueMicros),
     },
     last30: series,
     activeCampaigns,

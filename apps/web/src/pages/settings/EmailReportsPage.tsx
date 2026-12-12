@@ -25,7 +25,11 @@ import { errorMessage } from '@/lib/api/errors';
 import { formatDateTime } from '@/lib/format';
 import {
   GROUP_LABELS,
+  RECIPIENT_NOT_SENT,
+  RECIPIENT_WAITING,
   REPORT_FORMAT_LABELS,
+  hasUnsentConfirmation,
+  recipientStatus,
   reportKeys,
   scheduleWhen,
   useReportSchedules,
@@ -100,15 +104,26 @@ export function EmailReportsSettingsPage() {
                     {schedule.lastSentAt ? formatDateTime(schedule.lastSentAt) : 'not yet'}
                   </p>
                   <ul className="flex flex-wrap gap-1.5" aria-label="Sent to">
-                    {schedule.recipients.map((recipient) => (
-                      <li key={recipient.email} className="flex items-center gap-1 text-xs">
-                        <span>{recipient.email}</span>
-                        {recipient.confirmed ? null : (
-                          <Badge variant="warning">Waiting for confirmation</Badge>
-                        )}
-                      </li>
-                    ))}
+                    {schedule.recipients.map((recipient) => {
+                      const status = recipientStatus(recipient);
+                      return (
+                        <li key={recipient.email} className="flex items-center gap-1 text-xs">
+                          <span>{recipient.email}</span>
+                          {status === 'waiting' ? (
+                            <Badge variant="warning">{RECIPIENT_WAITING}</Badge>
+                          ) : null}
+                          {status === 'notSent' ? (
+                            <Badge variant="error">{RECIPIENT_NOT_SENT}</Badge>
+                          ) : null}
+                        </li>
+                      );
+                    })}
                   </ul>
+                  {hasUnsentConfirmation(schedule) ? (
+                    <p className="text-xs text-muted-foreground">
+                      To resend it, choose Edit and save again later.
+                    </p>
+                  ) : null}
                   {schedule.pausedReason === 'failures' ? (
                     <Alert tone="warning" className="mt-2">
                       Sending failed {schedule.failures} times in a row, so we paused it. Check the

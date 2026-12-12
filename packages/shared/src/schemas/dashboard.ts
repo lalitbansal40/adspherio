@@ -20,7 +20,15 @@ export interface DashboardAlert {
 export interface AdvertiserDashboard {
   walletPaise: number;
   lowBalanceAlertPaise: number | null;
-  today: { spendPaise: number; impressions: number; viewableImpressions: number; clicks: number };
+  today: {
+    spendPaise: number;
+    impressions: number;
+    viewableImpressions: number;
+    clicks: number;
+    /** Conversions counted today (IST), from the same stats as the reports (CNV-05). */
+    conversions: number;
+    conversionValuePaise: number;
+  };
   last30: DashboardPoint[];
   activeCampaigns: {
     id: string;

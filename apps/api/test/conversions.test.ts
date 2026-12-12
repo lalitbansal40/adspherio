@@ -804,6 +804,18 @@ describe.skipIf(!redisUp)('reports with conversions and pincodes (CNV-05, RPX-01
     });
     expect(all.body.data.totals.roas).toBeCloseTo(70_000 / 300);
 
+    // The home dashboard's "Conversions today" matches the report for today (IST).
+    const today = istDayKey(new Date());
+    const todayReport = await request(app)
+      .get(`/api/v1/reports?from=${today}&to=${today}&groupBy=campaign`)
+      .set(headers);
+    const dashboard = await request(app).get('/api/v1/advertiser/dashboard').set(headers);
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.body.data.today).toMatchObject({
+      conversions: todayReport.body.data.totals.conversions,
+      conversionValuePaise: todayReport.body.data.totals.conversionValuePaise,
+    });
+
     const one = await request(app)
       .get(`/api/v1/reports?${setup.range}&groupBy=date&goalId=${setup.goal._id.toString()}`)
       .set(headers);

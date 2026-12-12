@@ -756,7 +756,17 @@ function TestSetup({ goals }: { goals: ConversionGoalDto[] }) {
       key: 'value',
       header: 'Value',
       align: 'right',
-      cell: (row) => (row.valuePaise === null ? '—' : rupees(row.valuePaise)),
+      cell: (row) =>
+        row.valuePaise === null ? (
+          '—'
+        ) : (
+          <div className="space-y-0.5">
+            <p>{rupees(row.valuePaise)}</p>
+            {row.valueCapped ? (
+              <p className="text-xs text-muted-foreground">Capped at the maximum</p>
+            ) : null}
+          </div>
+        ),
     },
     { key: 'campaign', header: 'Campaign', cell: (row) => row.campaignName ?? '—' },
   ];

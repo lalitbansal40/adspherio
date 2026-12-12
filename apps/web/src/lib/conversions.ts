@@ -116,7 +116,7 @@ export const HIT_RESULT_LABELS: Record<
   },
   click_limit: {
     label: 'Too many for one click',
-    hint: 'This click already sent the most conversions the browser may send for this goal.',
+    hint: 'This ad click already has the most conversions the website code can send for this goal. To count more, use a server postback.',
     tone: 'warning',
   },
 };

@@ -32,6 +32,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -50,7 +51,15 @@ import {
 } from '@/components/ui/select';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
-import { REPORT_FORMAT_LABELS, WEEKDAY_LABELS, reportKeys } from '@/lib/reports';
+import {
+  RECIPIENT_NOT_SENT,
+  RECIPIENT_WAITING,
+  REPORT_FORMAT_LABELS,
+  WEEKDAY_LABELS,
+  hasUnsentConfirmation,
+  recipientStatus,
+  reportKeys,
+} from '@/lib/reports';
 
 const scheduleFormSchema = z
   .object({
@@ -109,6 +118,10 @@ export function ReportScheduleDialog({
   const othersAdded = typed.some(
     (r) => r.email.trim() && r.email.trim().toLowerCase() !== me.email.toLowerCase(),
   );
+  /** Saved addresses (edit), to show which still wait for confirmation. */
+  const saved = new Map(
+    (schedule?.recipients ?? []).map((r) => [r.email.toLowerCase(), r] as const),
+  );
 
   // Fresh values each time the dialog opens (another schedule, or the report changed).
   useEffect(() => {
@@ -131,23 +144,27 @@ export function ReportScheduleDialog({
       recipients: values.recipients.map((r) => r.email),
     };
     try {
-      if (schedule) {
-        await apiRequest<ReportScheduleDto>(`/reports/schedules/${schedule.id}`, {
-          method: 'PUT',
-          body,
-        });
-      } else {
-        await apiRequest<ReportScheduleDto>('/reports/schedules', { method: 'POST', body });
-      }
+      const result = schedule
+        ? await apiRequest<ReportScheduleDto>(`/reports/schedules/${schedule.id}`, {
+            method: 'PUT',
+            body,
+          })
+        : await apiRequest<ReportScheduleDto>('/reports/schedules', { method: 'POST', body });
       void client.invalidateQueries({ queryKey: reportKeys.schedules });
       const others = body.recipients.some((email) => email !== me.email.toLowerCase());
-      toast.success(
-        schedule
-          ? 'Saved'
-          : others
-            ? 'Report scheduled. We emailed the other addresses to confirm first.'
-            : 'Report scheduled. The first email arrives at 8 am India time.',
-      );
+      if (hasUnsentConfirmation(result)) {
+        toast.warning(
+          `${schedule ? 'Saved' : 'Report scheduled'}, but a confirmation email was not sent yet. Save again later from Settings → Email reports to resend it.`,
+        );
+      } else {
+        toast.success(
+          schedule
+            ? 'Saved'
+            : others
+              ? 'Report scheduled. We emailed the other addresses to confirm first.'
+              : 'Report scheduled. The first email arrives at 8 am India time.',
+        );
+      }
       onOpenChange(false);
     } catch (error) {
       if (!applyScheduleErrors(error, form.setError)) toast.error(errorMessage(error));
@@ -271,28 +288,39 @@ export function ReportScheduleDialog({
                 key={item.id}
                 control={form.control}
                 name={`recipients.${index}.email`}
-                render={({ field }) => (
-                  <FormItem>
-                    <div className="flex gap-2">
-                      <FormLabel className="sr-only">Email address {index + 1}</FormLabel>
-                      <FormControl>
-                        <Input {...field} type="email" autoComplete="email" />
-                      </FormControl>
-                      {recipients.fields.length > 1 ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove email address ${String(index + 1)}`}
-                          onClick={() => recipients.remove(index)}
-                        >
-                          <X />
-                        </Button>
+                render={({ field }) => {
+                  const status = recipientStatus(saved.get(field.value.trim().toLowerCase()));
+                  return (
+                    <FormItem>
+                      <div className="flex gap-2">
+                        <FormLabel className="sr-only">Email address {index + 1}</FormLabel>
+                        <FormControl>
+                          <Input {...field} type="email" autoComplete="email" />
+                        </FormControl>
+                        {recipients.fields.length > 1 ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove email address ${String(index + 1)}`}
+                            onClick={() => recipients.remove(index)}
+                          >
+                            <X />
+                          </Button>
+                        ) : null}
+                      </div>
+                      {status === 'waiting' ? (
+                        <FormDescription>{RECIPIENT_WAITING}</FormDescription>
                       ) : null}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                      {status === 'notSent' ? (
+                        <FormDescription>
+                          {RECIPIENT_NOT_SENT}. Save again later to resend.
+                        </FormDescription>
+                      ) : null}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
             ))}
             {recipientsError ? (

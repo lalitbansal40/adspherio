@@ -400,6 +400,8 @@ describe('Conversions page (CNV-04)', () => {
           hit({}),
           hit({ id: 'h2', result: 'no_click', clickIdEnd: null, campaignName: null }),
           hit({ id: 'h3', result: 'outside_window', source: 'postback', valuePaise: null }),
+          hit({ id: 'h4', valuePaise: 1_00_00_000_00, valueCapped: true }),
+          hit({ id: 'h5', result: 'click_limit', valuePaise: null, campaignName: null }),
         ]);
       return null;
     });
@@ -408,12 +410,18 @@ describe('Conversions page (CNV-04)', () => {
     await screen.findByText('Order placed');
     await user.click(screen.getByRole('tab', { name: 'Test my setup' }));
 
-    expect(await screen.findByText('Counted')).toBeTruthy();
+    expect(await screen.findAllByText('Counted')).toHaveLength(2);
     expect(screen.getByText('No click id')).toBeTruthy();
     expect(screen.getByText('Outside the click window')).toBeTruthy();
     expect(screen.getByText('Server postback')).toBeTruthy();
-    expect(screen.getAllByText('…x9Y8z7')).toHaveLength(2);
+    expect(screen.getAllByText('…x9Y8z7')).toHaveLength(4);
     expect(screen.getAllByText('₹999.00')).toHaveLength(2);
+    // A value above the platform maximum was cut to it: only that row says so.
+    expect(screen.getAllByText('Capped at the maximum')).toHaveLength(1);
+    const capped = screen.getByText('Capped at the maximum').closest('tr');
+    expect(capped && within(capped).getByText(/^₹/)).toBeTruthy();
+    expect(screen.getByText('Too many for one click')).toBeTruthy();
+    expect(screen.getByText(/To count more, use a server postback/)).toBeTruthy();
 
     const hitCalls = () =>
       calls.filter((call) => call.path === '/advertiser/conversions/hits').length;

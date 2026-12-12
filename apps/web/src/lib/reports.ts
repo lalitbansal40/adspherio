@@ -8,6 +8,7 @@ import type {
   ReportResult,
   ReportScheduleDto,
   ReportScheduleFormat,
+  ReportScheduleRecipientDto,
   ReportViewDto,
 } from '@adspherio/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -121,6 +122,25 @@ export function scheduleWhen(schedule: Pick<ReportScheduleDto, 'frequency' | 'we
     ? 'Every day'
     : `Every ${WEEKDAY_LABELS[schedule.weekday] ?? 'Monday'}`;
 }
+
+/**
+ * An email-report address that has not confirmed yet: waiting for the person to confirm, or the
+ * confirmation email was not sent (rate limit or expired link; saving the schedule again resends).
+ * Null when confirmed, or for an address not saved yet.
+ */
+export function recipientStatus(
+  recipient: ReportScheduleRecipientDto | undefined,
+): 'waiting' | 'notSent' | null {
+  if (!recipient || recipient.confirmed) return null;
+  return recipient.confirmEmailSent === false ? 'notSent' : 'waiting';
+}
+
+export const RECIPIENT_WAITING = 'Waiting for confirmation';
+export const RECIPIENT_NOT_SENT = 'Confirmation email not sent yet';
+
+/** True when a saved schedule has an address whose confirmation email was not sent. */
+export const hasUnsentConfirmation = (schedule: Pick<ReportScheduleDto, 'recipients'>) =>
+  schedule.recipients.some((recipient) => recipientStatus(recipient) === 'notSent');
 
 export const GROUP_LABELS: Record<ReportGroupBy, string> = {
   date: 'Date',
