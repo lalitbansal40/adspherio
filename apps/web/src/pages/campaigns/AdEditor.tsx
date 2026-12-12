@@ -189,6 +189,7 @@ function AdEditorForm({ onOpenChange, campaignId, format, ad, onSaved }: AdEdito
   const [name, setName] = useState(ad?.name ?? '');
   const [landingUrl, setLandingUrl] = useState(source?.landingUrl ?? 'https://');
   const [addUtm, setAddUtm] = useState(true);
+  const [appendClickId, setAppendClickId] = useState(ad?.appendClickId ?? true);
   const [categorySlug, setCategorySlug] = useState<string | undefined>(
     ad?.pendingChange?.categorySlug ?? ad?.categorySlug,
   );
@@ -252,6 +253,7 @@ function AdEditorForm({ onOpenChange, campaignId, format, ad, onSaved }: AdEdito
       name: name.trim(),
       landingUrl: landingUrl.trim(),
       addUtm,
+      appendClickId,
       categorySlug: categorySlug!,
       policyAccepted: true as const,
     };
@@ -380,6 +382,23 @@ function AdEditorForm({ onOpenChange, campaignId, format, ad, onSaved }: AdEdito
             <Checkbox checked={addUtm} onCheckedChange={(value) => setAddUtm(value === true)} />
             Add UTM tags so your analytics shows visits from Adspherio
           </label>
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <Label htmlFor="ad-click-id" className="font-normal">
+                Add click id to my link
+              </Label>
+              <p id="ad-click-id-hint" className="text-xs text-muted-foreground">
+                Needed to count conversions. Turn it off only if your site breaks on extra link
+                parameters.
+              </p>
+            </div>
+            <Switch
+              id="ad-click-id"
+              aria-describedby="ad-click-id-hint"
+              checked={appendClickId}
+              onCheckedChange={setAppendClickId}
+            />
+          </div>
         </div>
 
         {format === 'banner' ? (

@@ -200,3 +200,53 @@ export interface ReportViewDto {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Video funnel (RPX-05, plan 12 C16): same scope and filters as the reports. */
+export const videoFunnelQuerySchema = z
+  .object({
+    from: dateKey,
+    to: dateKey,
+    /** `total` = one funnel; `ad` or `site` = also one row per ad or website. */
+    groupBy: z.enum(['total', 'ad', 'site']).default('total'),
+    campaignId: objectId.optional(),
+    adId: objectId.optional(),
+    siteId: objectId.optional(),
+    /** Admins only. */
+    advertiserId: objectId.optional(),
+    publisherId: objectId.optional(),
+  })
+  .refine((query) => query.from <= query.to, {
+    path: ['to'],
+    message: 'The end is before the start',
+  });
+export type VideoFunnelQuery = z.input<typeof videoFunnelQuerySchema>;
+
+export interface VideoFunnel {
+  starts: number;
+  q25: number;
+  q50: number;
+  q75: number;
+  completes: number;
+  views: number;
+  skips: number;
+  mutes: number;
+  unmutes: number;
+  /** views ÷ starts and completes ÷ starts; null when nothing started. */
+  viewRate: number | null;
+  completionRate: number | null;
+  /**
+   * About how much of the video people watched on average (0–1), estimated from the quartiles
+   * (no extra events). Shown as "about".
+   */
+  averageWatchedShare: number | null;
+  /** averageWatchedShare × the video length, when one ad with a known length is selected. */
+  averageWatchSeconds: number | null;
+}
+
+export interface VideoFunnelResult {
+  from: string;
+  to: string;
+  totals: VideoFunnel;
+  /** One row per ad or website (groupBy `ad` or `site`), most starts first; empty for `total`. */
+  rows: (VideoFunnel & { key: string; label: string })[];
+}

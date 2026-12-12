@@ -63,6 +63,7 @@ const campaign = (overrides: Partial<CampaignDetail> = {}): CampaignDetail => ({
     dayParts: [{ days: [1, 2, 3, 4, 5], startMinute: 540, endMinute: 1_080 }],
     frequencyCap: { count: 3, periodHours: 24 },
   },
+  conversionGoalIds: [],
   status: 'draft',
   wizardStep: 'review',
   adminHold: null,
@@ -101,6 +102,7 @@ function stubApi(
           { slug: 'games', name: 'Games', sensitive: false, active: true, sortOrder: 2 },
         ]);
       if (path === '/advertiser/campaigns/limits') return json(limits);
+      if (path === '/advertiser/conversions/goals') return json([]);
       return json({});
     }),
   );

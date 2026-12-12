@@ -57,6 +57,9 @@ export function StatCard({
             )}
           >
             {up ? <ArrowUpRight className="size-3.5" /> : <ArrowDownRight className="size-3.5" />}
+            <span className="sr-only">
+              {changePercent === 0 ? 'No change' : up ? 'Up' : 'Down'}{' '}
+            </span>
             {Math.abs(changePercent).toLocaleString('en-IN', { maximumFractionDigits: 1 })}%
           </span>
         ) : null}

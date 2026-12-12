@@ -69,7 +69,7 @@ type Summed = Record<(typeof SUMMED)[number], number>;
 const REQUEST_GROUPS: readonly ReportGroupBy[] = ['date', 'site', 'unit', 'publisher'];
 
 const oid = (id: string) => new Types.ObjectId(id);
-const daysBetween = (from: string, to: string) =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
 
 /** The `$group` key for a grouping. */
@@ -254,7 +254,10 @@ const OS_LABEL: Record<string, string> = {
 };
 
 /** Human names for the keys of one page of rows (R6). */
-async function labelsFor(groupBy: ReportGroupBy, keys: string[]): Promise<Map<string, string>> {
+export async function labelsFor(
+  groupBy: ReportGroupBy,
+  keys: string[],
+): Promise<Map<string, string>> {
   const map = new Map<string, string>();
   const ids = keys.filter((key) => /^[a-f0-9]{24}$/.test(key)).map(oid);
   const fill = (rows: { _id: Types.ObjectId; label?: string | null }[]) => {
@@ -387,8 +390,14 @@ const REMOVED_LABEL: Partial<Record<ReportGroupBy, string>> = {
   publisher: 'Publisher without a profile',
 };
 
+/** The filters `matchFor` reads (the video funnel has no ad unit filter). */
+type ScopeFilters = Pick<
+  ReportQueryInput,
+  'advertiserId' | 'publisherId' | 'campaignId' | 'adId' | 'siteId'
+> & { unitId?: string | undefined };
+
 /** The scope and filters as a `$match` on rollup rows. */
-function matchFor(query: ReportQueryInput, scope: ReportScope): Record<string, unknown> {
+export function matchFor(query: ScopeFilters, scope: ReportScope): Record<string, unknown> {
   const match: Record<string, unknown> = {};
   if (scope.role === 'advertiser') match.advertiserId = oid(scope.userId);
   if (scope.role === 'publisher') match.publisherId = oid(scope.userId);

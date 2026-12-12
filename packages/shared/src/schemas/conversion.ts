@@ -113,3 +113,13 @@ export interface PostbackSecretStatusDto {
   exists: boolean;
   createdAt: string | null;
 }
+
+/** Where the install code points (CNV-04): set by the API from its own settings. */
+export interface ConversionInstallDto {
+  /** conv.js, next to the ad tag (`AD_TAG_URL` with conv.js). */
+  scriptUrl: string;
+  /** Ad server origin without a path; the endpoints are under /ad/v1. */
+  adServerOrigin: string;
+  /** Conversions count this many days after the click (platform setting). */
+  clickWindowDays: number;
+}

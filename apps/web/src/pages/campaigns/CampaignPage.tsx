@@ -23,6 +23,7 @@ import { PageHeader } from '@/layouts/PanelLayout';
 import { ApiError, apiRequest } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
 import { campaignKeys, canPause, isEnded, useCampaign, useCampaignAds } from '@/lib/campaigns';
+import { goalIdsOf } from '@/lib/conversions';
 import { formatDateTime } from '@/lib/format';
 
 import { AdEditor } from './AdEditor';
@@ -38,8 +39,10 @@ import {
 } from './CampaignWizard';
 import { CampaignPerformance } from './CampaignPerformance';
 import { BudgetBar } from './CampaignsPage';
+import { ConversionGoalsField } from './ConversionGoalsField';
 import { DeliveryStats } from './DeliveryStats';
 import { TargetingEditor } from './TargetingEditor';
+import { VideoFunnelCard } from './VideoFunnel';
 
 const HISTORY_REASONS: Record<string, string> = {
   start_date: 'Start date reached',
@@ -169,7 +172,9 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
   const client = useQueryClient();
   const ads = useCampaignAds(campaign.id, true);
   const { patch, action } = useCampaignActions(campaign);
-  const [dialog, setDialog] = useState<'budget' | 'placement' | 'targeting' | 'stop' | null>(null);
+  const [dialog, setDialog] = useState<
+    'budget' | 'placement' | 'targeting' | 'goals' | 'stop' | null
+  >(null);
   const [adEditing, setAdEditing] = useState<AdInfo | 'new' | null>(null);
   const ended = isEnded(campaign.status);
   const started =
@@ -185,6 +190,7 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
   const [budget, setBudget] = useState(() => budgetFrom(campaign));
   const [placement, setPlacement] = useState(campaign.placement);
   const [targeting, setTargeting] = useState(() => targetingFrom(campaign));
+  const [goalIds, setGoalIds] = useState(() => goalIdsOf(campaign));
   const open = (name: typeof dialog) => {
     setBasics({
       name: campaign.name,
@@ -195,6 +201,7 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
     setBudget(budgetFrom(campaign));
     setPlacement(campaign.placement);
     setTargeting(targetingFrom(campaign));
+    setGoalIds(goalIdsOf(campaign));
     setDialog(name);
   };
 
@@ -314,6 +321,12 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
               </CardContent>
             </Card>
             <CampaignPerformance campaignId={campaign.id} pricingModel={campaign.pricingModel} />
+            {campaign.format === 'video' ? (
+              <VideoFunnelCard
+                campaignId={campaign.id}
+                ads={(ads.data ?? []).filter((ad) => ad.format === 'video')}
+              />
+            ) : null}
             <Card>
               <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle>Setup</CardTitle>
@@ -325,11 +338,14 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
                     <Button size="sm" variant="outline" onClick={() => open('targeting')}>
                       <Pencil /> Targeting
                     </Button>
+                    <Button size="sm" variant="outline" onClick={() => open('goals')}>
+                      <Pencil /> Conversion goals
+                    </Button>
                   </div>
                 ) : null}
               </CardHeader>
               <CardContent>
-                <CampaignSummary campaign={campaign} />
+                <CampaignSummary campaign={campaign} conversionGoals />
               </CardContent>
             </Card>
           </TabsContent>
@@ -462,6 +478,15 @@ function CampaignView({ campaign }: { campaign: CampaignDetail }) {
         wide
       >
         <TargetingEditor value={targeting} onChange={setTargeting} />
+      </EditDialog>
+      <EditDialog
+        open={dialog === 'goals'}
+        onOpenChange={(next) => !next && setDialog(null)}
+        title="Conversion goals"
+        description="Choose the goals this campaign's reports show."
+        onSave={() => patch({ conversionGoalIds: goalIds })}
+      >
+        <ConversionGoalsField value={goalIds} onChange={setGoalIds} />
       </EditDialog>
       <ConfirmDialog
         open={dialog === 'stop'}

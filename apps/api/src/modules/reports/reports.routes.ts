@@ -6,6 +6,7 @@ import {
   reportQuerySchema,
   reportScheduleRequestSchema,
   reportViewRequestSchema,
+  videoFunnelQuerySchema,
 } from '@adspherio/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
@@ -30,9 +31,11 @@ import {
 import { runReport, type ReportScope } from './reports.service';
 import * as schedules from './reportSchedules.service';
 import * as views from './reportViews.service';
+import { videoFunnel } from './videoFunnel.service';
 
 const listSchemas = { query: reportQuerySchema };
 const exportSchemas = { query: reportExportQuerySchema };
+const funnelSchemas = { query: videoFunnelQuerySchema };
 const downloadSchemas = { params: z.strictObject({ exportId: z.string().regex(EXPORT_ID) }) };
 const viewBodySchemas = { body: reportViewRequestSchema };
 const viewIdSchemas = { params: z.strictObject({ id: objectIdSchema }) };
@@ -55,6 +58,13 @@ reportsRouter.get('/', validate(listSchemas), (async (req, res) => {
   const { query } = valid(req, listSchemas);
   res.setHeader('Cache-Control', 'private, max-age=30');
   ok(res, await runReport(query, scopeOf(req)));
+}) as RequestHandler);
+
+/** Video funnel (RPX-05): starts, quartiles, completes, skips and mutes from the daily rollup. */
+reportsRouter.get('/video-funnel', validate(funnelSchemas), (async (req, res) => {
+  const { query } = valid(req, funnelSchemas);
+  res.setHeader('Cache-Control', 'private, max-age=30');
+  ok(res, await videoFunnel(query, scopeOf(req)));
 }) as RequestHandler);
 
 reportsRouter.get('/export', validate(exportSchemas), (async (req, res) => {

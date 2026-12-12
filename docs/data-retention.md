@@ -8,22 +8,28 @@ s.8(7)).
 
 ## What is removed by itself
 
-| Data                                     | Kept for                                  | Removed by                              |
-| ---------------------------------------- | ----------------------------------------- | --------------------------------------- |
-| Raw impressions, clicks and video events | 90 days (setting `rawEventRetentionDays`) | MongoDB TTL index on `events.expiresAt` |
-| Hourly and daily report totals           | Forever (no personal data)                | Nothing                                 |
-| Spend batches                            | 90 days                                   | TTL index on `spendBatches.createdAt`   |
-| Sessions (refresh tokens)                | Until they expire (30 days at most)       | TTL index on `sessions.expiresAt`       |
-| Email links (verify, reset, invite)      | Until they expire (1 hour to 7 days)      | TTL index on `authTokens.expiresAt`     |
-| In-app notifications                     | 180 days                                  | TTL index on `notifications.expiresAt`  |
-| Razorpay webhook copies                  | 90 days                                   | TTL index on `webhookEvents.expiresAt`  |
-| Report exports (CSV and Excel files)     | Links work 24 hours; files gone in 2 days | Storage lifecycle rule on `exports/`    |
-| Unconfirmed uploads                      | 1 day                                     | Storage lifecycle rule on `tmp/`        |
-| Logs (Better Stack)                      | 30 days (set in Better Stack)             | The log service                         |
-| Error reports (Sentry)                   | 90 days (Sentry's plan limit)             | Sentry                                  |
-| Database backups                         | 7 daily, 4 weekly, 12 monthly             | MongoDB Atlas backup policy             |
+| Data                                     | Kept for                                  | Removed by                                                       |
+| ---------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------- |
+| Raw impressions, clicks and video events | 90 days (setting `rawEventRetentionDays`) | MongoDB TTL index on `events.expiresAt`                          |
+| Conversion events (no personal data)     | Same as raw events                        | MongoDB TTL index on `events.expiresAt`                          |
+| Conversion hit log ("Test my setup")     | 30 days                                   | TTL index on `conversionHits.expiresAt`                          |
+| Hourly and daily report totals           | Forever (no personal data)                | Nothing                                                          |
+| Spend batches                            | 90 days                                   | TTL index on `spendBatches.createdAt`                            |
+| Sessions (refresh tokens)                | Until they expire (30 days at most)       | TTL index on `sessions.expiresAt`                                |
+| Email links (verify, reset, invite)      | Until they expire (1 hour to 7 days)      | TTL index on `authTokens.expiresAt`                              |
+| In-app notifications                     | 180 days                                  | TTL index on `notifications.expiresAt`                           |
+| Razorpay webhook copies                  | 90 days                                   | TTL index on `webhookEvents.expiresAt`                           |
+| Report exports (CSV, Excel and PDF)      | Links work 24 hours; files gone in 2 days | Storage lifecycle rule on `exports/`                             |
+| Files of scheduled email reports         | Email links work 7 days                   | Storage lifecycle rule on `exports/` (set it to at least 7 days) |
+| Scheduled reports and their recipients   | Until deleted, unsubscribed or anonymised | The user, the unsubscribe link, or **Remove personal data**      |
+| Unconfirmed uploads                      | 1 day                                     | Storage lifecycle rule on `tmp/`                                 |
+| Logs (Better Stack)                      | 30 days (set in Better Stack)             | The log service                                                  |
+| Error reports (Sentry)                   | 90 days (Sentry's plan limit)             | Sentry                                                           |
+| Database backups                         | 7 daily, 4 weekly, 12 monthly             | MongoDB Atlas backup policy                                      |
 
 IP addresses are never stored in events: they keep a keyed hash of the IP and of the browser.
+Conversions hold no email, name or order contents: the order id is stored only as a keyed hash
+(plan 12 C17).
 The R2 buckets need the same lifecycle rules as `infra/s3/lifecycle-tmp.json` (launch checklist).
 
 ## What is kept for the law
@@ -58,6 +64,8 @@ What **Remove personal data** does (`POST /api/v1/admin/users/:id/anonymise`):
   pending email, 2FA, signup tags and email settings are removed and the password is replaced by one
   nobody knows. The account stays suspended and can never be reactivated.
 - Every session and email link is ended; every in-app notification is deleted.
+- Their scheduled email reports and saved report views are deleted, and their address is taken off
+  other people's scheduled reports.
 - Advertiser: the contact person and phone are removed from the business profile and the website is
   cleared. The business name, address and GSTIN stay: invoices name the buyer.
 - Publisher: the phone is removed; the KYC files are deleted from storage and the bank account,

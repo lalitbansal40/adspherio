@@ -165,6 +165,24 @@ const FIELDS: Record<SettingKey, { title: string; groups: { title: string; field
           ],
         },
         {
+          title: 'Conversions',
+          fields: [
+            {
+              key: 'conversionClickWindowDays',
+              label: 'Click window',
+              kind: 'int',
+              suffix: 'days',
+              hint: 'A conversion counts if it comes at most this many days after the ad click (1 to 30).',
+            },
+            {
+              key: 'conversionMaxValuePaise',
+              label: 'Largest conversion value',
+              kind: 'paise',
+              hint: 'Larger values are lowered to this and flagged.',
+            },
+          ],
+        },
+        {
           title: 'Data',
           fields: [
             {

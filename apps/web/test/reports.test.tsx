@@ -280,3 +280,219 @@ describe('downloads (RPT-06)', () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith('https://storage.example/file.csv'));
   });
 });
+
+describe('reports: conversions, compare, goals, views, PDF and email (RPX-01..04)', () => {
+  const GOAL = 'a'.repeat(24);
+  const withConversions = metrics({
+    conversions: 5,
+    conversionValuePaise: 5_750,
+    conversionRate: 0.2,
+    costPerConversionPaise: 460,
+    roas: 2.5,
+  });
+  const reportFor = (url: string) =>
+    json(
+      report({
+        totals: withConversions,
+        rows: [{ key: 'c1', label: 'Winter Sale', ...withConversions }],
+        ...(url.includes('compare=previous')
+          ? {
+              previous: {
+                from: '2026-11-25',
+                to: '2026-12-01',
+                totals: { ...withConversions, clicks: 20, conversions: 4 },
+                series: null,
+              },
+            }
+          : {}),
+      }),
+    );
+  const bodyOf = (match: string, method = 'POST') => {
+    const sent = calls.find((call) => call.url.includes(match) && call.init?.method === method);
+    return JSON.parse(typeof sent?.init?.body === 'string' ? sent.init.body : '{}') as Record<
+      string,
+      unknown
+    >;
+  };
+
+  it('shows the conversion columns and KPIs to advertisers', async () => {
+    mockApi(user('advertiser'), (url) => (url.includes('/reports?') ? reportFor(url) : null));
+    renderAt('/advertiser/reports');
+    expect(await screen.findByText('Winter Sale')).toBeTruthy();
+    for (const header of ['Conversions', 'Conv. rate', 'Cost per conversion', 'Conversion value'])
+      expect(screen.getAllByText(header).length).toBeGreaterThan(0);
+    expect(screen.getByRole('columnheader', { name: /ROAS/ })).toBeTruthy();
+    expect(screen.getAllByText('2.50×').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₹57.50').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₹4.60').length).toBeGreaterThan(0);
+  });
+
+  it('never shows conversions to publishers', async () => {
+    mockApi(user('publisher'), (url) =>
+      url.includes('/reports?')
+        ? json(
+            report({ groupBy: 'site', rows: [{ key: 's1', label: 'news.example', ...metrics() }] }),
+          )
+        : null,
+    );
+    renderAt('/publisher/reports');
+    expect(await screen.findByText('news.example')).toBeTruthy();
+    expect(screen.queryByText('Conversions')).toBeNull();
+    expect(screen.queryByText('ROAS')).toBeNull();
+    expect(screen.queryByLabelText(/Conversion goal/)).toBeNull();
+  });
+
+  it('compares with the previous period', async () => {
+    mockApi(user('advertiser'), (url) => (url.includes('/reports?') ? reportFor(url) : null));
+    const router = renderAt('/advertiser/reports?from=2026-12-02&to=2026-12-08');
+    await screen.findByText('Winter Sale');
+    await userEvent.click(screen.getByRole('switch', { name: 'Compare with previous period' }));
+    await waitFor(() => expect(router.state.location.search).toContain('compare=previous'));
+    // Clicks 25 against 20, conversions 5 against 4: both up 25%.
+    expect((await screen.findAllByText('25%')).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('vs 25 Nov – 1 Dec').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Up').length).toBeGreaterThan(0);
+    expect(calls.some((call) => call.url.includes('compare=previous'))).toBe(true);
+  });
+
+  it('filters by goal only for the groupings that support it', async () => {
+    mockApi(user('advertiser'), (url) => {
+      if (url.includes('/advertiser/conversions/goals'))
+        return json([{ id: GOAL, name: 'Purchase', status: 'active' }]);
+      return url.includes('/reports?') ? reportFor(url) : null;
+    });
+    renderAt(`/advertiser/reports?goalId=${GOAL}`);
+    await screen.findByText('Winter Sale');
+    const goalCalls = () =>
+      calls.filter((call) => call.url.includes('/reports?') && call.url.includes(`goalId=${GOAL}`));
+    await waitFor(() => expect(goalCalls().length).toBeGreaterThanOrEqual(2));
+    expect(await screen.findByText('Purchase')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Device' }));
+    expect(await screen.findByText(/The goal filter is off for this grouping/)).toBeTruthy();
+    expect(screen.getByLabelText<HTMLButtonElement>(/Conversion goal/).disabled).toBe(true);
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.includes('groupBy=device'))).toBe(true),
+    );
+    expect(goalCalls().some((call) => call.url.includes('groupBy=device'))).toBe(false);
+  });
+
+  it('notes that pincodes are approximate', async () => {
+    mockApi(user('advertiser'), (url) => (url.includes('/reports?') ? reportFor(url) : null));
+    renderAt('/advertiser/reports');
+    await screen.findByText('Winter Sale');
+    await userEvent.click(screen.getByRole('tab', { name: 'Pincode (approximate)' }));
+    expect(await screen.findByText(/Pincodes are approximate/)).toBeTruthy();
+    expect(screen.getByText(/fewer than 10 impressions/)).toBeTruthy();
+  });
+
+  it('saves the current view and opens a saved one', async () => {
+    const saved = {
+      id: 'v1',
+      name: 'Devices last month',
+      query: { from: '2026-11-01', to: '2026-11-30', groupBy: 'device', page: 1, limit: 50 },
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    };
+    mockApi(user('advertiser'), (url, init) => {
+      if (url.endsWith('/reports/views') && init?.method === 'POST')
+        return json({ ...saved, id: 'v2', name: 'My campaigns' }, 201);
+      if (url.endsWith('/reports/views')) return json([saved]);
+      return url.includes('/reports?') ? reportFor(url) : null;
+    });
+    const router = renderAt('/advertiser/reports?from=2026-12-02&to=2026-12-08');
+    await screen.findByText('Winter Sale');
+
+    await userEvent.click(screen.getByRole('button', { name: /Saved views/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save this view…' }));
+    await userEvent.type(await screen.findByLabelText('View name'), 'My campaigns');
+    await userEvent.click(screen.getByRole('button', { name: 'Save view' }));
+    await waitFor(() => expect(bodyOf('/reports/views').name).toBe('My campaigns'));
+    expect(bodyOf('/reports/views').query).toEqual({
+      from: '2026-12-02',
+      to: '2026-12-08',
+      groupBy: 'campaign',
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Saved views/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Devices last month' }));
+    await waitFor(() => expect(router.state.location.search).toContain('groupBy=device'));
+    expect(router.state.location.search).toContain('from=2026-11-01');
+  });
+
+  it('downloads a PDF', async () => {
+    mockApi(user('advertiser'), (url) => {
+      if (url.includes('/reports/export'))
+        return Promise.resolve(
+          new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+            headers: { 'Content-Disposition': 'attachment; filename="report.pdf"' },
+          }),
+        );
+      return url.includes('/reports?') ? reportFor(url) : null;
+    });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x') }));
+    renderAt('/advertiser/reports');
+    await screen.findByText('Winter Sale');
+    await userEvent.click(screen.getByRole('button', { name: /Export/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Download PDF' }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (call) => call.url.includes('/reports/export') && call.url.includes('format=pdf'),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('emails the report: makes a schedule from the current query', async () => {
+    let attempts = 0;
+    mockApi(user('advertiser'), (url, init) => {
+      if (url.endsWith('/reports/schedules') && init?.method === 'POST') {
+        attempts++;
+        return attempts === 1
+          ? Promise.resolve(
+              Response.json(
+                {
+                  success: false,
+                  error: {
+                    code: 'VALIDATION_ERROR',
+                    message: 'Check the form',
+                    details: [{ path: 'recipients.1', message: 'Invalid email' }],
+                  },
+                },
+                { status: 400 },
+              ),
+            )
+          : json({ id: 's1' }, 201);
+      }
+      return url.includes('/reports?') ? reportFor(url) : null;
+    });
+    renderAt('/advertiser/reports?from=2026-12-02&to=2026-12-08&groupBy=ad');
+    await screen.findByText('Winter Sale');
+    await userEvent.click(screen.getByRole('button', { name: /Email me this report/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText<HTMLInputElement>('Email address 1').value).toBe(
+      'advertiser@example.com',
+    );
+    expect(within(dialog).getByLabelText<HTMLInputElement>('Name').value).toBe('Report by Ad');
+    expect(within(dialog).getByText(/Other addresses must confirm by email first/)).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Daily' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add an address/ }));
+    await userEvent.type(within(dialog).getByLabelText('Email address 2'), 'boss@example.com');
+    expect(within(dialog).getByText(/They get reports only after they confirm/)).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Schedule report' }));
+
+    // The API's field error lands on the second address.
+    expect(await within(dialog).findByText('Invalid email')).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Schedule report' }));
+    await waitFor(() => expect(attempts).toBe(2));
+    expect(bodyOf('/reports/schedules')).toEqual({
+      name: 'Report by Ad',
+      query: { from: '2026-12-02', to: '2026-12-08', groupBy: 'ad' },
+      frequency: 'daily',
+      weekday: 1,
+      format: 'pdf',
+      recipients: ['advertiser@example.com', 'boss@example.com'],
+    });
+  });
+});

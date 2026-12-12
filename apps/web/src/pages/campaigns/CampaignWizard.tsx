@@ -45,10 +45,12 @@ import {
   useCampaignAds,
   useCampaignLimits,
 } from '@/lib/campaigns';
+import { goalIdsOf } from '@/lib/conversions';
 import { categoryName, useCategories } from '@/lib/sites';
 
 import { AdEditor } from './AdEditor';
 import { CreativePreview } from './AdPreview';
+import { ConversionGoalNames, ConversionGoalsField } from './ConversionGoalsField';
 import { SitePicker } from './SitePicker';
 import { ReachEstimatePanel } from './ReachEstimatePanel';
 import { EMPTY_TARGETING, TargetingEditor, type TargetingValue } from './TargetingEditor';
@@ -850,6 +852,7 @@ function TargetingStep({
   onDone: () => void;
 }) {
   const [value, setValue] = useState(() => targetingFrom(campaign));
+  const [goalIds, setGoalIds] = useState(() => goalIdsOf(campaign));
   const steps = useSaveSteps(campaign.id);
   return (
     <StepCard
@@ -867,6 +870,7 @@ function TargetingStep({
                 if (
                   await steps.save({
                     targeting: value,
+                    conversionGoalIds: goalIds,
                     wizardStep:
                       campaign.wizardStep === 'targeting' ? 'review' : campaign.wizardStep,
                   })
@@ -882,6 +886,9 @@ function TargetingStep({
     >
       <TargetingEditor value={value} onChange={setValue} />
       <ReachEstimatePanel campaign={campaign} targeting={value} />
+      <div className="border-t pt-6">
+        <ConversionGoalsField value={goalIds} onChange={setGoalIds} />
+      </div>
       <ServerErrors error={steps.error} />
     </StepCard>
   );
@@ -918,9 +925,12 @@ function SummaryRow({
 export function CampaignSummary({
   campaign,
   onEdit,
+  conversionGoals,
 }: {
   campaign: CampaignDetail;
   onEdit?: (step: CampaignWizardStep) => void;
+  /** Show the conversion goals row (advertiser pages only: it reads the advertiser's goals). */
+  conversionGoals?: boolean;
 }) {
   const categories = useCategories();
   const names = (slugs: string[]) =>
@@ -981,6 +991,14 @@ export function CampaignSummary({
           ? `${t.frequencyCap.count.toString()} per person per ${t.frequencyCap.periodHours === 24 ? 'day' : 'week'}`
           : 'No limit'}
       </SummaryRow>
+      {conversionGoals ? (
+        <SummaryRow
+          label="Conversion goals"
+          onEdit={onEdit ? () => onEdit('targeting') : undefined}
+        >
+          <ConversionGoalNames ids={goalIdsOf(campaign)} />
+        </SummaryRow>
+      ) : null}
     </dl>
   );
 }
@@ -1032,7 +1050,7 @@ function ReviewStep({
         </>
       }
     >
-      <CampaignSummary campaign={campaign} onEdit={onEdit} />
+      <CampaignSummary campaign={campaign} onEdit={onEdit} conversionGoals />
       <Alert tone="info" title="Estimated reach">
         Estimates appear here once there is enough traffic data on the platform. They are only an
         estimate.

@@ -18,10 +18,12 @@ import {
   conversionPostbackSchema,
   objectIdSchema,
   type ConversionCall,
+  type ConversionInstallDto,
 } from '@adspherio/shared';
 import express, { Router, type Request, type RequestHandler, type Response } from 'express';
 import { z } from 'zod';
 
+import { env } from '@/config/env';
 import { enqueueConversion } from '@/jobs/queues';
 import { blindIndex, decryptField } from '@/lib/crypto';
 import { created, ok } from '@/lib/http';
@@ -31,6 +33,7 @@ import { requestContext } from '@/lib/requestContext';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
 import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
+import { getSettings } from '@/modules/settings/settings.service';
 
 import * as goals from './conversion.service';
 import { ConversionGoalModel } from './conversionGoal.model';
@@ -193,6 +196,17 @@ const hitListSchemas = { query: conversionHitListQuerySchema };
 
 export const advertiserConversionsRouter: Router = Router();
 advertiserConversionsRouter.use(authorize({ roles: [Role.Advertiser] }));
+/** Where the install code points (CNV-04): conv.js next to the ad tag, and the ad server. */
+advertiserConversionsRouter.get('/install', (async (_req, res) => {
+  const business = await getSettings('business');
+  const install: ConversionInstallDto = {
+    scriptUrl: env.AD_TAG_URL.replace(/tag\.js(\?.*)?$/, 'conv.js'),
+    adServerOrigin: (env.AD_SERVER_URL ?? env.API_PUBLIC_URL).replace(/\/+$/, ''),
+    clickWindowDays: business.conversionClickWindowDays,
+  };
+  ok(res, install);
+}) as RequestHandler);
+
 advertiserConversionsRouter.get('/goals', validate(goalListSchemas), (async (req, res) => {
   const { query } = valid(req, goalListSchemas);
   ok(res, await goals.listGoals(authOf(req).userId, query.status));

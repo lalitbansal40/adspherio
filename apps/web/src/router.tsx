@@ -128,6 +128,11 @@ export const routes: RouteObject[] = [
           },
           { path: 'confirm-email', ...page(auth, 'ConfirmEmailPage'), ...title('Confirm email') },
           {
+            path: 'report-email',
+            ...page(() => import('./pages/reports/ReportEmailLinkPage'), 'ReportEmailLinkPage'),
+            ...title('Report emails'),
+          },
+          {
             path: 'legal/terms',
             lazy: async () => {
               const { LegalPage } = await import('./pages/legal/LegalPage');
@@ -233,6 +238,14 @@ export const routes: RouteObject[] = [
                         ...page(settings, 'NotificationSettingsPage'),
                         ...title('Email notifications', 'Notifications'),
                       },
+                      {
+                        path: 'email-reports',
+                        ...page(
+                          () => import('./pages/settings/EmailReportsPage'),
+                          'EmailReportsSettingsPage',
+                        ),
+                        ...title('Email reports'),
+                      },
                     ],
                   },
                   {
@@ -265,6 +278,14 @@ export const routes: RouteObject[] = [
                             ...title('Campaign setup'),
                           },
                         ],
+                      },
+                      {
+                        path: 'advertiser/conversions',
+                        ...page(
+                          () => import('./pages/conversions/ConversionsPage'),
+                          'ConversionsPage',
+                        ),
+                        ...title('Conversions'),
                       },
                       {
                         path: 'advertiser/wallet',

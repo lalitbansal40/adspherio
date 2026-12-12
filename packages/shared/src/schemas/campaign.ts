@@ -198,6 +198,8 @@ export const updateCampaignRequestSchema = z.strictObject({
   budget: campaignBudgetSchema.optional(),
   placement: campaignPlacementSchema.optional(),
   targeting: campaignTargetingSchema.optional(),
+  /** Conversion goals this campaign reports on (CNV-04); the advertiser's own active goals. */
+  conversionGoalIds: z.array(objectIdSchema).max(20).refine(unique, 'Each goal once').optional(),
   wizardStep: CampaignWizardStepSchema.optional(),
 });
 export type UpdateCampaignRequest = z.input<typeof updateCampaignRequestSchema>;
@@ -254,6 +256,8 @@ export interface CampaignInfo {
     dayParts: DayPart[];
     frequencyCap: { count: number; periodHours: 24 | 168 } | null;
   };
+  /** Conversion goals this campaign reports on (CNV-04). */
+  conversionGoalIds: string[];
   status: CampaignStatus;
   wizardStep: CampaignWizardStep;
   adminHold: { reason: string; at: string } | null;

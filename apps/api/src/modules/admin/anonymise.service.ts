@@ -23,6 +23,8 @@ import { KycModel } from '@/modules/kyc/kyc.model';
 import { NotificationModel } from '@/modules/notifications/notification.model';
 import { PayoutModel } from '@/modules/payouts/payout.model';
 import { RefundModel } from '@/modules/refunds/refund.model';
+import { ReportScheduleModel } from '@/modules/reports/reportSchedule.model';
+import { ReportViewModel } from '@/modules/reports/reportView.model';
 import { UserModel } from '@/modules/users/user.model';
 import { WalletModel } from '@/modules/wallet/wallet.model';
 
@@ -112,6 +114,14 @@ export async function anonymiseUser(
   await AuthTokenModel.deleteMany({ userId: user._id });
   const deletedNotifications = (await NotificationModel.deleteMany({ userId: user._id }))
     .deletedCount;
+  // Scheduled reports hold email addresses (RPX-04): the user's own schedules and saved views go,
+  // and the old address is taken off other people's schedules.
+  await ReportScheduleModel.deleteMany({ userId: user._id });
+  await ReportViewModel.deleteMany({ userId: user._id });
+  await ReportScheduleModel.updateMany(
+    { 'recipients.email': user.email },
+    { $pull: { recipients: { email: user.email } } },
+  );
 
   let deletedFiles = 0;
   if (user.role === Role.Advertiser) {

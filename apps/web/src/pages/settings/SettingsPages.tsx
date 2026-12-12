@@ -57,13 +57,14 @@ const TABS = [
   { to: '/settings/profile', label: 'Profile' },
   { to: '/settings/security', label: 'Security' },
   { to: '/settings/notifications', label: 'Notifications' },
+  { to: '/settings/email-reports', label: 'Email reports' },
 ];
 
 export function SettingsLayout() {
   return (
     <>
       <PageHeader title="Settings" description="Your account, security and email choices." />
-      <nav className="mb-6 flex gap-1 border-b" aria-label="Settings sections">
+      <nav className="mb-6 flex flex-wrap gap-1 border-b" aria-label="Settings sections">
         {TABS.map((tab) => (
           <NavLink
             key={tab.to}

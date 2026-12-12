@@ -17,6 +17,8 @@ import { reencodeImage } from '@/lib/images';
 import { closeRedis, getRedis } from '@/lib/redis';
 import { setEarningsHold } from '@/modules/fraud/fraudOverview.service';
 import { NotificationModel } from '@/modules/notifications/notification.model';
+import { ReportScheduleModel } from '@/modules/reports/reportSchedule.model';
+import { ReportViewModel } from '@/modules/reports/reportView.model';
 import { NOTIFICATION_TYPES } from '@/modules/notifications/notification.types';
 import { counterKeys } from '@/modules/serving/counters';
 import { rebuildServingCounters } from '@/modules/serving/rebuild';
@@ -221,6 +223,29 @@ describe('SEC-02: an admin removes a closed account’s personal data', () => {
   it('wipes the person but keeps the tax identity, and cannot be repeated', async () => {
     const user = await closedAdvertiser();
     const root = await adminToken(true);
+    // Their scheduled reports and saved views go; their address leaves other schedules (RPX-04).
+    const query = { from: '2026-12-01', to: '2026-12-01', groupBy: 'date' };
+    await ReportScheduleModel.create({
+      userId: user._id,
+      name: 'Mine',
+      query,
+      frequency: 'daily',
+      format: 'pdf',
+      recipients: [{ email: user.email, confirmedAt: new Date() }],
+    });
+    await ReportViewModel.create({ userId: user._id, name: 'Mine', query });
+    const colleague = await createUser({ role: Role.Advertiser });
+    const shared = await ReportScheduleModel.create({
+      userId: colleague._id,
+      name: 'Team',
+      query,
+      frequency: 'weekly',
+      format: 'csv',
+      recipients: [
+        { email: colleague.email, confirmedAt: new Date() },
+        { email: user.email, confirmedAt: new Date() },
+      ],
+    });
     const res = await request(app)
       .post(path(user._id))
       .set('Authorization', `Bearer ${root}`)
@@ -241,6 +266,10 @@ describe('SEC-02: an admin removes a closed account’s personal data', () => {
     expect(profile?.website).toBeUndefined();
     expect(await SessionModel.countDocuments({ userId: user._id, revokedAt: null })).toBe(0);
     expect(await AuditLogModel.countDocuments({ action: 'user.anonymise' })).toBe(1);
+    expect(await ReportScheduleModel.countDocuments({ userId: user._id })).toBe(0);
+    expect(await ReportViewModel.countDocuments({ userId: user._id })).toBe(0);
+    const left = await ReportScheduleModel.findById(shared._id).lean();
+    expect(left?.recipients.map((recipient) => recipient.email)).toEqual([colleague.email]);
 
     const again = await request(app)
       .post(path(user._id))

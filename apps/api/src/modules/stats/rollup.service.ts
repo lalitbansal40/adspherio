@@ -38,6 +38,8 @@ export const METRICS = [
   'videoCompletes',
   'videoViews',
   'videoSkips',
+  'videoMutes',
+  'videoUnmutes',
   'conversions',
   'conversionValueMicros',
   'invalidImpressions',
@@ -70,6 +72,8 @@ const measures = {
   videoCompletes: countIf('video_complete', true),
   videoViews: countIf('video_view', true),
   videoSkips: countIf('video_skip', true),
+  videoMutes: countIf('video_mute', true),
+  videoUnmutes: countIf('video_unmute', true),
   conversions: countIf('conversion', true),
   conversionValueMicros: {
     $sum: {

@@ -2,7 +2,14 @@
  * Reports in the web app (RPT-01..06): the query hook, formatters and labels shared by the report
  * pages, dashboards and campaign detail. Reports refresh every 60 seconds (RPT-05).
  */
-import type { ReportGroupBy, ReportQuery, ReportResult } from '@adspherio/shared';
+import type {
+  ReportGroupBy,
+  ReportQuery,
+  ReportResult,
+  ReportScheduleDto,
+  ReportScheduleFormat,
+  ReportViewDto,
+} from '@adspherio/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { apiRequest } from '@/lib/api/client';
@@ -12,7 +19,26 @@ export const REFRESH_MS = 60_000;
 export const reportKeys = {
   all: ['reports'] as const,
   one: (query: ReportQuery) => ['reports', query] as const,
+  /** Saved views and schedules sit outside `['reports', …]` so a report refresh leaves them. */
+  views: ['report-views'] as const,
+  schedules: ['report-schedules'] as const,
 };
+
+/** Saved report views (RPX-02). */
+export function useReportViews() {
+  return useQuery({
+    queryKey: reportKeys.views,
+    queryFn: () => apiRequest<ReportViewDto[]>('/reports/views'),
+  });
+}
+
+/** Scheduled email reports (RPX-04). */
+export function useReportSchedules() {
+  return useQuery({
+    queryKey: reportKeys.schedules,
+    queryFn: () => apiRequest<ReportScheduleDto[]>('/reports/schedules'),
+  });
+}
 
 export function useReport(query: ReportQuery, enabled = true) {
   return useQuery({
@@ -42,6 +68,59 @@ export const percentOf = (rate: number | null | undefined, digits = 2) =>
   rate === null || rate === undefined
     ? '—'
     : `${(rate * 100).toLocaleString('en-IN', { maximumFractionDigits: digits })}%`;
+
+/** Return on ad spend: "3.25×". */
+export const roasOf = (roas: number | null | undefined) =>
+  roas === null || roas === undefined
+    ? '—'
+    : `${roas.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}×`;
+
+/** Change versus the previous period in percent; null when there is nothing to compare with. */
+export function changePercent(
+  current: number | null | undefined,
+  previous: number | null | undefined,
+): number | null {
+  if (current === null || current === undefined || previous === null || previous === undefined)
+    return null;
+  if (previous === 0) return null;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+const DAY_MS = 86_400_000;
+const shiftDay = (key: string, days: number) =>
+  new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** The period of the same length just before `from`–`to` (as the API's `compare=previous`). */
+export function previousRange(from: string, to: string): { from: string; to: string } {
+  const days =
+    Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+  const end = shiftDay(from, -1);
+  return { from: shiftDay(end, -(days - 1)), to: end };
+}
+
+/** ISO weekdays, 1 = Monday … 7 = Sunday (report schedules). */
+export const WEEKDAY_LABELS: Record<number, string> = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
+  6: 'Saturday',
+  7: 'Sunday',
+};
+
+export const REPORT_FORMAT_LABELS: Record<ReportScheduleFormat, string> = {
+  pdf: 'PDF',
+  xlsx: 'Excel (XLSX)',
+  csv: 'CSV',
+};
+
+/** "Every day" or "Every Monday". */
+export function scheduleWhen(schedule: Pick<ReportScheduleDto, 'frequency' | 'weekday'>): string {
+  return schedule.frequency === 'daily'
+    ? 'Every day'
+    : `Every ${WEEKDAY_LABELS[schedule.weekday] ?? 'Monday'}`;
+}
 
 export const GROUP_LABELS: Record<ReportGroupBy, string> = {
   date: 'Date',

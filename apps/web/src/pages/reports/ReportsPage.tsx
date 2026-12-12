@@ -1,16 +1,22 @@
 import {
+  GOAL_GROUP_BYS,
+  PINCODE_MIN_IMPRESSIONS,
   REPORT_GROUPS_FOR,
   type CampaignInfo,
   type ReportGroupBy,
   type ReportMetrics,
+  type ReportQuery,
   type ReportRow,
+  type ReportViewDto,
   type SiteInfo,
 } from '@adspherio/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Download, ShieldCheck } from 'lucide-react';
+import { Download, Info, Mail, ShieldCheck, X } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AreaChart, BarChart, LineChart } from '@/components/ui/charts';
@@ -29,76 +35,115 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { StatCard } from '@/components/ui/stat-card';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ReportScheduleDialog } from '@/features/ReportScheduleDialog';
 import { PageHeader } from '@/layouts/PanelLayout';
 import { apiDownload, apiList, apiRequest } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/errors';
+import { useConversionGoals } from '@/lib/conversions';
 import { saveBlob } from '@/lib/format';
 import {
   GROUP_LABELS,
+  changePercent,
   countOf,
   lastUpdatedText,
   percentOf,
+  previousRange,
+  roasOf,
   rupeesOf,
   shortDay,
   useReport,
 } from '@/lib/reports';
 
+import { SavedViewsMenu } from './SavedViews';
+
 type Role = 'advertiser' | 'publisher' | 'admin';
 const ALL = 'all';
+/** "Date, Campaign, Ad and Website". */
+const listOf = (items: string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}` : items.join('');
 
 interface Kpi {
   label: string;
-  value: (totals: ReportMetrics) => string;
+  pick: (totals: ReportMetrics) => number | null;
+  format: (value: number | null) => string;
   hint?: string;
+  /** A rise is bad (costs, invalid traffic): the change shows red when it goes up. */
+  lowerIsBetter?: boolean;
 }
 
 const KPIS: Record<Role, Kpi[]> = {
   advertiser: [
-    { label: 'Viewable impressions', value: (t) => countOf(t.viewableImpressions) },
-    { label: 'Clicks', value: (t) => countOf(t.clicks) },
-    { label: 'CTR', value: (t) => percentOf(t.ctr) },
-    { label: 'Spend', value: (t) => rupeesOf(t.spendPaise) },
-    { label: 'Average CPM', value: (t) => rupeesOf(t.avgCpmPaise) },
-    { label: 'Average CPC', value: (t) => rupeesOf(t.avgCpcPaise) },
-    { label: 'Video views', value: (t) => countOf(t.videoViews) },
-    { label: 'View rate', value: (t) => percentOf(t.viewRate) },
+    { label: 'Viewable impressions', pick: (t) => t.viewableImpressions, format: countOf },
+    { label: 'Clicks', pick: (t) => t.clicks, format: countOf },
+    { label: 'CTR', pick: (t) => t.ctr, format: (v) => percentOf(v) },
+    { label: 'Spend', pick: (t) => t.spendPaise, format: rupeesOf },
+    { label: 'Average CPM', pick: (t) => t.avgCpmPaise, format: rupeesOf, lowerIsBetter: true },
+    { label: 'Average CPC', pick: (t) => t.avgCpcPaise, format: rupeesOf, lowerIsBetter: true },
+    { label: 'Video views', pick: (t) => t.videoViews, format: countOf },
+    { label: 'View rate', pick: (t) => t.viewRate, format: (v) => percentOf(v) },
+    { label: 'Conversions', pick: (t) => t.conversions, format: countOf },
+    {
+      label: 'Cost per conversion',
+      pick: (t) => t.costPerConversionPaise,
+      format: rupeesOf,
+      lowerIsBetter: true,
+    },
+    { label: 'Conversion value', pick: (t) => t.conversionValuePaise, format: rupeesOf },
+    {
+      label: 'ROAS',
+      pick: (t) => t.roas,
+      format: roasOf,
+      hint: 'Conversion value ÷ spend',
+    },
   ],
   publisher: [
     {
       label: 'Estimated earnings',
-      value: (t) => rupeesOf(t.publisherRevenuePaise),
+      pick: (t) => t.publisherRevenuePaise,
+      format: rupeesOf,
       hint: 'Final after the monthly review',
     },
-    { label: 'Impressions', value: (t) => countOf(t.impressions) },
-    { label: 'Viewable impressions', value: (t) => countOf(t.viewableImpressions) },
-    { label: 'Clicks', value: (t) => countOf(t.clicks) },
-    { label: 'CTR', value: (t) => percentOf(t.ctr) },
-    { label: 'eCPM', value: (t) => rupeesOf(t.ecpmPaise), hint: 'Earnings per 1,000 impressions' },
+    { label: 'Impressions', pick: (t) => t.impressions, format: countOf },
+    { label: 'Viewable impressions', pick: (t) => t.viewableImpressions, format: countOf },
+    { label: 'Clicks', pick: (t) => t.clicks, format: countOf },
+    { label: 'CTR', pick: (t) => t.ctr, format: (v) => percentOf(v) },
+    {
+      label: 'eCPM',
+      pick: (t) => t.ecpmPaise,
+      format: rupeesOf,
+      hint: 'Earnings per 1,000 impressions',
+    },
     {
       label: 'Fill rate',
-      value: (t) => percentOf(t.fillRate),
+      pick: (t) => t.fillRate,
+      format: (v) => percentOf(v),
       hint: 'Requests answered with a paid ad',
     },
-    { label: 'Ad requests', value: (t) => countOf(t.requests) },
+    { label: 'Ad requests', pick: (t) => t.requests, format: countOf },
   ],
   admin: [
-    { label: 'Ad spend', value: (t) => rupeesOf(t.spendPaise) },
-    { label: 'Publisher earnings', value: (t) => rupeesOf(t.publisherRevenuePaise) },
+    { label: 'Ad spend', pick: (t) => t.spendPaise, format: rupeesOf },
+    { label: 'Publisher earnings', pick: (t) => t.publisherRevenuePaise, format: rupeesOf },
     {
       label: 'Platform revenue',
-      value: (t) => rupeesOf(t.platformRevenuePaise),
+      pick: (t) => t.platformRevenuePaise,
+      format: rupeesOf,
       hint: 'Commission',
     },
-    { label: 'Impressions', value: (t) => countOf(t.impressions) },
-    { label: 'Clicks', value: (t) => countOf(t.clicks) },
-    { label: 'CTR', value: (t) => percentOf(t.ctr) },
-    { label: 'Fill rate', value: (t) => percentOf(t.fillRate) },
+    { label: 'Impressions', pick: (t) => t.impressions, format: countOf },
+    { label: 'Clicks', pick: (t) => t.clicks, format: countOf },
+    { label: 'CTR', pick: (t) => t.ctr, format: (v) => percentOf(v) },
+    { label: 'Fill rate', pick: (t) => t.fillRate, format: (v) => percentOf(v) },
     {
       label: 'Invalid traffic',
-      value: (t) => percentOf(t.invalidRate),
+      pick: (t) => t.invalidRate,
+      format: (v) => percentOf(v),
       hint: 'Of all impressions',
+      lowerIsBetter: true,
     },
   ],
 };
@@ -127,6 +172,24 @@ const pct = (
   align: 'right',
   ...(sortKey ? { sortKey } : {}),
 });
+
+/** Conversion columns (advertisers and admins; publishers never see conversions). */
+const CONVERSION_COLUMNS: Column<ReportRow>[] = [
+  { key: 'conversions', header: 'Conversions', ...num((r) => r.conversions, 'conversions') },
+  { key: 'convRate', header: 'Conv. rate', ...pct((r) => r.conversionRate) },
+  { key: 'cpa', header: 'Cost per conversion', ...money((r) => r.costPerConversionPaise) },
+  {
+    key: 'convValue',
+    header: 'Conversion value',
+    ...money((r) => r.conversionValuePaise, 'conversionValue'),
+  },
+  {
+    key: 'roas',
+    header: 'ROAS',
+    cell: (row) => <span className="tabular-nums">{roasOf(row.roas)}</span>,
+    align: 'right',
+  },
+];
 
 function columnsFor(role: Role, groupBy: ReportGroupBy): Column<ReportRow>[] {
   const first: Column<ReportRow> = {
@@ -157,6 +220,7 @@ function columnsFor(role: Role, groupBy: ReportGroupBy): Column<ReportRow>[] {
       { key: 'spend', header: 'Spend', ...money((r) => r.spendPaise, 'spend') },
       { key: 'cpm', header: 'Avg CPM', ...money((r) => r.avgCpmPaise) },
       { key: 'views', header: 'Video views', ...num((r) => r.videoViews, 'videoViews') },
+      ...CONVERSION_COLUMNS,
       invalid,
     ];
   const requestCols =
@@ -190,6 +254,7 @@ function columnsFor(role: Role, groupBy: ReportGroupBy): Column<ReportRow>[] {
       ...money((r) => r.publisherRevenuePaise, 'publisherRevenue'),
     },
     { key: 'profit', header: 'Platform', ...money((r) => r.platformRevenuePaise) },
+    ...CONVERSION_COLUMNS,
     invalid,
   ];
 }
@@ -197,7 +262,7 @@ function columnsFor(role: Role, groupBy: ReportGroupBy): Column<ReportRow>[] {
 const TITLES: Record<Role, { title: string; description: string }> = {
   advertiser: {
     title: 'Reports',
-    description: 'How your ads are doing: impressions, clicks, spend and video views.',
+    description: 'How your ads are doing: impressions, clicks, spend, video views and conversions.',
   },
   publisher: {
     title: 'Reports',
@@ -224,6 +289,15 @@ export function ReportsPage({ role }: { role: Role }) {
   const siteId = params.get('siteId') ?? undefined;
   const page = Number(params.get('page') ?? 1);
   const sort = params.get('sort') ?? undefined;
+  const compare = params.get('compare') === 'previous';
+  // Conversion goal (advertisers and admins): the API answers only for some groupings.
+  const goalId = role === 'publisher' ? undefined : (params.get('goalId') ?? undefined);
+  const goalHint = `works when grouped by ${listOf(
+    groups.filter((group) => GOAL_GROUP_BYS.includes(group)).map((group) => GROUP_LABELS[group]),
+  )}`;
+  const goalWorks = GOAL_GROUP_BYS.includes(groupBy);
+  const appliedGoal = goalWorks ? goalId : undefined;
+  const [emailOpen, setEmailOpen] = useState(false);
   const set = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
@@ -241,8 +315,51 @@ export function ReportsPage({ role }: { role: Role }) {
     ...(siteId ? { siteId } : {}),
   };
   const oneDay = from === to;
-  const series = useReport({ ...filters, groupBy: oneDay ? 'hour' : 'date', limit: 500 });
-  const table = useReport({ ...filters, groupBy, page, limit: 25, ...(sort ? { sort } : {}) });
+  const compared = compare ? { compare: 'previous' as const } : {};
+  const series = useReport({
+    ...filters,
+    // Hourly rows cannot be filtered by goal; the goal totals then come from `goalTotals`.
+    ...(appliedGoal && !oneDay ? { goalId: appliedGoal } : {}),
+    groupBy: oneDay ? 'hour' : 'date',
+    limit: 500,
+    ...compared,
+  });
+  const goalTotals = useReport(
+    { ...filters, goalId: appliedGoal, groupBy: 'date', limit: 1, ...compared },
+    Boolean(appliedGoal && oneDay),
+  );
+  const kpiReport = appliedGoal && oneDay ? goalTotals : series;
+  const table = useReport({
+    ...filters,
+    ...(appliedGoal ? { goalId: appliedGoal } : {}),
+    groupBy,
+    page,
+    limit: 25,
+    ...(sort ? { sort } : {}),
+  });
+  const goals = useConversionGoals(role === 'advertiser');
+  /** The report on screen, for saved views and email schedules (no page or dates' defaults). */
+  const currentQuery: ReportQuery = {
+    ...filters,
+    groupBy,
+    ...(appliedGoal ? { goalId: appliedGoal } : {}),
+    ...(sort ? { sort } : {}),
+    ...compared,
+  };
+  const openView = (view: ReportViewDto) => {
+    const { query } = view;
+    const next = new URLSearchParams();
+    next.set('from', query.from);
+    next.set('to', query.to);
+    next.set('groupBy', query.groupBy);
+    if (query.campaignId) next.set('campaignId', query.campaignId);
+    if (query.siteId) next.set('siteId', query.siteId);
+    if (query.goalId) next.set('goalId', query.goalId);
+    if (query.sort) next.set('sort', query.sort);
+    if (query.compare) next.set('compare', query.compare);
+    setParams(next, { replace: true });
+    toast.success(`Opened “${view.name}”`);
+  };
   const campaigns = useQuery({
     queryKey: ['advertiser', 'campaigns', 'report-filter'],
     queryFn: () => apiList<CampaignInfo>('/advertiser/campaigns', { query: { limit: 100 } }),
@@ -254,28 +371,40 @@ export function ReportsPage({ role }: { role: Role }) {
     enabled: role === 'publisher',
   });
 
-  const totals = series.data?.totals;
-  const chartRows = (series.data?.rows ?? []).map((row) => ({
+  const totals = kpiReport.data?.totals;
+  const previous = kpiReport.data?.previous;
+  const before = previousRange(from, to);
+  const comparedWith = `vs ${shortDay(before.from)} – ${shortDay(before.to)}`;
+  const moneyOf = (row: ReportMetrics) =>
+    Math.round(
+      role === 'publisher'
+        ? row.publisherRevenuePaise
+        : role === 'admin'
+          ? row.platformRevenuePaise
+          : row.spendPaise,
+    ) / 100;
+  const previousSeries = compare && !oneDay ? series.data?.previous?.series : null;
+  const chartRows = (series.data?.rows ?? []).map((row, index) => ({
     x: oneDay ? row.key.slice(11, 16) : shortDay(row.key),
     impressions: row.impressions,
     clicks: row.clicks,
-    money:
-      Math.round(
-        role === 'publisher'
-          ? row.publisherRevenuePaise
-          : role === 'admin'
-            ? row.platformRevenuePaise
-            : row.spendPaise,
-      ) / 100,
+    money: moneyOf(row),
     spend: Math.round(row.spendPaise) / 100,
+    ...(previousSeries?.[index] ? { previousMoney: moneyOf(previousSeries[index]) } : {}),
   }));
   const moneyLabel =
     role === 'publisher' ? 'Earnings (₹)' : role === 'admin' ? 'Platform revenue (₹)' : 'Spend (₹)';
 
-  const exportReport = async (format: 'csv' | 'xlsx') => {
+  const exportReport = async (format: 'csv' | 'xlsx' | 'pdf') => {
     try {
       const { blob, fileName } = await apiDownload('/reports/export', {
-        query: { ...filters, groupBy, format },
+        query: {
+          ...filters,
+          groupBy,
+          ...(appliedGoal ? { goalId: appliedGoal } : {}),
+          ...(sort ? { sort } : {}),
+          format,
+        },
       });
       if (blob.type.includes('application/json')) {
         toast.info(
@@ -306,20 +435,35 @@ export function ReportsPage({ role }: { role: Role }) {
         title={TITLES[role].title}
         description={TITLES[role].description}
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                <Download /> Export
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void exportReport('csv')}>CSV</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportReport('xlsx')}>
-                Excel (XLSX)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex flex-wrap gap-2">
+            <SavedViewsMenu current={currentQuery} onOpen={openView} />
+            <Button variant="outline" onClick={() => setEmailOpen(true)}>
+              <Mail /> Email me this report
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Download /> Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void exportReport('csv')}>CSV</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportReport('xlsx')}>
+                  Excel (XLSX)
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportReport('pdf')}>
+                  Download PDF
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         }
+      />
+      <ReportScheduleDialog
+        open={emailOpen}
+        onOpenChange={setEmailOpen}
+        query={currentQuery}
+        defaultName={`Report by ${GROUP_LABELS[groupBy].replace(' (approximate)', '')}`}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -363,21 +507,78 @@ export function ReportsPage({ role }: { role: Role }) {
             </SelectContent>
           </Select>
         ) : null}
+        {role === 'advertiser' ? (
+          <div>
+            <Label htmlFor="report-goal" className="sr-only">
+              Conversion goal{goalWorks ? '' : ` (${goalHint})`}
+            </Label>
+            <Select
+              value={goalId ?? ALL}
+              disabled={!goalWorks}
+              onValueChange={(value) => set({ goalId: value === ALL ? undefined : value })}
+            >
+              <SelectTrigger id="report-goal" className="sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All conversion goals</SelectItem>
+                {(goals.data ?? []).map((goal) => (
+                  <SelectItem key={goal.id} value={goal.id}>
+                    {goal.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        {role === 'admin' && goalId ? (
+          <Badge variant="outline" className="gap-1.5 py-1">
+            {goalWorks ? 'One conversion goal' : 'Goal filter off for this grouping'}
+            <button
+              type="button"
+              className="rounded-full hover:text-foreground"
+              aria-label="Clear the goal filter"
+              onClick={() => set({ goalId: undefined })}
+            >
+              <X className="size-3.5" />
+            </button>
+          </Badge>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <Switch
+            id="report-compare"
+            checked={compare}
+            onCheckedChange={(checked) => set({ compare: checked ? 'previous' : undefined })}
+          />
+          <Label htmlFor="report-compare" className="font-normal">
+            Compare with previous period
+          </Label>
+        </div>
         <p className="text-xs text-muted-foreground sm:ml-auto" aria-live="polite">
           {lastUpdatedText(series.data?.lastUpdated)}
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {KPIS[role].map((kpi) => (
-          <StatCard
-            key={kpi.label}
-            label={kpi.label}
-            loading={series.isPending}
-            value={totals ? kpi.value(totals) : '—'}
-            {...(kpi.hint ? { hint: kpi.hint } : {})}
-          />
-        ))}
+        {KPIS[role].map((kpi) => {
+          const change =
+            compare && totals && previous
+              ? changePercent(kpi.pick(totals), kpi.pick(previous.totals))
+              : null;
+          // Set as soon as the switch is on, so the cards do not grow when the numbers arrive.
+          const hint = compare ? comparedWith : kpi.hint;
+          return (
+            <StatCard
+              key={kpi.label}
+              label={kpi.label}
+              loading={kpiReport.isPending}
+              value={totals ? kpi.format(kpi.pick(totals)) : '—'}
+              changePercent={change}
+              higherIsBetter={!kpi.lowerIsBetter}
+              {...(hint ? { hint } : {})}
+            />
+          );
+        })}
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -390,7 +591,12 @@ export function ReportsPage({ role }: { role: Role }) {
             <AreaChart
               data={chartRows}
               xKey="x"
-              series={[{ key: 'money', label: moneyLabel }]}
+              series={[
+                { key: 'money', label: moneyLabel },
+                ...(previousSeries
+                  ? [{ key: 'previousMoney', label: 'Previous period', dashed: true }]
+                  : []),
+              ]}
               formatValue={(value) => `₹${value.toLocaleString('en-IN')}`}
               empty={
                 <p className="py-16 text-center text-sm text-muted-foreground">
@@ -475,6 +681,21 @@ export function ReportsPage({ role }: { role: Role }) {
               ))}
           </TabsList>
         </Tabs>
+        {goalId && !goalWorks ? (
+          <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+            <Info className="mt-px size-3.5 shrink-0" />
+            The goal filter is off for this grouping (it {goalHint}), so conversions count all
+            goals.
+          </p>
+        ) : null}
+        {groupBy === 'pincode' ? (
+          <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
+            <Info className="mt-px size-3.5 shrink-0" />
+            Pincodes are approximate: they are worked out from the visitor’s network, not their
+            address. Areas with fewer than {PINCODE_MIN_IMPRESSIONS} impressions are grouped as
+            “Other (small areas)”.
+          </p>
+        ) : null}
         <div className="mt-3">
           <DataTable
             columns={columnsFor(role, groupBy)}

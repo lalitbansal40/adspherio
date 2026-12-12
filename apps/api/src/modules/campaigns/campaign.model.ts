@@ -117,6 +117,11 @@ const campaignSchema = new Schema(
       required: true,
       default: () => ({}),
     },
+    /** Conversion goals this campaign reports on (CNV-04): the advertiser's own active goals. */
+    conversionGoalIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: 'ConversionGoal' }],
+      default: [],
+    },
     status: {
       type: String,
       enum: Object.values(CampaignStatus),

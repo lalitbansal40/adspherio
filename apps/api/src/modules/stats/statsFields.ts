@@ -15,6 +15,9 @@ export const statsMetricsDefinition = {
   videoCompletes: countField(),
   videoViews: countField(),
   videoSkips: countField(),
+  /** Mute and unmute taps on video ads (RPX-05). */
+  videoMutes: countField(),
+  videoUnmutes: countField(),
   /** Conversions after an ad click (CNV-05), counted on the day of the conversion. */
   conversions: countField(),
   conversionValueMicros: microsField({ required: true, default: 0 }),

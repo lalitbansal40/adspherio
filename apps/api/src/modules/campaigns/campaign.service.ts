@@ -5,6 +5,7 @@
 import {
   AdStatus,
   CampaignStatus,
+  ConversionGoalStatus,
   GeoLevel,
   PlacementType,
   SiteStatus,
@@ -34,6 +35,7 @@ import type { RequestContext } from '@/lib/requestContext';
 import { AdModel } from '@/modules/ads/ad.model';
 import { audit } from '@/modules/audit/audit.service';
 import { CategoryModel } from '@/modules/categories/category.model';
+import { ConversionGoalModel } from '@/modules/conversions/conversionGoal.model';
 import { assertValidGeoRules } from '@/modules/geo/geo.rules';
 import { notify, notifyAdmins } from '@/modules/notifications/notification.service';
 import { getSettings } from '@/modules/settings/settings.service';
@@ -147,6 +149,9 @@ export function toCampaignInfo(
           }
         : null,
     },
+    // Campaigns saved before CNV-04 have no list (lean reads skip defaults).
+    conversionGoalIds:
+      (campaign.conversionGoalIds as Types.ObjectId[] | undefined)?.map(String) ?? [],
     status: campaign.status,
     wizardStep: campaign.wizardStep,
     adminHold: campaign.adminHold
@@ -590,6 +595,10 @@ export async function updateCampaign(
     await assertTargeting(targeting);
     set.targeting = toStoredTargeting(targeting);
   }
+  if (input.conversionGoalIds) {
+    await assertGoals(advertiserId, input.conversionGoalIds);
+    set.conversionGoalIds = input.conversionGoalIds.map(oid);
+  }
   if (input.wizardStep && !submitted) set.wizardStep = input.wizardStep;
 
   if (Object.keys(set).length > 0) {
@@ -614,6 +623,20 @@ export async function updateCampaign(
     }
   }
   return toCampaignDetail(await loadCampaign(campaignId));
+}
+
+/** Every goal must be an active goal of this advertiser (CNV-04). */
+async function assertGoals(advertiserId: string, goalIds: string[]): Promise<void> {
+  if (goalIds.length === 0) return;
+  const found = await ConversionGoalModel.countDocuments({
+    _id: trusted({ $in: goalIds.map(oid) }),
+    advertiserId: oid(advertiserId),
+    status: ConversionGoalStatus.Active,
+  });
+  if (found !== new Set(goalIds).size)
+    throw badRequest('Choose your own active conversion goals', [
+      { path: 'conversionGoalIds', message: 'Use active goals of this account' },
+    ]);
 }
 
 function valueAt(campaign: CampaignDoc, path: string): unknown {
@@ -842,6 +865,7 @@ export async function duplicateCampaign(
     schedule: { ...(startAt ? { startAt } : {}), ...(endAt ? { endAt } : {}) },
     placement: source.placement,
     targeting: source.targeting,
+    conversionGoalIds: source.conversionGoalIds,
     wizardStep: 'basics',
     statusHistory: [
       { status: CampaignStatus.Draft, at: now, by: oid(advertiserId), reason: 'duplicated' },

@@ -19,6 +19,8 @@ import { BRAND_COLORS, CHART_COLORS } from '@/lib/brand';
 export interface ChartSeries {
   key: string;
   label: string;
+  /** Dotted line without fill, for example the previous period. */
+  dashed?: boolean;
 }
 
 export interface ChartProps<T extends Record<string, unknown>> {
@@ -99,6 +101,7 @@ export function LineChart<T extends Record<string, unknown>>(props: ChartProps<T
             name={series.label}
             stroke={colorAt(index)}
             strokeWidth={2}
+            {...(series.dashed ? { strokeDasharray: '4 4' } : {})}
             dot={false}
           />
         ))}
@@ -143,8 +146,9 @@ export function AreaChart<T extends Record<string, unknown>>(props: ChartProps<T
             name={series.label}
             stroke={colorAt(index)}
             fill={colorAt(index)}
-            fillOpacity={0.12}
+            fillOpacity={series.dashed ? 0 : 0.12}
             strokeWidth={2}
+            {...(series.dashed ? { strokeDasharray: '4 4' } : {})}
           />
         ))}
       </RechartsAreaChart>

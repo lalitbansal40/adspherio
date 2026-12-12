@@ -9,6 +9,7 @@ import {
   Role,
   istDayKey,
 } from '@adspherio/shared';
+import { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +19,8 @@ import { closeRedis } from '@/lib/redis';
 import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
 import { AdModel } from '@/modules/ads/ad.model';
 import { startSession } from '@/modules/auth/auth.service';
+import { AuditLogModel } from '@/modules/audit/auditLog.model';
+import { CampaignModel } from '@/modules/campaigns/campaign.model';
 import { newClickId, withClickId } from '@/modules/conversions/clickId';
 import { ClickNotYetStored, processConversion } from '@/modules/conversions/conversion.processor';
 import { orderHashOf, signPostback } from '@/modules/conversions/conversion.routes';
@@ -239,6 +242,28 @@ describe('goals API (CNV-01)', () => {
       (
         await request(app)
           .get('/api/v1/advertiser/conversions/goals')
+          .set(await bearer(publisher))
+      ).status,
+    ).toBe(403);
+  });
+
+  it('tells the advertiser where the install code points', async () => {
+    const advertiser = await createUser({ role: Role.Advertiser });
+    const res = await request(app)
+      .get('/api/v1/advertiser/conversions/install')
+      .set(await bearer(advertiser));
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({
+      scriptUrl: env.AD_TAG_URL.replace(/tag\.js$/, 'conv.js'),
+      adServerOrigin: (env.AD_SERVER_URL ?? env.API_PUBLIC_URL).replace(/\/+$/, ''),
+      clickWindowDays: 7,
+    });
+    expect(res.body.data.scriptUrl).toMatch(/\/conv\.js$/);
+    const publisher = await createUser({ role: Role.Publisher });
+    expect(
+      (
+        await request(app)
+          .get('/api/v1/advertiser/conversions/install')
           .set(await bearer(publisher))
       ).status,
     ).toBe(403);
@@ -649,5 +674,86 @@ describe.skipIf(!redisUp)('reports with conversions and pincodes (CNV-05, RPX-01
       .get(`/api/v1/reports?${setup.range}&groupBy=site&goalId=${setup.goal._id.toString()}`)
       .set(publisherHeaders);
     expect(goal.status).toBe(400);
+  });
+});
+
+describe.skipIf(!redisUp)('campaign goals (CNV-04)', () => {
+  const goalFor = (advertiserId: Types.ObjectId, status: 'active' | 'archived' = 'active') =>
+    ConversionGoalModel.create({
+      advertiserId,
+      name: `Goal ${status}`,
+      type: 'lead',
+      counting: 'one_per_click',
+      status,
+      key: `goalkey_${newClickId()}`.slice(0, 32),
+    });
+
+  it('stores the advertiser’s own active goals, returns, copies and clears them', async () => {
+    const live = await createLiveCampaign();
+    const headers = await bearer(live.advertiser);
+    const url = `/api/v1/advertiser/campaigns/${live.campaign._id.toString()}`;
+    const goal = await goalFor(live.advertiser._id);
+    const goalId = goal._id.toString();
+
+    // Campaigns saved before CNV-04 have no list.
+    await CampaignModel.collection.updateOne(
+      { _id: live.campaign._id },
+      { $unset: { conversionGoalIds: '' } },
+    );
+    expect((await request(app).get(url).set(headers)).body.data.conversionGoalIds).toEqual([]);
+
+    // A submitted (active) campaign can change its goals; the change is audited.
+    const saved = await request(app)
+      .patch(url)
+      .set(headers)
+      .send({ conversionGoalIds: [goalId] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.conversionGoalIds).toEqual([goalId]);
+    expect((await request(app).get(url).set(headers)).body.data.conversionGoalIds).toEqual([
+      goalId,
+    ]);
+    expect(
+      await AuditLogModel.countDocuments({
+        action: 'campaign.update',
+        targetId: live.campaign._id,
+      }),
+    ).toBe(1);
+
+    const copy = await request(app).post(`${url}/duplicate`).set(headers);
+    expect(copy.status).toBe(201);
+    expect(copy.body.data).toMatchObject({ status: 'draft', conversionGoalIds: [goalId] });
+
+    // Drafts too, and an empty list clears them.
+    const draftUrl = `/api/v1/advertiser/campaigns/${copy.body.data.id as string}`;
+    const cleared = await request(app).patch(draftUrl).set(headers).send({ conversionGoalIds: [] });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.data.conversionGoalIds).toEqual([]);
+
+    const list = await request(app).get('/api/v1/advertiser/campaigns').set(headers);
+    expect(list.body.data.map((c: { conversionGoalIds: string[] }) => c.conversionGoalIds)).toEqual(
+      expect.arrayContaining([[goalId], []]),
+    );
+  });
+
+  it('refuses another advertiser’s goal, an archived goal and repeats', async () => {
+    const live = await createLiveCampaign();
+    const other = await createLiveCampaign();
+    const headers = await bearer(live.advertiser);
+    const url = `/api/v1/advertiser/campaigns/${live.campaign._id.toString()}`;
+    const own = (await goalFor(live.advertiser._id))._id.toString();
+    const foreign = (await goalFor(other.advertiser._id))._id.toString();
+    const archived = (await goalFor(live.advertiser._id, 'archived'))._id.toString();
+
+    for (const ids of [[foreign], [own, archived], [new Types.ObjectId().toString()]]) {
+      const res = await request(app).patch(url).set(headers).send({ conversionGoalIds: ids });
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0]).toMatchObject({ path: 'conversionGoalIds' });
+    }
+    const repeated = await request(app)
+      .patch(url)
+      .set(headers)
+      .send({ conversionGoalIds: [own, own] });
+    expect(repeated.status).toBe(400);
+    expect((await CampaignModel.findById(live.campaign._id).lean())?.conversionGoalIds).toEqual([]);
   });
 });
