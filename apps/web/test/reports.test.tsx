@@ -40,6 +40,7 @@ const metrics = (over: Partial<ReportMetrics> = {}): ReportMetrics => ({
   videoQ75: 0,
   videoCompletes: 0,
   videoViews: 0,
+  videoSkips: 0,
   invalidImpressions: 40,
   invalidClicks: 3,
   spendPaise: 2_300,
@@ -54,6 +55,11 @@ const metrics = (over: Partial<ReportMetrics> = {}): ReportMetrics => ({
   ecpmPaise: 1_341.67,
   fillRate: null,
   invalidRate: 0.032,
+  conversions: null,
+  conversionValuePaise: null,
+  conversionRate: null,
+  costPerConversionPaise: null,
+  roas: null,
   ...over,
 });
 

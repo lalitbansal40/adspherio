@@ -5,10 +5,15 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import type { ReportMetrics, ReportRow } from '@adspherio/shared';
+import type { ReportGroupBy, ReportMetrics, ReportRow } from '@adspherio/shared';
 import ExcelJS from 'exceljs';
+import { Types } from 'mongoose';
+
+import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
+import { PublisherProfileModel } from '@/modules/accounts/publisherProfile.model';
 
 import { getSignedUrlFor, putPrivateFile } from './export.storage';
+import { PDF_MAX_ROWS, renderReportPdf } from './reportPdf';
 import { runReport, type ReportQueryInput, type ReportScope } from './reports.service';
 
 export const EXPORT_NOW_ROWS = 5_000;
@@ -34,6 +39,11 @@ const COMMON = {
   invalidClicks: { header: 'Invalid clicks filtered', value: m((r) => r.invalidClicks) },
   requests: { header: 'Ad requests', value: m((r) => r.requests) },
   fillRate: { header: 'Fill rate %', value: m((r) => percent(r.fillRate)) },
+  conversions: { header: 'Conversions', value: m((r) => r.conversions) },
+  conversionValue: {
+    header: 'Conversion value ₹',
+    value: m((r) => rupees(r.conversionValuePaise)),
+  },
 } satisfies Record<string, Column>;
 
 export const COLUMNS: Record<ReportScope['role'], Column[]> = {
@@ -46,6 +56,11 @@ export const COLUMNS: Record<ReportScope['role'], Column[]> = {
     { header: 'Spend ₹', value: m((r) => rupees(r.spendPaise)) },
     { header: 'Average CPM ₹', value: m((r) => rupees(r.avgCpmPaise)) },
     { header: 'Average CPC ₹', value: m((r) => rupees(r.avgCpcPaise)) },
+    COMMON.conversions,
+    { header: 'Conversion rate %', value: m((r) => percent(r.conversionRate)) },
+    { header: 'Cost per conversion ₹', value: m((r) => rupees(r.costPerConversionPaise)) },
+    COMMON.conversionValue,
+    { header: 'ROAS', value: m((r) => (r.roas === null ? null : Math.round(r.roas * 100) / 100)) },
     { header: 'Video starts', value: m((r) => r.videoStarts) },
     { header: 'Watched 25%', value: m((r) => r.videoQ25) },
     { header: 'Watched 50%', value: m((r) => r.videoQ50) },
@@ -53,6 +68,7 @@ export const COLUMNS: Record<ReportScope['role'], Column[]> = {
     { header: 'Watched 100%', value: m((r) => r.videoCompletes) },
     { header: 'Video views', value: m((r) => r.videoViews) },
     { header: 'View rate %', value: m((r) => percent(r.viewRate)) },
+    { header: 'Video skips', value: m((r) => r.videoSkips) },
     COMMON.invalidImpressions,
     COMMON.invalidClicks,
   ],
@@ -80,6 +96,8 @@ export const COLUMNS: Record<ReportScope['role'], Column[]> = {
     { header: 'Ad spend ₹', value: m((r) => rupees(r.spendPaise)) },
     { header: 'Publisher earnings ₹', value: m((r) => rupees(r.publisherRevenuePaise)) },
     { header: 'Platform revenue ₹', value: m((r) => rupees(r.platformRevenuePaise)) },
+    COMMON.conversions,
+    COMMON.conversionValue,
     { header: 'Video views', value: m((r) => r.videoViews) },
     COMMON.invalidImpressions,
     COMMON.invalidClicks,
@@ -94,7 +112,7 @@ export async function collectRows(
 ): Promise<{ rows: ReportRow[]; total: number }> {
   const rows: ReportRow[] = [];
   for (let page = 1; ; page += 1) {
-    const result = await runReport({ ...query, page, limit: PAGE }, scope);
+    const result = await runReport({ ...query, compare: undefined, page, limit: PAGE }, scope);
     const total = result.meta.total;
     rows.push(...result.rows);
     if (rows.length >= Math.min(total, max) || result.rows.length === 0)
@@ -142,7 +160,77 @@ export async function buildFile(
   };
 }
 
-export const exportFileName = (query: ReportQueryInput, format: 'csv' | 'xlsx') =>
+export type ExportFormat = 'csv' | 'xlsx' | 'pdf';
+
+const GROUP_LABEL: Record<ReportGroupBy, string> = {
+  date: 'Date',
+  hour: 'Hour',
+  hourOfDay: 'Hour of day',
+  campaign: 'Campaign',
+  ad: 'Ad',
+  advertiser: 'Advertiser',
+  site: 'Website',
+  unit: 'Ad unit',
+  publisher: 'Publisher',
+  country: 'Country',
+  state: 'State',
+  city: 'City',
+  pincode: 'Pincode (approximate)',
+  device: 'Device',
+  os: 'Operating system',
+  format: 'Ad format',
+  pricingModel: 'Pricing',
+};
+
+const FILTER_LABEL: [keyof ReportQueryInput, string][] = [
+  ['campaignId', 'one campaign'],
+  ['adId', 'one ad'],
+  ['siteId', 'one website'],
+  ['unitId', 'one ad unit'],
+  ['goalId', 'one conversion goal'],
+  ['advertiserId', 'one advertiser'],
+  ['publisherId', 'one publisher'],
+];
+
+async function accountName(scope: ReportScope): Promise<string> {
+  const userId = new Types.ObjectId(scope.userId);
+  if (scope.role === 'advertiser')
+    return (
+      (await AdvertiserProfileModel.findOne({ userId }).select('businessName').lean())
+        ?.businessName ?? 'Advertiser'
+    );
+  if (scope.role === 'publisher')
+    return (
+      (await PublisherProfileModel.findOne({ userId }).select('displayName').lean())?.displayName ??
+      'Publisher'
+    );
+  return 'Adspherio (all accounts)';
+}
+
+/** PDF report (RPX-03): totals of the whole report and its first PDF_MAX_ROWS rows. */
+export async function buildPdf(
+  query: ReportQueryInput,
+  scope: ReportScope,
+): Promise<{ body: Buffer; contentType: string }> {
+  const report = { ...query, compare: undefined };
+  const first = await runReport({ ...report, page: 1, limit: 1 }, scope);
+  const { rows, total } = await collectRows(report, scope, PDF_MAX_ROWS);
+  const body = await renderReportPdf({
+    role: scope.role,
+    accountName: await accountName(scope),
+    groupLabel: GROUP_LABEL[query.groupBy],
+    groupBy: query.groupBy,
+    from: query.from,
+    to: query.to,
+    filters: FILTER_LABEL.filter(([key]) => query[key]).map(([, label]) => label),
+    totals: first.totals,
+    rows,
+    totalRows: total,
+  });
+  return { body, contentType: 'application/pdf' };
+}
+
+export const exportFileName = (query: ReportQueryInput, format: ExportFormat) =>
   `adspherio-report-${query.groupBy}-${query.from}-to-${query.to}.${format}`;
 
 /** Background export (R8): writes the file privately and returns its id. */

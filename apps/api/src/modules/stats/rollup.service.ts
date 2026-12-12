@@ -200,7 +200,7 @@ export async function rollUpEvents(match: Record<string, unknown>): Promise<void
     ...revenueStages(business.commissionBps),
     mergeInto('statsDaily', DAILY_KEY),
   ]);
-  await rollUpPincodes(match);
+  await rollUpPincodes(match, business.commissionBps);
   await rollUpConversionGoals(match);
 }
 
@@ -211,10 +211,14 @@ const PINCODE_METRICS = [
   'clicks',
   'conversions',
   'spendMicros',
+  'publisherRevenueMicros',
 ] as const;
 
 /** Per-pincode daily rows from events with a known pincode (RPX-01, plan 12 C11). */
-async function rollUpPincodes(match: Record<string, unknown>): Promise<void> {
+async function rollUpPincodes(
+  match: Record<string, unknown>,
+  commissionBps: number,
+): Promise<void> {
   await EventModel.aggregate([
     {
       $match: {
@@ -247,7 +251,7 @@ async function rollUpPincodes(match: Record<string, unknown>): Promise<void> {
         updatedAt: '$$NOW',
       },
     },
-    { $unset: '_id' },
+    ...revenueStages(commissionBps),
     mergeInto('statsPincodeDaily', ['date', 'adId', 'adUnitId', 'pincode'], PINCODE_METRICS),
   ]);
 }

@@ -3,10 +3,13 @@
  * advertisers see their own campaigns, publishers their own sites, admins everything.
  */
 import {
+  GOAL_GROUP_BYS,
   HOURLY_GROUP_BYS,
   MAX_HOURLY_DAYS,
   MAX_REPORT_DAYS,
   MICROS_PER_PAISE,
+  PINCODE_MIN_IMPRESSIONS,
+  PINCODE_OTHER_KEY,
   REPORT_GROUPS_FOR,
   buildPageMeta,
   startOfIstDay,
@@ -28,9 +31,11 @@ import { GeoCityModel } from '@/modules/geo/geoCity.model';
 import { GeoStateModel } from '@/modules/geo/geoState.model';
 import { AdUnitModel } from '@/modules/sites/adUnit.model';
 import { SiteModel } from '@/modules/sites/site.model';
+import { ConversionDailyModel } from '@/modules/stats/conversionDaily.model';
 import { lastRollupAt } from '@/modules/stats/rollup.service';
 import { StatsDailyModel } from '@/modules/stats/statsDaily.model';
 import { StatsHourlyModel } from '@/modules/stats/statsHourly.model';
+import { StatsPincodeDailyModel } from '@/modules/stats/statsPincodeDaily.model';
 import { UnitStatsDailyModel } from '@/modules/stats/unitStatsDaily.model';
 
 export type ReportQueryInput = z.output<typeof reportQuerySchema>;
@@ -50,10 +55,13 @@ const SUMMED = [
   'videoQ75',
   'videoCompletes',
   'videoViews',
+  'videoSkips',
   'invalidImpressions',
   'invalidClicks',
   'spendMicros',
   'publisherRevenueMicros',
+  'conversions',
+  'conversionValueMicros',
 ] as const;
 type Summed = Record<(typeof SUMMED)[number], number>;
 
@@ -97,6 +105,8 @@ function groupKey(groupBy: ReportGroupBy): unknown {
       return '$device';
     case 'os':
       return '$os';
+    case 'pincode':
+      return '$pincode';
     case 'format':
     case 'pricingModel':
       // Grouped by campaign first; the campaign's format or pricing is looked up afterwards.
@@ -126,17 +136,73 @@ const viaCampaign = (
   },
 ];
 
+/** Pincode rows under the threshold become one "Other (small areas)" row (plan 12 C11). */
+const foldSmallPincodes = (sums: Record<string, unknown>): PipelineStage => ({
+  $group: {
+    _id: { $cond: [{ $lt: ['$impressions', PINCODE_MIN_IMPRESSIONS] }, PINCODE_OTHER_KEY, '$_id'] },
+    ...Object.fromEntries(Object.keys(sums).map((key) => [key, { $sum: `$${key}` }])),
+  },
+});
+
+/**
+ * With a goal filter the conversion columns count that goal only (plan 12 C9): the per-goal
+ * numbers, grouped the same way, replace the all-goal ones before sorting and totals.
+ */
+async function goalOverride(
+  query: ReportQueryInput,
+  match: Record<string, unknown>,
+): Promise<PipelineStage[]> {
+  if (!query.goalId) return [];
+  const pairs = await (ConversionDailyModel as unknown as Model<never>).aggregate<{
+    k: string;
+    c: number;
+    v: number;
+  }>([
+    { $match: { ...match, goalId: oid(query.goalId) } },
+    {
+      $group: {
+        _id: groupKey(query.groupBy),
+        c: { $sum: '$conversions' },
+        v: { $sum: '$conversionValueMicros' },
+      },
+    },
+    { $project: { _id: 0, k: { $toString: '$_id' }, c: 1, v: 1 } },
+  ]);
+  const found = {
+    $first: {
+      $filter: {
+        input: { $literal: pairs },
+        cond: { $eq: ['$$this.k', { $toString: '$_id' }] },
+      },
+    },
+  };
+  return [
+    { $set: { goalRow: found } },
+    {
+      $set: {
+        conversions: { $ifNull: ['$goalRow.c', 0] },
+        conversionValueMicros: { $ifNull: ['$goalRow.v', 0] },
+      },
+    },
+    { $unset: 'goalRow' },
+  ];
+}
+
 const div = (a: number, b: number) => (b > 0 ? a / b : null);
 
-/** Money in paise and the derived rates (plan 09 R7). */
+/** Money in paise and the derived rates (plan 09 R7, plan 12 C10). */
 export function toMetrics(
   sum: Summed,
-  admin: boolean,
+  role: ReportScope['role'],
   requests: number | null,
   filled: number | null,
 ): ReportMetrics {
+  const admin = role === 'admin';
+  // Publishers never see conversion data (plan 12 C10).
+  const conversionsShown = role !== 'publisher';
   const spendPaise = sum.spendMicros / MICROS_PER_PAISE;
   const publisherRevenuePaise = sum.publisherRevenueMicros / MICROS_PER_PAISE;
+  const conversionValuePaise = sum.conversionValueMicros / MICROS_PER_PAISE;
   const shown = sum.viewableImpressions || sum.impressions;
   return {
     impressions: sum.impressions,
@@ -148,6 +214,7 @@ export function toMetrics(
     videoQ75: sum.videoQ75,
     videoCompletes: sum.videoCompletes,
     videoViews: sum.videoViews,
+    videoSkips: sum.videoSkips,
     invalidImpressions: sum.invalidImpressions,
     invalidClicks: sum.invalidClicks,
     spendPaise,
@@ -155,6 +222,8 @@ export function toMetrics(
     platformRevenuePaise: admin ? spendPaise - publisherRevenuePaise : 0,
     requests,
     filled,
+    conversions: conversionsShown ? sum.conversions : null,
+    conversionValuePaise: conversionsShown ? conversionValuePaise : null,
     ctr: div(sum.clicks, shown),
     avgCpmPaise:
       sum.viewableImpressions > 0 ? (spendPaise / sum.viewableImpressions) * 1_000 : null,
@@ -163,6 +232,9 @@ export function toMetrics(
     ecpmPaise: sum.impressions > 0 ? (publisherRevenuePaise / sum.impressions) * 1_000 : null,
     fillRate: requests !== null && filled !== null ? div(filled, requests) : null,
     invalidRate: div(sum.invalidImpressions, sum.impressions + sum.invalidImpressions),
+    conversionRate: conversionsShown ? div(sum.conversions, sum.clicks) : null,
+    costPerConversionPaise: conversionsShown ? div(spendPaise, sum.conversions) : null,
+    roas: conversionsShown ? div(conversionValuePaise, spendPaise) : null,
   };
 }
 
@@ -283,6 +355,9 @@ async function labelsFor(groupBy: ReportGroupBy, keys: string[]): Promise<Map<st
     case 'os':
       for (const key of keys) map.set(key, OS_LABEL[key] ?? key);
       break;
+    case 'pincode':
+      for (const key of keys) map.set(key, key === PINCODE_OTHER_KEY ? 'Other (small areas)' : key);
+      break;
     case 'format':
       for (const key of keys) map.set(key, { banner: 'Banner', video: 'Video' }[key] ?? 'Unknown');
       break;
@@ -337,6 +412,8 @@ const SORT_FIELD: Record<string, string> = {
   publisherRevenue: 'publisherRevenueMicros',
   videoViews: 'videoViews',
   requests: 'impressions',
+  conversions: 'conversions',
+  conversionValue: 'conversionValueMicros',
 };
 const TIME_GROUPS: readonly ReportGroupBy[] = ['date', 'hour', 'hourOfDay'];
 
@@ -346,6 +423,43 @@ const CACHE_MS = 30_000;
 export function clearReportCache(): void {
   cache.clear();
 }
+
+const DAY_MS = 86_400_000;
+const shiftDay = (key: string, days: number) =>
+  new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+/** The report plus the period of the same length just before (RPX-02, plan 12 C12). */
+async function withPrevious(query: ReportQueryInput, scope: ReportScope): Promise<ReportResult> {
+  const current = await runReport({ ...query, compare: undefined }, scope);
+  const days = daysBetween(query.from, query.to);
+  const to = shiftDay(query.from, -1);
+  const from = shiftDay(to, -(days - 1));
+  const before = await runReport(
+    {
+      ...query,
+      from,
+      to,
+      compare: undefined,
+      sort: 'key',
+      page: 1,
+      limit: query.groupBy === 'date' ? 500 : 1,
+    },
+    scope,
+  );
+  let series: ReportRow[] | null = null;
+  if (query.groupBy === 'date') {
+    // Aligned by offset: the previous day N is shown against the current day N.
+    const byKey = new Map(before.rows.map((row) => [row.key, row]));
+    series = current.rows.map((row) => {
+      const key = shiftDay(row.key, -days);
+      const old = byKey.get(key);
+      return old ?? { key, label: key, ...toMetrics(emptySums(), scope.role, null, null) };
+    });
+  }
+  return { ...current, previous: { from, to, totals: before.totals, series } };
+}
+
+const emptySums = () => Object.fromEntries(SUMMED.map((field) => [field, 0])) as Summed;
 
 /** One report (RPT-01). Throws 400 for groupings the role may not use or too long ranges. */
 export async function runReport(
@@ -357,6 +471,16 @@ export async function runReport(
     throw badRequest('This grouping is not available', [
       { path: 'groupBy', message: 'Not available' },
     ]);
+  if (query.goalId) {
+    if (scope.role === 'publisher')
+      throw badRequest('Conversion goals are not available', [
+        { path: 'goalId', message: 'Not available' },
+      ]);
+    if (!GOAL_GROUP_BYS.includes(query.groupBy) || query.unitId || query.publisherId)
+      throw badRequest('Filter by goal when grouping by date, campaign, ad or website', [
+        { path: 'goalId', message: 'Not available with this grouping' },
+      ]);
+  }
   const days = daysBetween(query.from, query.to);
   const hourly = HOURLY_GROUP_BYS.includes(query.groupBy);
   if (days > (hourly ? MAX_HOURLY_DAYS : MAX_REPORT_DAYS))
@@ -366,6 +490,8 @@ export async function runReport(
         : 'Choose a shorter date range',
       [{ path: 'from', message: 'Range too long' }],
     );
+
+  if (query.compare === 'previous') return withPrevious(query, scope);
 
   const cacheKey = JSON.stringify([scope, query]);
   const hit = cache.get(cacheKey);
@@ -383,13 +509,19 @@ export async function runReport(
   const descending = sortSpec.startsWith('-');
   const sortField = SORT_FIELD[sortSpec.replace(/^-/, '')] ?? 'impressions';
   const sums = Object.fromEntries(SUMMED.map((field) => [field, { $sum: `$${field}` }]));
-  const model = (hourly ? StatsHourlyModel : StatsDailyModel) as unknown as Model<never>;
+  const model = (query.groupBy === 'pincode'
+    ? StatsPincodeDailyModel
+    : hourly
+      ? StatsHourlyModel
+      : StatsDailyModel) as unknown as Model<never>;
   const pipeline: PipelineStage[] = [
     { $match: match },
     { $group: { _id: groupKey(query.groupBy), ...sums } },
     ...(query.groupBy === 'format' || query.groupBy === 'pricingModel'
       ? viaCampaign(query.groupBy, sums)
       : []),
+    ...(query.groupBy === 'pincode' ? [foldSmallPincodes(sums)] : []),
+    ...(await goalOverride(query, match)),
     {
       $facet: {
         rows: [
@@ -458,17 +590,16 @@ export async function runReport(
 
   const keys = rows.map((row) => keyOf(row._id));
   const labels = await labelsFor(query.groupBy, keys);
-  const admin = scope.role === 'admin';
   const outRows: ReportRow[] = rows.map((row) => {
     const key = keyOf(row._id);
     const req = withRequests ? (requestRows.get(key) ?? { requests: 0, filled: 0 }) : null;
     return {
       key,
       label: labels.get(key) ?? key,
-      ...toMetrics(row, admin, req?.requests ?? null, req?.filled ?? null),
+      ...toMetrics(row, scope.role, req?.requests ?? null, req?.filled ?? null),
     };
   });
-  const empty = Object.fromEntries(SUMMED.map((field) => [field, 0])) as Summed;
+  const empty = emptySums();
   const watermark = await lastRollupAt();
   const value: ReportResult = {
     groupBy: query.groupBy,
@@ -477,7 +608,7 @@ export async function runReport(
     rows: outRows,
     totals: toMetrics(
       result?.totals[0] ?? empty,
-      admin,
+      scope.role,
       requestTotals?.requests ?? null,
       requestTotals?.filled ?? null,
     ),

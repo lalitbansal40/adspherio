@@ -18,6 +18,8 @@ export const REPORT_GROUP_BYS = [
   'city',
   'device',
   'os',
+  /** Approximate pincode (RPX-01), from its own rollup. */
+  'pincode',
   /** Admins: by ad format and pricing model (RPT-04), through the campaign. */
   'format',
   'pricingModel',
@@ -36,6 +38,7 @@ export const REPORT_GROUPS_FOR = {
     'country',
     'state',
     'city',
+    'pincode',
     'device',
     'os',
   ],
@@ -48,6 +51,7 @@ export const REPORT_GROUPS_FOR = {
     'country',
     'state',
     'city',
+    'pincode',
     'device',
     'os',
   ],
@@ -59,6 +63,18 @@ export const HOURLY_GROUP_BYS: readonly ReportGroupBy[] = ['hour', 'hourOfDay'];
 export const MAX_HOURLY_DAYS = 31;
 export const MAX_REPORT_DAYS = 400;
 
+/** Groupings that can be filtered by conversion goal: the dimensions `conversionDaily` keeps. */
+export const GOAL_GROUP_BYS: readonly ReportGroupBy[] = [
+  'date',
+  'campaign',
+  'ad',
+  'site',
+  'advertiser',
+];
+/** Pincode rows with fewer impressions are folded into one "Other (small areas)" row. */
+export const PINCODE_MIN_IMPRESSIONS = 10;
+export const PINCODE_OTHER_KEY = 'other';
+
 export const REPORT_SORTS = [
   'key',
   'impressions',
@@ -69,6 +85,8 @@ export const REPORT_SORTS = [
   'publisherRevenue',
   'videoViews',
   'requests',
+  'conversions',
+  'conversionValue',
 ] as const;
 
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
@@ -83,6 +101,8 @@ export const reportQuerySchema = z
     adId: objectId.optional(),
     siteId: objectId.optional(),
     unitId: objectId.optional(),
+    /** Conversion goal (advertisers and admins): conversion columns count this goal only. */
+    goalId: objectId.optional(),
     /** Admins only. */
     advertiserId: objectId.optional(),
     publisherId: objectId.optional(),
@@ -90,6 +110,8 @@ export const reportQuerySchema = z
       .string()
       .regex(new RegExp(`^-?(${REPORT_SORTS.join('|')})$`))
       .optional(),
+    /** RPX-02: also return the totals of the period of the same length just before. */
+    compare: z.enum(['previous']).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(500).default(50),
   })
@@ -100,7 +122,7 @@ export const reportQuerySchema = z
 export type ReportQuery = z.input<typeof reportQuerySchema>;
 
 export const reportExportQuerySchema = reportQuerySchema.and(
-  z.object({ format: z.enum(['csv', 'xlsx']).default('csv') }),
+  z.object({ format: z.enum(['csv', 'xlsx', 'pdf']).default('csv') }),
 );
 
 /** Totals of one row. Money in paise (may have decimals: reports keep micros precision). */
@@ -114,6 +136,7 @@ export interface ReportMetrics {
   videoQ75: number;
   videoCompletes: number;
   videoViews: number;
+  videoSkips: number;
   invalidImpressions: number;
   invalidClicks: number;
   spendPaise: number;
@@ -123,6 +146,9 @@ export interface ReportMetrics {
   /** Requests and paid fills (publisher and admin views grouped by date, site, unit or publisher). */
   requests: number | null;
   filled: number | null;
+  /** Conversions and their value (plan 12 C10); null for publishers, who never see them. */
+  conversions: number | null;
+  conversionValuePaise: number | null;
   /** Derived (plan 09 R7); null when the base is 0. */
   ctr: number | null;
   avgCpmPaise: number | null;
@@ -131,6 +157,10 @@ export interface ReportMetrics {
   ecpmPaise: number | null;
   fillRate: number | null;
   invalidRate: number | null;
+  /** Conversions ÷ clicks, spend ÷ conversions, value ÷ spend; null for publishers or a 0 base. */
+  conversionRate: number | null;
+  costPerConversionPaise: number | null;
+  roas: number | null;
 }
 
 export interface ReportRow extends ReportMetrics {
@@ -147,4 +177,26 @@ export interface ReportResult {
   meta: PageMeta;
   /** Events up to this time are in the report (ISO); null before the first rollup. */
   lastUpdated: string | null;
+  /**
+   * With `compare=previous` (RPX-02, plan 12 C12): the period of the same length just before.
+   * `series` is set for date grouping only, one row per current date (same offset), in date order.
+   */
+  previous?: { from: string; to: string; totals: ReportMetrics; series: ReportRow[] | null };
+}
+
+/** Saved report views (RPX-02, plan 12 C13). */
+export const MAX_REPORT_VIEWS = 30;
+
+export const reportViewRequestSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Enter a name').max(60),
+  query: reportQuerySchema,
+});
+export type ReportViewRequest = z.input<typeof reportViewRequestSchema>;
+
+export interface ReportViewDto {
+  id: string;
+  name: string;
+  query: z.output<typeof reportQuerySchema>;
+  createdAt: string;
+  updatedAt: string;
 }

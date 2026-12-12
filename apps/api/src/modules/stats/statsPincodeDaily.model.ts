@@ -22,6 +22,7 @@ const statsPincodeDailySchema = new Schema(
     clicks: countField(),
     conversions: countField(),
     spendMicros: microsField({ required: true, default: 0 }),
+    publisherRevenueMicros: microsField({ required: true, default: 0 }),
   },
   {
     collection: 'statsPincodeDaily',

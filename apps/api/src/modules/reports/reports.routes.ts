@@ -1,10 +1,16 @@
-import { Role, reportExportQuerySchema, reportQuerySchema } from '@adspherio/shared';
+import {
+  Role,
+  objectIdSchema,
+  reportExportQuerySchema,
+  reportQuerySchema,
+  reportViewRequestSchema,
+} from '@adspherio/shared';
 import { Router, type RequestHandler } from 'express';
 import { z } from 'zod';
 
 import { getQueue, QUEUE, SYSTEM_JOB } from '@/jobs/queues';
 import { notFound } from '@/lib/errors';
-import { ok } from '@/lib/http';
+import { created, noContent, ok } from '@/lib/http';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
 
@@ -12,15 +18,20 @@ import { EXPORT_ID } from './export.storage';
 import {
   EXPORT_NOW_ROWS,
   buildFile,
+  buildPdf,
   collectRows,
   exportFileName,
   getSignedUrlFor,
 } from './export.service';
 import { runReport, type ReportScope } from './reports.service';
+import * as views from './reportViews.service';
 
 const listSchemas = { query: reportQuerySchema };
 const exportSchemas = { query: reportExportQuerySchema };
 const downloadSchemas = { params: z.strictObject({ exportId: z.string().regex(EXPORT_ID) }) };
+const viewBodySchemas = { body: reportViewRequestSchema };
+const viewIdSchemas = { params: z.strictObject({ id: objectIdSchema }) };
+const viewUpdateSchemas = { ...viewIdSchemas, ...viewBodySchemas };
 
 const scopeOf = (req: Parameters<RequestHandler>[0]): ReportScope => {
   const auth = authOf(req);
@@ -41,6 +52,15 @@ reportsRouter.get('/export', validate(exportSchemas), (async (req, res) => {
   const { query } = valid(req, exportSchemas);
   const scope = scopeOf(req);
   const { format, ...report } = query;
+  if (format === 'pdf') {
+    // A PDF holds at most 1,000 rows, so it is always made at once.
+    const file = await buildPdf(report, scope);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${exportFileName(report, 'pdf')}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(file.body);
+    return;
+  }
   const first = await runReport({ ...report, page: 1, limit: 1 }, scope);
   if (first.meta.total > EXPORT_NOW_ROWS) {
     // Big export (R8): made in the background, announced by a notification.
@@ -62,4 +82,26 @@ reportsRouter.get('/exports/:exportId', validate(downloadSchemas), (async (req, 
   const url = await getSignedUrlFor(authOf(req).userId, params.exportId);
   if (!url) throw notFound('This export has expired. Please export the report again');
   ok(res, { url });
+}) as RequestHandler);
+
+/** Saved views (RPX-02): private to the user who saved them. */
+reportsRouter.get('/views', (async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  ok(res, await views.listViews(authOf(req).userId));
+}) as RequestHandler);
+
+reportsRouter.post('/views', validate(viewBodySchemas), (async (req, res) => {
+  const { body } = valid(req, viewBodySchemas);
+  created(res, await views.createView(authOf(req).userId, body));
+}) as RequestHandler);
+
+reportsRouter.put('/views/:id', validate(viewUpdateSchemas), (async (req, res) => {
+  const { params, body } = valid(req, viewUpdateSchemas);
+  ok(res, await views.updateView(authOf(req).userId, params.id, body));
+}) as RequestHandler);
+
+reportsRouter.delete('/views/:id', validate(viewIdSchemas), (async (req, res) => {
+  const { params } = valid(req, viewIdSchemas);
+  await views.removeView(authOf(req).userId, params.id);
+  noContent(res);
 }) as RequestHandler);

@@ -2,7 +2,13 @@
  * Conversion tracking (CNV-01..05, plan 12): click ids, goals, conversion calls, the processor,
  * the rollups and reversals.
  */
-import { AccountStatus, CLICK_ID_PARAM, ConversionHitResult, Role } from '@adspherio/shared';
+import {
+  AccountStatus,
+  CLICK_ID_PARAM,
+  ConversionHitResult,
+  Role,
+  istDayKey,
+} from '@adspherio/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -534,5 +540,114 @@ describe.skipIf(!redisUp)('rollups and reversals (CNV-05, RPX-01)', () => {
     );
     const conversion = await EventModel.findOne({ type: 'conversion' }).lean();
     expect(conversion?.invalidReason).toBe('admin_reversal');
+  });
+});
+
+describe.skipIf(!redisUp)('reports with conversions and pincodes (CNV-05, RPX-01)', () => {
+  async function reportSetup() {
+    const setup = await clickSetup({ billable: true, at: new Date(Date.now() - 120_000) });
+    const shown = (pincode: string) => ({
+      type: 'rendered',
+      at: new Date(Date.now() - 120_000),
+      impressionId: newImpressionId(),
+      advertiserId: setup.advertiser._id,
+      campaignId: setup.campaign._id,
+      adId: setup.ad._id,
+      publisherId: setup.publisher._id,
+      siteId: setup.site._id,
+      adUnitId: setup.unit._id,
+      pricingModel: 'cpc',
+      billable: false,
+      costMicros: 0,
+      geo: { countryCode: 'IN', stateCode: 'MH', cityCode: 'pune', pincode },
+      device: 'mobile',
+      os: 'android',
+      expiresAt: new Date(Date.now() + DAY),
+    });
+    await EventModel.insertMany([
+      ...Array.from({ length: 12 }, () => shown('411001')),
+      ...Array.from({ length: 3 }, () => shown('560001')),
+    ]);
+    const other = await ConversionGoalModel.create({
+      advertiserId: setup.advertiser._id,
+      name: 'Sign-up',
+      type: 'signup',
+      counting: 'every',
+      key: `goalkey_${newClickId()}`.slice(0, 32),
+    });
+    await RollupStateModel.create({ _id: 'events', watermark: new Date(Date.now() - 180_000) });
+    for (const [goal, valuePaise] of [
+      [setup.goal, 50_000],
+      [other, 20_000],
+    ] as const)
+      await processConversion(job(goal.key, { clickId: setup.clickId, valuePaise }), {
+        lastAttempt: true,
+        now: Date.now() - 60_000,
+      });
+    await runRollup(new Date());
+    const range = `from=${istDayKey(new Date(Date.now() - DAY))}&to=${istDayKey(new Date())}`;
+    return { ...setup, other, range };
+  }
+
+  it('advertisers get conversion columns, also for one goal', async () => {
+    const setup = await reportSetup();
+    const headers = await bearer(setup.advertiser);
+    const all = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=campaign&sort=-conversions`)
+      .set(headers);
+    expect(all.status).toBe(200);
+    expect(all.body.data.totals).toMatchObject({
+      clicks: 1,
+      spendPaise: 300,
+      conversions: 2,
+      conversionValuePaise: 70_000,
+      conversionRate: 2,
+      costPerConversionPaise: 150,
+    });
+    expect(all.body.data.totals.roas).toBeCloseTo(70_000 / 300);
+
+    const one = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=date&goalId=${setup.goal._id.toString()}`)
+      .set(headers);
+    expect(one.status).toBe(200);
+    expect(one.body.data.totals).toMatchObject({ conversions: 1, conversionValuePaise: 50_000 });
+    expect(one.body.data.rows[0]).toMatchObject({ conversions: 1, clicks: 1 });
+
+    // Goals cannot split dimensions that the per-goal rollup does not keep.
+    const bad = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=country&goalId=${setup.goal._id.toString()}`)
+      .set(headers);
+    expect(bad.status).toBe(400);
+  });
+
+  it('pincode rows fold small areas; publishers see earnings but never conversions', async () => {
+    const setup = await reportSetup();
+    const advertiser = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=pincode`)
+      .set(await bearer(setup.advertiser));
+    expect(advertiser.status).toBe(200);
+    const rows = advertiser.body.data.rows as { key: string; label: string; impressions: number }[];
+    expect(rows.map((row) => [row.label, row.impressions])).toEqual([
+      ['411001', 12],
+      ['Other (small areas)', 3],
+    ]);
+    expect(advertiser.body.data.totals.conversions).toBe(2);
+
+    const publisherHeaders = await bearer(setup.publisher);
+    const publisher = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=pincode`)
+      .set(publisherHeaders);
+    expect(publisher.status).toBe(200);
+    expect(publisher.body.data.totals).toMatchObject({
+      impressions: 15,
+      conversions: null,
+      conversionValuePaise: null,
+      roas: null,
+    });
+    expect(publisher.body.data.totals.publisherRevenuePaise).toBeGreaterThan(0);
+    const goal = await request(app)
+      .get(`/api/v1/reports?${setup.range}&groupBy=site&goalId=${setup.goal._id.toString()}`)
+      .set(publisherHeaders);
+    expect(goal.status).toBe(400);
   });
 });
