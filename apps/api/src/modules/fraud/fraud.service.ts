@@ -4,7 +4,9 @@
  *   the last 24 hours is above `ctrAlertPercent`, with at least 200 impressions
  * - Reversals (FRD-05): an admin reverses a site's billed events for a time range. Advertisers get
  *   the money back (`ivt_reversal_credit`), publisher earnings not yet finalised get an
- *   `invalidDeductionMicros`, and the events are marked `admin_reversal`
+ *   `invalidDeductionMicros`, and the events are marked `admin_reversal`. Every click of the site
+ *   in the range, billable or not (CPM and CPV campaigns, budget-capped clicks), is marked invalid
+ *   too, without money, and the conversions of those clicks are marked invalid (CNV-02)
  */
 import {
   EarningStage,
@@ -36,6 +38,8 @@ import { FraudAlertModel } from './fraudAlert.model';
 
 const CTR_MIN_IMPRESSIONS = 200;
 const DAY_MS = 86_400_000;
+/** Clicks handled per step when their conversions are marked invalid. */
+const CONVERSION_PAGE = 1_000;
 
 /** FRD-03: one `ctr_anomaly` alert per site per IST day at most. Returns how many were raised. */
 export async function checkCtrAnomalies(now = new Date()): Promise<number> {
@@ -148,11 +152,10 @@ export async function reverseSiteTraffic(
     advertisers: 0,
   };
   const advertiserIds = new Set<string>();
-  let lastConversionAt: Date | null = null;
   await inTransaction(async (session) => {
     advertiserIds.clear();
     const events = await EventModel.find(match)
-      .select('_id type clickId advertiserId campaignId costMicros at billingBatchId')
+      .select('_id advertiserId campaignId costMicros at billingBatchId')
       .session(session)
       .lean();
     if (events.length === 0) {
@@ -221,30 +224,6 @@ export async function reverseSiteTraffic(
       },
       { session },
     );
-    // Conversions that came from reversed clicks are invalid too (CNV-02, plan 12).
-    const clickIds = events.flatMap((event) =>
-      event.type === EventType.Click && event.clickId ? [event.clickId] : [],
-    );
-    if (clickIds.length > 0) {
-      const conversionMatch = {
-        type: EventType.Conversion,
-        clickId: trusted({ $in: clickIds }),
-        invalidReason: trusted({ $exists: false }),
-      };
-      const latest = await EventModel.findOne(conversionMatch)
-        .sort({ at: -1 })
-        .select('at')
-        .session(session)
-        .lean();
-      if (latest) lastConversionAt = latest.at;
-      await EventModel.updateMany(
-        conversionMatch,
-        {
-          $set: { reversedAt: new Date(), invalidReason: InvalidTrafficReason.AdminReversal },
-        },
-        { session },
-      );
-    }
     result = {
       reversalId: reversalId.toString(),
       events: events.length,
@@ -252,6 +231,9 @@ export async function reverseSiteTraffic(
       advertisers: advertiserIds.size,
     };
   });
+
+  // Outside the money transaction: it may touch many events, and it is safe to run again.
+  const conversions = await invalidateClickConversions(site._id, input.from, input.to);
 
   await audit(ctx, {
     action: 'fraud.reversal',
@@ -263,18 +245,78 @@ export async function reverseSiteTraffic(
       to: input.to.toISOString(),
       events: result.events,
       creditedPaise: result.creditedPaise,
+      clicksInvalidated: conversions.clicks,
+      conversionsInvalidated: conversions.conversions,
     },
     note: input.reason,
   });
   for (const advertiserId of advertiserIds) await onWalletChanged(advertiserId);
   // Reports must match the events again (plan 09 R4).
-  if (result.events > 0) {
+  if (result.events > 0 || conversions.clicks > 0 || conversions.conversions > 0) {
     const { rebuildSiteStats } = await import('@/modules/stats/rollup.service');
     // Conversions are counted on their own day, which can be after the reversed period.
-    // (Set inside the transaction callback, which TypeScript does not follow.)
-    const latest = lastConversionAt as Date | null;
+    const latest = conversions.lastConversionAt;
     const until = latest && latest > input.to ? latest : input.to;
     await rebuildSiteStats(site._id, input.from, until);
   }
   return result;
+}
+
+/**
+ * Marks every click of the site in the range invalid (`admin_reversal`) when it is not already, no
+ * matter whether it was billable (no money changes here: billable ones were credited above), and
+ * the conversions of those clicks invalid. Clicks are read with one cursor and handled
+ * CONVERSION_PAGE at a time, so no query gets a huge `$in`. Returns what changed and the time of
+ * the latest conversion it marked, so the stats rebuild can cover that day.
+ */
+async function invalidateClickConversions(
+  siteId: Types.ObjectId,
+  from: Date,
+  to: Date,
+): Promise<{ clicks: number; conversions: number; lastConversionAt: Date | null }> {
+  const outcome = { clicks: 0, conversions: 0, lastConversionAt: null as Date | null };
+  const handle = async (page: { _id: Types.ObjectId; clickId: string; valid: boolean }[]) => {
+    const stillValid = page.filter((click) => click.valid).map((click) => click._id);
+    if (stillValid.length > 0) {
+      const marked = await EventModel.updateMany(
+        { _id: trusted({ $in: stillValid }), invalidReason: trusted({ $exists: false }) },
+        { $set: { invalidReason: InvalidTrafficReason.AdminReversal } },
+      );
+      outcome.clicks += marked.modifiedCount;
+    }
+    const conversionMatch = {
+      type: EventType.Conversion,
+      clickId: trusted({ $in: page.map((click) => click.clickId) }),
+      invalidReason: trusted({ $exists: false }),
+    };
+    const latest = await EventModel.findOne(conversionMatch).sort({ at: -1 }).select('at').lean();
+    if (latest && (!outcome.lastConversionAt || latest.at > outcome.lastConversionAt))
+      outcome.lastConversionAt = latest.at;
+    const marked = await EventModel.updateMany(conversionMatch, {
+      $set: { reversedAt: new Date(), invalidReason: InvalidTrafficReason.AdminReversal },
+    });
+    outcome.conversions += marked.modifiedCount;
+  };
+
+  const cursor = EventModel.find({
+    siteId,
+    at: trusted({ $gte: from, $lt: to }),
+    type: EventType.Click,
+    clickId: trusted({ $exists: true }),
+  })
+    .select('_id clickId invalidReason')
+    .sort({ at: 1 })
+    .lean()
+    .cursor({ batchSize: CONVERSION_PAGE });
+  let page: { _id: Types.ObjectId; clickId: string; valid: boolean }[] = [];
+  for await (const click of cursor) {
+    if (!click.clickId) continue;
+    page.push({ _id: click._id, clickId: click.clickId, valid: !click.invalidReason });
+    if (page.length >= CONVERSION_PAGE) {
+      await handle(page);
+      page = [];
+    }
+  }
+  if (page.length > 0) await handle(page);
+  return outcome;
 }

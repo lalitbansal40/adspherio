@@ -9,25 +9,34 @@ import {
   Role,
   istDayKey,
 } from '@adspherio/shared';
+import type { Job } from 'bullmq';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/config/env';
+import { processConversionsJob } from '@/jobs/processors/conversions.processor';
+import { CONVERSION_ATTEMPTS } from '@/jobs/queues';
 import { encryptField } from '@/lib/crypto';
+import { LIMITS, pointsUsed } from '@/lib/rateLimit';
 import { closeRedis } from '@/lib/redis';
 import { AdvertiserProfileModel } from '@/modules/accounts/advertiserProfile.model';
 import { AdModel } from '@/modules/ads/ad.model';
 import { startSession } from '@/modules/auth/auth.service';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { CampaignModel } from '@/modules/campaigns/campaign.model';
-import { newClickId, withClickId } from '@/modules/conversions/clickId';
-import { ClickNotYetStored, processConversion } from '@/modules/conversions/conversion.processor';
+import { clickIdForImpression, newClickId, withClickId } from '@/modules/conversions/clickId';
+import {
+  ClickNotYetStored,
+  MAX_BROWSER_CONVERSIONS_PER_CLICK,
+  processConversion,
+} from '@/modules/conversions/conversion.processor';
 import { orderHashOf, signPostback } from '@/modules/conversions/conversion.routes';
 import { ConversionGoalModel } from '@/modules/conversions/conversionGoal.model';
 import { ConversionHitModel } from '@/modules/conversions/conversionHit.model';
 import { EventModel } from '@/modules/events/event.model';
 import { reverseSiteTraffic } from '@/modules/fraud/fraud.service';
+import { LedgerEntryModel } from '@/modules/wallet/ledgerEntry.model';
 import { refreshSnapshot, resetSnapshotForTests } from '@/modules/serving/snapshot';
 import { newImpressionId, signAdToken } from '@/modules/serving/token';
 import { ConversionDailyModel } from '@/modules/stats/conversionDaily.model';
@@ -141,12 +150,36 @@ describe('click ids (CNV-02)', () => {
     expect(newClickId()).toMatch(/^[A-Za-z0-9_-]{22}$/);
   });
 
+  it('keeps the rest of the query exactly as written (signed affiliate links)', () => {
+    const id = 'abcdefghijklmnop1234';
+    const signed = 'https://aff.example/go?q=red%20shoes&x=a+b&sig=Zm9v%2Fbar%3D#frag';
+    expect(withClickId(signed, id)).toBe(
+      `https://aff.example/go?q=red%20shoes&x=a+b&sig=Zm9v%2Fbar%3D&${CLICK_ID_PARAM}=${id}#frag`,
+    );
+    // An old id is replaced wherever it is; no query and an empty query work too.
+    expect(withClickId(`https://shop.example/p?${CLICK_ID_PARAM}=old&q=a%20b`, id)).toBe(
+      `https://shop.example/p?q=a%20b&${CLICK_ID_PARAM}=${id}`,
+    );
+    expect(withClickId('https://shop.example/p?', id)).toBe(
+      `https://shop.example/p?${CLICK_ID_PARAM}=${id}`,
+    );
+  });
+
+  it('gives every click on an impression the same unguessable id', () => {
+    const impression = newImpressionId();
+    expect(clickIdForImpression(impression)).toBe(clickIdForImpression(impression));
+    expect(clickIdForImpression(impression)).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(clickIdForImpression(impression)).not.toBe(clickIdForImpression(newImpressionId()));
+    expect(clickIdForImpression(impression)).not.toContain(impression);
+  });
+
   it.skipIf(!redisUp)('the click redirect adds the id and queues it with the click', async () => {
     const pub = await createPublisherSite();
     const live = await createLiveCampaign({ pricingModel: 'cpc', bidPaise: 300 });
     await refreshSnapshot();
+    const impressionId = newImpressionId();
     const token = signAdToken({
-      i: newImpressionId(),
+      i: impressionId,
       c: live.campaign._id.toString(),
       a: live.ad._id.toString(),
       u: pub.unit._id.toString(),
@@ -169,6 +202,12 @@ describe('click ids (CNV-02)', () => {
     expect(location.searchParams.get('utm_source')).toBe('adspherio');
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(queuedEvents.at(-1)).toMatchObject({ events: [{ type: 'click', clickId }] });
+    // A repeat click on the same impression lands with the same id (review L2).
+    expect(clickId).toBe(clickIdForImpression(impressionId));
+    const again = await request(app).get('/ad/v1/click').query({ t: token });
+    expect(new URL(again.headers.location as string).searchParams.get(CLICK_ID_PARAM)).toBe(
+      clickId,
+    );
 
     // Turned off on the ad: the landing URL is left alone.
     await AdModel.updateOne({ _id: live.ad._id }, { $set: { appendClickId: false } });
@@ -359,6 +398,69 @@ describe('conversion processor (CNV-02, C1–C5)', () => {
     const once = job(setup.goal.key, { clickId: setup.clickId });
     expect((await processConversion(once, { lastAttempt: true })).result).toBe('counted');
     expect((await processConversion(once, { lastAttempt: true })).result).toBe('duplicate');
+    // Another order id does not get round one_per_click (review M2).
+    const otherOrder = job(setup.goal.key, {
+      clickId: setup.clickId,
+      orderHash: orderHashOf(setup.goal.key, 'B-2'),
+    });
+    expect((await processConversion(otherOrder, { lastAttempt: true })).result).toBe('duplicate');
+  });
+
+  it('a retried `every` call without an order id counts once (review L3)', async () => {
+    const setup = await clickSetup();
+    const call = job(setup.goal.key, { clickId: setup.clickId, nonce: 'nonce_abcdefghijklmn' });
+    expect((await processConversion(call, { lastAttempt: true })).result).toBe('counted');
+    expect((await processConversion(call, { lastAttempt: true })).result).toBe('duplicate');
+    const next = job(setup.goal.key, { clickId: setup.clickId, nonce: 'nonce_opqrstuvwxyz01' });
+    expect((await processConversion(next, { lastAttempt: true })).result).toBe('counted');
+    expect(await EventModel.countDocuments({ type: 'conversion' })).toBe(2);
+
+    // A job queued before the nonce existed dedupes on its job id instead.
+    const oldJob = {
+      id: '42',
+      attemptsMade: CONVERSION_ATTEMPTS - 1,
+      data: job(setup.goal.key, { clickId: setup.clickId }),
+    } as unknown as Job;
+    expect(await processConversionsJob(oldJob)).toEqual({ result: 'counted' });
+    expect(await processConversionsJob(oldJob)).toEqual({ result: 'duplicate' });
+  });
+
+  it('caps browser conversions per click and goal; postbacks are not capped', async () => {
+    const setup = await clickSetup();
+    const results: string[] = [];
+    for (let i = 0; i <= MAX_BROWSER_CONVERSIONS_PER_CLICK; i += 1)
+      results.push(
+        (
+          await processConversion(
+            job(setup.goal.key, {
+              clickId: setup.clickId,
+              source: i % 2 ? 'pixel' : 'script',
+              nonce: `nonce_${String(i).padStart(14, '0')}`,
+            }),
+            { lastAttempt: true },
+          )
+        ).result,
+      );
+    expect(results).toEqual([
+      ...Array.from({ length: MAX_BROWSER_CONVERSIONS_PER_CLICK }, () => 'counted'),
+      'click_limit',
+    ]);
+    expect(
+      (
+        await processConversion(
+          job(setup.goal.key, {
+            clickId: setup.clickId,
+            source: 'postback',
+            nonce: 'nonce_postback000001',
+          }),
+          { lastAttempt: true },
+        )
+      ).result,
+    ).toBe('counted');
+    expect(await ConversionHitModel.countDocuments({ result: 'click_limit' })).toBe(1);
+    expect(await EventModel.countDocuments({ type: 'conversion' })).toBe(
+      MAX_BROWSER_CONVERSIONS_PER_CLICK + 1,
+    );
   });
 
   it('rejects calls with no click, an unknown or foreign click, an invalid or old click', async () => {
@@ -418,6 +520,18 @@ describe('conversion processor (CNV-02, C1–C5)', () => {
       (event) => event.valueMicros,
     );
     expect(values).toEqual([20_000 * 10_000, 10_00_000_00 * 10_000]);
+    // The capped one is flagged on the event and in the hit log (plan 12 C2).
+    const flags = (await EventModel.find({ type: 'conversion' }).sort({ _id: 1 }).lean()).map(
+      (event) => event.valueCapped ?? false,
+    );
+    expect(flags).toEqual([false, true]);
+    const hits = await ConversionHitModel.find().sort({ _id: 1 }).lean();
+    expect(hits.map((hit) => hit.valueCapped ?? false)).toEqual([false, true]);
+    const listed = await request(app)
+      .get('/api/v1/advertiser/conversions/hits')
+      .set(await bearer(setup.advertiser));
+    expect(listed.body.data[0]).toMatchObject({ valuePaise: 10_00_000_00, valueCapped: true });
+    expect(listed.body.data[1]).not.toHaveProperty('valueCapped');
   });
 });
 
@@ -487,7 +601,17 @@ describe('conversion endpoints (CNV-02, C6)', () => {
         .set('X-Adspherio-Signature', signature)
         .send(payload);
 
+    const ipKeys = ['::ffff:127.0.0.1', '127.0.0.1', '::1'];
+    const ipPoints = async () => {
+      let total = 0;
+      for (const key of ipKeys) total += await pointsUsed(LIMITS.postbacksPerIp, key);
+      return total;
+    };
+
     expect((await post(now, 'sha256=00')).status).toBe(401);
+    // The per-IP limit runs first; the goal's postback bucket is not touched by a bad call.
+    expect(await ipPoints()).toBe(1);
+    expect(await pointsUsed(LIMITS.postbacksPerGoal, setup.goal.key)).toBe(0);
     const stale = (Math.floor(Date.now() / 1_000) - 600).toString();
     expect((await post(stale, signPostback(secret, stale, body))).status).toBe(401);
     // Signed for another body.
@@ -503,6 +627,16 @@ describe('conversion endpoints (CNV-02, C6)', () => {
       source: 'postback',
     });
     expect((await post(now, 'sha256=x', '{"goal":1}')).status).toBe(400);
+    // Only the good call used the goal's postback bucket, not the script and pixel one.
+    expect(await pointsUsed(LIMITS.postbacksPerGoal, setup.goal.key)).toBe(1);
+    expect(await pointsUsed(LIMITS.conversionsPerGoal, setup.goal.key)).toBe(0);
+
+    // The same signed call again inside the window is a replay (review L5).
+    if (redisUp) {
+      const replay = await post(now, signPostback(secret, now, body));
+      expect(replay.status).toBe(409);
+      expect(queuedConversions).toHaveLength(1);
+    }
   });
 });
 
@@ -565,6 +699,45 @@ describe.skipIf(!redisUp)('rollups and reversals (CNV-05, RPX-01)', () => {
     );
     const conversion = await EventModel.findOne({ type: 'conversion' }).lean();
     expect(conversion?.invalidReason).toBe('admin_reversal');
+  });
+
+  it('a reversal also invalidates conversions of non-billable clicks, with no money', async () => {
+    // A click that never billed (for example a CPM campaign's click, or one over budget).
+    const setup = await clickSetup({ billable: false, at: new Date(Date.now() - 3_600_000) });
+    await processConversion(job(setup.goal.key, { clickId: setup.clickId, valuePaise: 50_000 }), {
+      lastAttempt: true,
+      now: Date.now() - 60_000,
+    });
+    await RollupStateModel.create({
+      _id: 'events',
+      watermark: new Date(Date.now() - 3 * 3_600_000),
+    });
+    await runRollup(new Date());
+    const conversionsCounted = async () =>
+      (await StatsDailyModel.find({ campaignId: setup.campaign._id }).lean()).reduce(
+        (total, row) =>
+          total + ((row as unknown as Record<string, number | undefined>).conversions ?? 0),
+        0,
+      );
+    expect(await conversionsCounted()).toBe(1);
+    const reversal = await reverseSiteTraffic(
+      {
+        siteId: setup.site._id.toString(),
+        from: new Date(Date.now() - 2 * 3_600_000),
+        to: new Date(Date.now() - 60_000),
+        reason: 'Click farm found in review',
+      },
+      ctx,
+    );
+    expect(reversal).toMatchObject({ events: 0, creditedPaise: 0 });
+    const click = await EventModel.findById(setup.click._id).lean();
+    expect(click).toMatchObject({ invalidReason: 'admin_reversal', billable: false });
+    expect(click?.reversedAt).toBeUndefined();
+    const conversion = await EventModel.findOne({ type: 'conversion' }).lean();
+    expect(conversion?.invalidReason).toBe('admin_reversal');
+    expect(await LedgerEntryModel.countDocuments({ type: 'ivt_reversal_credit' })).toBe(0);
+    // The stats were rebuilt: the conversion no longer counts.
+    expect(await conversionsCounted()).toBe(0);
   });
 });
 
@@ -674,6 +847,14 @@ describe.skipIf(!redisUp)('reports with conversions and pincodes (CNV-05, RPX-01
       .get(`/api/v1/reports?${setup.range}&groupBy=site&goalId=${setup.goal._id.toString()}`)
       .set(publisherHeaders);
     expect(goal.status).toBe(400);
+    // Sorting by conversion columns falls back to the default for publishers (review L1).
+    for (const sort of ['-conversions', 'conversionValue']) {
+      const sorted = await request(app)
+        .get(`/api/v1/reports?${setup.range}&groupBy=pincode&sort=${sort}`)
+        .set(publisherHeaders);
+      expect(sorted.status).toBe(200);
+      expect(sorted.body.data.rows).toEqual(publisher.body.data.rows);
+    }
   });
 });
 

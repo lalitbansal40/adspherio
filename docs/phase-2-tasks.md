@@ -119,18 +119,19 @@ Revisit with the mobile SDK (M13), where an app can report its own installs and 
 
 ### CNV-04 · Conversion setup screens · M · Needs: CNV-02
 
-- [ ] Advertiser → Conversions: goals list, create/edit, install code with copy buttons (script, pixel, postback with secret shown once)
-- [ ] "Test my setup": shows the last 20 conversion hits with their result (counted, duplicate, no click, outside window)
-- [ ] Campaign wizard: pick the goals the campaign should report on
+- [x] Advertiser → Conversions: goals list, create/edit, install code with copy buttons (script, pixel, postback with secret shown once)
+- [x] "Test my setup": shows the last 20 conversion hits with their result (counted, duplicate, no click, outside window)
+- [x] Campaign wizard: pick the goals the campaign should report on
 
 **Done when:** an advertiser can set up a goal and see a test conversion arrive within a minute.
 
 ### CNV-05 · Conversions in reports · M · Needs: CNV-02, RPX-01
 
-- [ ] Rollups get `conversions`, `conversionValue`, `viewConversions`
-- [ ] Report columns: conversions, conversion rate (per click), cost per conversion, value, ROAS (value ÷ spend)
-- [ ] Dashboard card; CSV/Excel/PDF include the new columns
-- [ ] Publisher and admin reports do not show advertisers' conversion values
+- [x] Rollups get `conversions` and `conversionValue` (no `viewConversions`: CNV-03 is not built)
+- [x] Report columns: conversions, conversion rate (per click), cost per conversion, value, ROAS (value ÷ spend)
+- [x] Report summary cards (conversions, cost per conversion, value, ROAS); CSV/Excel/PDF include the new columns
+- [ ] Conversions card on the advertiser home dashboard (follow-up)
+- [x] Publisher reports do not show advertisers' conversions or values (admins see them, as they see spend)
 
 **Done when:** report totals match the conversion records exactly in tests.
 
@@ -140,39 +141,39 @@ Revisit with the mobile SDK (M13), where an app can report its own installs and 
 
 ### RPX-01 · Pincode breakdown · M
 
-- [ ] Rollups keep the pincode (from IP for web, labelled "approximate"; from the SDK when the app shares location)
-- [ ] "Pincode" in the report breakdown list for advertisers and admin, top 500 with the rest grouped as "Other"
-- [ ] Rows with fewer than 10 impressions are grouped, so no single person can be singled out
+- [x] Rollups keep the pincode (from IP for web, labelled "approximate"); the SDK source comes with M11
+- [x] "Pincode" in the report breakdown list for advertisers and admin, top 500 with the rest grouped as "Other"
+- [x] Rows with fewer than 10 impressions are grouped, so no single person can be singled out
 
 **Done when:** the breakdown sums to the campaign totals and the approximate label shows.
 
 ### RPX-02 · Compare periods and saved views · S
 
-- [ ] "Compare to previous period" adds change columns (▲/▼ %) to the table and a dotted line to charts
-- [ ] Save a report view (filters, breakdown, columns) by name; list and delete saved views
+- [x] "Compare to previous period" adds change columns (▲/▼ %) to the table and a dotted line to charts
+- [x] Save a report view (filters, breakdown, columns) by name; list and delete saved views
 
 **Done when:** a saved view reopens with the same filters and numbers.
 
 ### RPX-03 · PDF reports · M
 
-- [ ] "Download PDF" on every report page: logo, account, date range, filters, totals, a chart and the table (first 1,000 rows)
-- [ ] Built by the existing export job (pdfkit), stored privately, link expires after 24 hours
-- [ ] Indian number format and IST dates, like the screens
+- [x] "Download PDF" on every report page: logo, account, date range, filters, totals, a chart and the table (first 1,000 rows)
+- [x] Built with pdfkit and returned at once (the 1,000-row cap keeps it quick), so no stored file or link is needed
+- [x] Indian number format and IST dates, like the screens
 
 **Done when:** a PDF of a 30-day report opens correctly and its totals match the screen.
 
 ### RPX-04 · Scheduled email reports · M · Needs: RPX-03
 
-- [ ] Advertiser and publisher set up schedules: a saved view, daily or weekly, format (CSV, Excel, PDF), up to 5 recipients (the account email plus team addresses, each confirmed by email first)
-- [ ] BullMQ repeat jobs at 08:00 IST; a failed send retries 3 times and then notifies the owner of the schedule
-- [ ] Unsubscribe link in every email; schedules pause when the account is suspended
+- [x] Advertiser and publisher set up schedules: a saved view, daily or weekly, format (CSV, Excel, PDF), up to 5 recipients (the account email plus team addresses, each confirmed by email first)
+- [x] BullMQ repeat jobs at 08:00 IST; after 3 failed sends in a row the schedule pauses and its owner is notified
+- [x] Unsubscribe link in every email; nothing is sent while the account is not active (for example suspended)
 
 **Done when:** a daily schedule sends one email at 08:00 IST in a test with a fake clock, and no email after unsubscribe.
 
 ### RPX-05 · Video funnel and engagement report · S
 
-- [ ] Funnel chart: starts → 25% → 50% → 75% → complete, skips, mute/unmute, per ad and per site
-- [ ] Average watch time
+- [x] Funnel chart: starts → 25% → 50% → 75% → complete, skips, mute/unmute, per ad and per site
+- [x] Average watch time
 
 **Done when:** the funnel numbers match the stored video events.
 
@@ -438,8 +439,8 @@ Behind the feature flag `SOCIAL_ADS_ENABLED` until Meta and Google approve the a
 
 ### WEB-01 · Ship features on the public site · S (per feature)
 
-- [ ] Move each shipped feature from "Coming soon" to its page (formats, targeting, reports, publishers → apps, advertisers → AI and A/B)
-- [ ] New help pages: conversion setup, VAST setup, Android and iOS install guides
+- [ ] Move each shipped feature from "Coming soon" to its page (formats, targeting, reports, publishers → apps, advertisers → AI and A/B). M10 done: reports page, conversions and email reports
+- [ ] New help pages: conversion setup, VAST setup, Android and iOS install guides. M10 done: conversion setup (`/help/conversion-tracking`)
 - [ ] Site facts updated (new floors, formats, SDK sizes); website quality checks stay green
 
 **Done when:** every shipped Phase 2 feature is described on the site and nothing unshipped is shown as available.

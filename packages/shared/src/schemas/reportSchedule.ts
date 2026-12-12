@@ -44,6 +44,11 @@ export interface ReportScheduleRecipientDto {
   email: string;
   /** Addresses other than the account email get reports only after they confirm. */
   confirmed: boolean;
+  /**
+   * Unconfirmed addresses only: true while a confirmation link sent to it still works; false when
+   * none was sent (too many confirmation emails: saving again later sends it) or it expired.
+   */
+  confirmEmailSent?: boolean;
 }
 
 export interface ReportScheduleDto {

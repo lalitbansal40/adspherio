@@ -114,6 +114,11 @@ export const HIT_RESULT_LABELS: Record<
     hint: 'Restore the goal to count conversions again.',
     tone: 'outline',
   },
+  click_limit: {
+    label: 'Too many for one click',
+    hint: 'This click already sent the most conversions the browser may send for this goal.',
+    tone: 'warning',
+  },
 };
 
 const quote = (text: string) => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;

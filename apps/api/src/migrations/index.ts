@@ -8,10 +8,12 @@ import { seedCategories } from './20261207-001-seed-categories';
 import { seedSettings } from './20261207-002-seed-settings';
 import { seedGeo } from './20261207-003-seed-geo';
 import { publisherSellerIds } from './20261208-001-publisher-seller-ids';
+import { capConversionValue } from './20261212-001-cap-conversion-value';
 
 export const MIGRATIONS: readonly Migration[] = [
   seedCategories,
   seedSettings,
   seedGeo,
   publisherSellerIds,
+  capConversionValue,
 ];

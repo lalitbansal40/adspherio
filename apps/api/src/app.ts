@@ -7,7 +7,7 @@ import { pinoHttp } from 'pino-http';
 
 import { env, type Env } from '@/config/env';
 import { QUEUE, getQueue } from '@/jobs/queues';
-import { logger } from '@/lib/logger';
+import { logger, requestLogSerializer } from '@/lib/logger';
 import { metricsHandler, metricsMiddleware } from '@/lib/metrics';
 import { requireBearerToken } from '@/middleware/bearerToken';
 import { createErrorHandler } from '@/middleware/errorHandler';
@@ -93,6 +93,8 @@ export function createApp(options: AppOptions = {}): Express {
       genReqId: (_req, res) => (res as express.Response).locals.requestId,
       autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/metrics' },
       customProps: (_req, res) => ({ requestId: (res as express.Response).locals.requestId }),
+      // No query strings of ad server calls in the logs: they hold click ids and order ids.
+      serializers: { req: requestLogSerializer([AD_SERVER_PATH]) },
     }),
   );
   // Request duration and count by route pattern; GET /metrics for Grafana (bearer token)

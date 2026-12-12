@@ -8,7 +8,9 @@ export async function processConversionsJob(job: Job): Promise<unknown> {
   if (!parsed.success) throw new UnrecoverableError('invalid conversions job');
   const { processConversion } = await import('@/modules/conversions/conversion.processor');
   // attemptsMade counts the tries before this one.
-  return processConversion(parsed.data, {
+  // Jobs queued before the nonce existed dedupe on the job id, which also stays the same on retries.
+  const data = parsed.data.nonce ? parsed.data : { ...parsed.data, nonce: `job-${String(job.id)}` };
+  return processConversion(data, {
     lastAttempt: job.attemptsMade + 1 >= CONVERSION_ATTEMPTS,
   });
 }

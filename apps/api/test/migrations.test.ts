@@ -1,4 +1,9 @@
-import { DEFAULT_SETTINGS, INDIAN_STATES, CATEGORY_SEED } from '@adspherio/shared';
+import {
+  CATEGORY_SEED,
+  DEFAULT_SETTINGS,
+  INDIAN_STATES,
+  MAX_CONVERSION_VALUE_PAISE,
+} from '@adspherio/shared';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose, { trusted } from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -10,6 +15,7 @@ import { verifyPassword } from '@/lib/password';
 import { MIGRATIONS } from '@/migrations';
 import { ALL_MODELS } from '@/models';
 import { ISO_COUNTRY_CODES } from '@/migrations/20261207-003-seed-geo';
+import { capConversionValue } from '@/migrations/20261212-001-cap-conversion-value';
 import { AuditLogModel } from '@/modules/audit/auditLog.model';
 import { CategoryModel } from '@/modules/categories/category.model';
 import { EventModel } from '@/modules/events/event.model';
@@ -93,6 +99,30 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
     expect(await CategoryModel.countDocuments()).toBe(CATEGORY_SEED.length);
   });
 
+  it('lowers a conversion value cap above ₹1 crore to the maximum (review L4)', async () => {
+    const before = await SettingModel.findById('business').lean();
+    await SettingModel.updateOne(
+      { _id: 'business' },
+      { $set: { 'values.conversionMaxValuePaise': MAX_CONVERSION_VALUE_PAISE * 5 } },
+    );
+    const run = () =>
+      capConversionValue.up({
+        db: db(),
+        client: mongoose.connection.getClient(),
+        session: mongoose.connection.getClient().startSession(),
+      });
+    await run();
+    const after = await SettingModel.findById('business').lean();
+    expect(after?.values).toMatchObject({ conversionMaxValuePaise: MAX_CONVERSION_VALUE_PAISE });
+    expect(after?.version).toBe((before?.version ?? 0) + 1);
+    expect(
+      await SettingHistoryModel.countDocuments({ key: 'business', version: after?.version }),
+    ).toBe(1);
+    // Within the limit: nothing changes.
+    await run();
+    expect((await SettingModel.findById('business').lean())?.version).toBe(after?.version);
+  });
+
   it('the lock stops a parallel run, and a crashed lock is reported', async () => {
     await db()
       .collection('migrationLocks')
@@ -102,7 +132,8 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
   });
 
   it('down rolls back the last migration, and up runs it again', async () => {
-    expect(await createMigrator().down(2)).toEqual([
+    expect(await createMigrator().down(3)).toEqual([
+      '20261212-001-cap-conversion-value',
       '20261208-001-publisher-seller-ids',
       '20261207-003-seed-geo',
     ]);
@@ -110,6 +141,7 @@ describe('migrate up on an empty database (DB-03)', { timeout: 60_000 }, () => {
     expect(await createMigrator().up()).toEqual([
       '20261207-003-seed-geo',
       '20261208-001-publisher-seller-ids',
+      '20261212-001-cap-conversion-value',
     ]);
     expect(await GeoCountryModel.countDocuments()).toBe(249);
   });

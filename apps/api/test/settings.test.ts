@@ -94,6 +94,13 @@ describe('platform settings (ADM-05)', () => {
       .send({ version: 1, values: { commissionBps: 12_000 } });
     expect(bad.status).toBe(400);
     expect(bad.body.error.details[0].path).toBe('commissionBps');
+    // The conversion value cap stays at most ₹1 crore (review L4).
+    const cap = await request(app)
+      .put('/api/v1/admin/settings/business')
+      .set(bearer(adminToken))
+      .send({ version: 1, values: { conversionMaxValuePaise: 1_00_00_000_01 } });
+    expect(cap.status).toBe(400);
+    expect(cap.body.error.details[0].path).toBe('conversionMaxValuePaise');
     const company = await request(app)
       .put('/api/v1/admin/settings/company')
       .set(bearer(adminToken))

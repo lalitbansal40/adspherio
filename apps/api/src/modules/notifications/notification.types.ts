@@ -427,6 +427,25 @@ export const NOTIFICATION_TYPES = {
       },
     }),
   }),
+  'reports.recipient_confirmed': define<{ name: string; email: string }>({
+    label: 'Scheduled report recipient confirmed',
+    category: 'account',
+    emailRequired: false,
+    audience: ['admin', 'advertiser', 'publisher'],
+    build: (data) => ({
+      title: 'A report recipient confirmed',
+      body: `${data.email} will now get "${data.name}".`,
+      link: '/reports/schedules',
+      level: 'info',
+      email: {
+        paragraphs: [
+          `${data.email} confirmed and will now get your scheduled report "${data.name}".`,
+          'You can remove the address from the schedule at any time.',
+        ],
+        ctaLabel: 'Open scheduled reports',
+      },
+    }),
+  }),
   'admin.refund_requested': define<{ advertiser: string; amount: string }>({
     label: 'Refund requested',
     category: 'money',

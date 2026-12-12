@@ -43,8 +43,19 @@ export const LIMITS = {
   /** Conversion calls (CNV-02): per visitor IP and per goal. Over the limit they are dropped. */
   conversionsPerIp: { name: 'conv_ip', points: 30, durationSeconds: 60 },
   conversionsPerGoal: { name: 'conv_goal', points: 3_000, durationSeconds: 60 },
+  /** Signed postbacks: per sending IP first, then per goal once the signature is good. */
+  postbacksPerIp: { name: 'conv_pb_ip', points: 600, durationSeconds: 60 },
+  postbacksPerGoal: { name: 'conv_pb_goal', points: 3_000, durationSeconds: 60 },
   /** Confirm and unsubscribe links from report emails (RPX-04). */
   reportLinksPerIp: { name: 'report_link_ip', points: 20, durationSeconds: 60 * 60 },
+  /** Saving scheduled reports (RPX-04): create and update, per user. */
+  reportSchedulesPerUser: { name: 'report_schedule_user', points: 30, durationSeconds: 60 * 60 },
+  /**
+   * Confirmation emails of scheduled reports: per address (from all senders) and per sending user.
+   * Over a limit the schedule is saved, but that address gets no email now.
+   */
+  reportConfirmPerAddress: { name: 'report_confirm_to', points: 3, durationSeconds: 24 * 60 * 60 },
+  reportConfirmPerUser: { name: 'report_confirm_user', points: 20, durationSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, LimitRule>;
 
 const limiters = new Map<string, RateLimiterAbstract>();
@@ -89,6 +100,30 @@ export async function consume(rule: LimitRule, key: string, message?: string): P
   }
 }
 
+/**
+ * Uses one point and says whether it was allowed (no error). Fails open like `consume`: if the
+ * store does not answer, the answer is true.
+ */
+export async function tryConsume(rule: LimitRule, key: string): Promise<boolean> {
+  try {
+    await limiterFor(rule).consume(key);
+    return true;
+  } catch (error) {
+    if (error instanceof RateLimiterRes) return false;
+    logger.warn({ err: error, limit: rule.name }, 'rate limiter failed, allowing request');
+    return true;
+  }
+}
+
+/** Gives one point back (for example when a second limit refused the same action). */
+export async function refund(rule: LimitRule, key: string): Promise<void> {
+  try {
+    await limiterFor(rule).reward(key, 1);
+  } catch (error) {
+    logger.warn({ err: error, limit: rule.name }, 'rate limiter refund failed');
+  }
+}
+
 /** Clears a key (for example the per-email login counter after a successful login). */
 export async function resetLimit(rule: LimitRule, key: string): Promise<void> {
   try {
@@ -106,6 +141,11 @@ export function rateLimit(
   return (req, _res, next) => {
     consume(rule, key(req)).then(() => next(), next);
   };
+}
+
+/** Test helper: points used so far for a key in the current window (0 when none). */
+export async function pointsUsed(rule: LimitRule, key: string): Promise<number> {
+  return (await limiterFor(rule).get(key))?.consumedPoints ?? 0;
 }
 
 /** Test helper: forget every limiter, and choose memory or Redis counters for the next ones. */

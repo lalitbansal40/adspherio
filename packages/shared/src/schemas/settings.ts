@@ -9,6 +9,9 @@ import { DEFAULT_SETTINGS } from '../constants/defaults';
 import { stateByCode } from '../constants/indianStates';
 import { gstinSchema, panSchema, pincodeSchema } from './common';
 
+/** ₹1 crore: the highest conversion value cap an admin can set. */
+export const MAX_CONVERSION_VALUE_PAISE = 1_00_00_000_00;
+
 const money = (min = 0) => z.number().int().min(min).max(Number.MAX_SAFE_INTEGER);
 const bps = z.number().int().min(0).max(10_000);
 const count = (min: number, max: number) => z.number().int().min(min).max(max);
@@ -54,8 +57,11 @@ export const businessSettingsSchema = z
     defaultViewRateBps: bps.default(3_000),
     /** A conversion counts if it comes at most this many days after the ad click (CNV-02). */
     conversionClickWindowDays: count(1, 30).default(7),
-    /** Larger conversion values are capped to this and flagged (plan 12 C2). */
-    conversionMaxValuePaise: money(100).default(10_00_000_00),
+    /**
+     * Larger conversion values are capped to this and flagged (plan 12 C2). At most ₹1 crore, so
+     * value × 10,000 micros stays far below Number.MAX_SAFE_INTEGER even when summed.
+     */
+    conversionMaxValuePaise: money(100).max(MAX_CONVERSION_VALUE_PAISE).default(10_00_000_00),
   })
   .refine((value) => value.maxTopupPaise >= value.minTopupPaise, {
     path: ['maxTopupPaise'],

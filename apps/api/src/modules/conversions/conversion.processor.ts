@@ -5,7 +5,11 @@
  *    retried a few times before it is logged as unknown
  * 3. check the click: same advertiser, valid traffic, inside the click window
  * 4. store a `conversion` event that copies the click's dimensions, so the report rollups count it
- *    like any other event; the unique `dedupeKey` drops repeats of the same order (or click)
+ *    like any other event; the unique `dedupeKey` drops repeats: one per click for `one_per_click`
+ *    goals (whatever the order id), one per order for `every` goals, and for `every` calls without
+ *    an order id one per queued call (its nonce), so a job retry never counts twice
+ * Browser calls (script and pixel) get at most MAX_BROWSER_CONVERSIONS_PER_CLICK conversions per
+ * click and goal; signed postbacks have no such cap. Values above the cap are cut and flagged.
  * Every call, counted or not, is written to the hit log for "Test my setup".
  */
 import {
@@ -37,6 +41,8 @@ export interface ConversionOutcome {
 }
 
 const DAY_MS = 86_400_000;
+/** Most conversions a browser (script or pixel) may add to one click for one goal. */
+export const MAX_BROWSER_CONVERSIONS_PER_CLICK = 5;
 
 /**
  * Processes one conversion call. `lastAttempt` is true on the final try: a click that is still
@@ -56,6 +62,8 @@ export async function processConversion(
     valuePaiseRaw === undefined
       ? undefined
       : Math.min(valuePaiseRaw, business.conversionMaxValuePaise);
+  const valueCapped =
+    valuePaiseRaw !== undefined && valuePaiseRaw > business.conversionMaxValuePaise;
 
   const log = async (
     result: ConversionHitResult,
@@ -70,6 +78,7 @@ export async function processConversion(
         result,
         ...(data.clickId ? { clickIdEnd: data.clickId.slice(-6) } : {}),
         ...(valuePaise !== undefined ? { valuePaise } : {}),
+        ...(valueCapped ? { valueCapped: true } : {}),
         ...extra,
         expiresAt: new Date(now + CONVERSION_HIT_TTL_DAYS * DAY_MS),
       }),
@@ -91,12 +100,24 @@ export async function processConversion(
   if (now - click.at.getTime() > business.conversionClickWindowDays * DAY_MS)
     return log(ConversionHitResult.OutsideWindow);
 
+  if (data.source !== 'postback') {
+    const already = await EventModel.countDocuments({
+      clickId: data.clickId,
+      type: EventType.Conversion,
+      goalId: goal._id,
+    });
+    if (already >= MAX_BROWSER_CONVERSIONS_PER_CLICK) return log(ConversionHitResult.ClickLimit);
+  }
+
   const goalId = goal._id.toString();
-  const dedupeKey = data.orderHash
-    ? `cv:${goalId}:o:${data.orderHash}`
-    : goal.counting === ConversionCounting.OnePerClick
+  const dedupeKey =
+    goal.counting === ConversionCounting.OnePerClick
       ? `cv:${goalId}:c:${data.clickId}`
-      : undefined;
+      : data.orderHash
+        ? `cv:${goalId}:o:${data.orderHash}`
+        : data.nonce
+          ? `cv:${goalId}:n:${data.nonce}`
+          : undefined;
   try {
     await EventModel.create({
       type: EventType.Conversion,
@@ -118,6 +139,7 @@ export async function processConversion(
       clickId: data.clickId,
       goalId: goal._id,
       ...(valuePaise !== undefined ? { valueMicros: valuePaise * MICROS_PER_PAISE } : {}),
+      ...(valueCapped ? { valueCapped: true } : {}),
       expiresAt: new Date(now + business.rawEventRetentionDays * DAY_MS),
     });
   } catch (error) {

@@ -120,12 +120,13 @@ export async function collectRows(
   }
 }
 
-const csvCell = (value: string | number | null) => {
+export const csvCell = (value: string | number | null) => {
   if (value === null) return '';
   const text = String(value);
-  // Quote when needed; a leading = + - @ is neutralised so spreadsheets never run it as a formula.
-  const safe = /^[=+\-@]/.test(text) && typeof value === 'string' ? `'${text}` : text;
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  // Quote when needed; a leading = + - @ tab or carriage return is neutralised so spreadsheets
+  // never run the cell as a formula.
+  const safe = /^[=+\-@\t\r]/.test(text) && typeof value === 'string' ? `'${text}` : text;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
 export async function buildFile(

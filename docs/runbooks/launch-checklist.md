@@ -44,7 +44,8 @@ Details live in the other runbooks: [deploy and rollback](deploy-and-rollback.md
 - [ ] `TRUST_PROXY=1` behind Render (one more if Cloudflare proxies `api.` too), then check an
       ad request's logged IP is the visitor's and not the proxy's; `AUTH_COOKIE_SECURE=true`
 - [ ] R2 buckets `public` and `private` with the CORS rules of `infra/s3/cors.json` and the
-      lifecycle rules of `infra/s3/lifecycle-tmp.json` (`tmp/` 1 day, `exports/` 2 days)
+      lifecycle rules of `infra/s3/lifecycle-tmp.json` (`tmp/` 1 day, `exports/` 2 days,
+      `scheduled-reports/` 8 days)
 - [ ] Email logo uploaded (`pnpm --filter @adspherio/api brand:upload`); ad tag on the CDN
 - [ ] Atlas backups as in the backup runbook; backup compliance policy on
 - [ ] GitHub: branch protection, environments and deploy secrets (GitHub setup runbook)

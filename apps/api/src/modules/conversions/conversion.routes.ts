@@ -6,7 +6,7 @@
  * - POST /ad/v1/conv/postback server to server, signed with the advertiser's postback secret
  * No cookies are read or set. CORS is `*` without credentials (app.ts).
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import {
   ConversionGoalStatus,
@@ -28,7 +28,8 @@ import { enqueueConversion } from '@/jobs/queues';
 import { blindIndex, decryptField } from '@/lib/crypto';
 import { created, ok } from '@/lib/http';
 import { logger } from '@/lib/logger';
-import { LIMITS, consume } from '@/lib/rateLimit';
+import { LIMITS, consume, rateLimit } from '@/lib/rateLimit';
+import { getRedis } from '@/lib/redis';
 import { requestContext } from '@/lib/requestContext';
 import { authOf, authorize } from '@/middleware/auth';
 import { valid, validate } from '@/middleware/validate';
@@ -42,6 +43,11 @@ import { ConversionGoalModel } from './conversionGoal.model';
 const PIXEL = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
 /** How old a signed postback may be (replay protection). */
 export const POSTBACK_MAX_AGE_SECONDS = 300;
+/**
+ * A signature seen once is refused for this long. The timestamp may be up to 300 s in the past or
+ * the future, so a signed call stays acceptable for up to 600 s after it was first seen.
+ */
+const POSTBACK_REPLAY_SECONDS = 2 * POSTBACK_MAX_AGE_SECONDS;
 
 const ip = (req: Request) => req.ip ?? 'unknown';
 
@@ -57,17 +63,23 @@ async function queue(call: ConversionCall, source: 'script' | 'pixel' | 'postbac
     ...(call.o ? { orderHash: orderHashOf(call.g, call.o) } : {}),
     source,
     receivedAt: Date.now(),
+    // Stable over job retries: an `every` goal without an order id dedupes on it (review L3).
+    nonce: randomBytes(12).toString('base64url'),
   });
 }
 
-/** Rate limits, then queues. Over a limit, or with Redis down, the call is dropped. */
+/**
+ * Rate limits, then queues. Over a limit the call is dropped. The limits fail open when Redis is
+ * down; a call that cannot be queued is dropped. Drops are logged at debug level only, since a
+ * busy or abusive site could otherwise flood the logs.
+ */
 async function accept(req: Request, call: ConversionCall, source: 'script' | 'pixel') {
   try {
     await consume(LIMITS.conversionsPerIp, ip(req));
     await consume(LIMITS.conversionsPerGoal, call.g);
     await queue(call, source);
   } catch (error) {
-    logger.warn({ err: error }, 'conversion not queued');
+    logger.debug({ err: error, source }, 'conversion not queued');
   }
 }
 
@@ -111,78 +123,126 @@ function sameSignature(given: string, expected: string): boolean {
 }
 
 /**
+ * True the first time a (valid) signature is seen in the replay window, false for a repeat (review
+ * L5). Fails open like the rate limiter: with Redis down every call is taken as new.
+ */
+const replayKey = (signature: string) =>
+  `conv:pb:${createHash('sha256').update(signature).digest('base64url')}`;
+
+async function firstTimeSeen(signature: string): Promise<boolean> {
+  try {
+    const set = await getRedis().set(
+      replayKey(signature),
+      '1',
+      'EX',
+      POSTBACK_REPLAY_SECONDS,
+      'NX',
+    );
+    return set === 'OK';
+  } catch (error) {
+    logger.warn({ err: error }, 'postback replay check failed, allowing the call');
+    return true;
+  }
+}
+
+/** Forgets a signature, so a call refused for another reason (rate limit) can be sent again. */
+async function forgetSignature(signature: string): Promise<void> {
+  try {
+    await getRedis().del(replayKey(signature));
+  } catch (error) {
+    logger.warn({ err: error }, 'postback replay key not removed');
+  }
+}
+
+/**
  * Signed server-to-server postback. Mounted before express.json, because the signature covers the
  * raw body. Headers: `X-Adspherio-Timestamp` (Unix seconds) and `X-Adspherio-Signature`.
+ * Order (review M1): a per-IP limit first; the per-goal limit (its own bucket, apart from script and
+ * pixel calls) only once the timestamp and signature are good, so bad calls cannot use it up.
  */
 export const conversionPostbackRouter: Router = Router();
-conversionPostbackRouter.post('/', express.raw({ type: '*/*', limit: '8kb' }), (async (
-  req: Request,
-  res: Response,
-) => {
-  res.setHeader('Cache-Control', 'no-store');
-  const unauthorized = () =>
-    res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Bad signature' } });
-  const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
-  let body: unknown;
-  try {
-    body = JSON.parse(raw) as unknown;
-  } catch {
-    body = undefined;
-  }
-  const parsed = conversionPostbackSchema.safeParse(body);
-  if (!parsed.success) {
-    res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Send goal, clickId and optional value, orderId',
-      },
-    });
-    return;
-  }
-  try {
-    await consume(LIMITS.conversionsPerGoal, parsed.data.goal);
-  } catch {
-    res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many conversions' } });
-    return;
-  }
+conversionPostbackRouter.post(
+  '/',
+  rateLimit(LIMITS.postbacksPerIp),
+  express.raw({ type: '*/*', limit: '8kb' }),
+  (async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const unauthorized = () =>
+      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Bad signature' } });
+    const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
+    let body: unknown;
+    try {
+      body = JSON.parse(raw) as unknown;
+    } catch {
+      body = undefined;
+    }
+    const parsed = conversionPostbackSchema.safeParse(body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Send goal, clickId and optional value, orderId',
+        },
+      });
+      return;
+    }
+    const timestamp = req.get('x-adspherio-timestamp') ?? '';
+    const signature = req.get('x-adspherio-signature') ?? '';
+    const age = Math.abs(Date.now() / 1_000 - Number(timestamp));
+    if (!/^\d{10}$/.test(timestamp) || !(age <= POSTBACK_MAX_AGE_SECONDS)) {
+      unauthorized();
+      return;
+    }
+    const goal = await ConversionGoalModel.findOne({ key: parsed.data.goal })
+      .select('advertiserId')
+      .lean();
+    const profile = goal
+      ? await AdvertiserProfileModel.findOne({ userId: goal.advertiserId })
+          .select('conversionPostbackSecret')
+          .lean()
+      : null;
+    if (!profile?.conversionPostbackSecret) {
+      unauthorized();
+      return;
+    }
+    const secret = decryptField(profile.conversionPostbackSecret);
+    if (!sameSignature(signature, signPostback(secret, timestamp, raw))) {
+      unauthorized();
+      return;
+    }
+    if (!(await firstTimeSeen(signature))) {
+      res.status(409).json({
+        error: { code: 'CONFLICT', message: 'This postback was already received' },
+      });
+      return;
+    }
+    try {
+      await consume(LIMITS.postbacksPerGoal, parsed.data.goal);
+    } catch {
+      await forgetSignature(signature);
+      res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Too many conversions' } });
+      return;
+    }
 
-  const timestamp = req.get('x-adspherio-timestamp') ?? '';
-  const signature = req.get('x-adspherio-signature') ?? '';
-  const age = Math.abs(Date.now() / 1_000 - Number(timestamp));
-  if (!/^\d{10}$/.test(timestamp) || !(age <= POSTBACK_MAX_AGE_SECONDS)) {
-    unauthorized();
-    return;
-  }
-  const goal = await ConversionGoalModel.findOne({ key: parsed.data.goal })
-    .select('advertiserId')
-    .lean();
-  const profile = goal
-    ? await AdvertiserProfileModel.findOne({ userId: goal.advertiserId })
-        .select('conversionPostbackSecret')
-        .lean()
-    : null;
-  if (!profile?.conversionPostbackSecret) {
-    unauthorized();
-    return;
-  }
-  const secret = decryptField(profile.conversionPostbackSecret);
-  if (!sameSignature(signature, signPostback(secret, timestamp, raw))) {
-    unauthorized();
-    return;
-  }
-
-  const { goal: goalKey, clickId, value, orderId } = parsed.data;
-  await queue(
-    {
-      g: goalKey,
-      c: clickId,
-      ...(value !== undefined ? { v: value } : {}),
-      ...(orderId ? { o: orderId } : {}),
-    },
-    'postback',
-  );
-  res.status(202).json({ data: { status: 'queued' } });
-}) as RequestHandler);
+    const { goal: goalKey, clickId, value, orderId } = parsed.data;
+    try {
+      await queue(
+        {
+          g: goalKey,
+          c: clickId,
+          ...(value !== undefined ? { v: value } : {}),
+          ...(orderId ? { o: orderId } : {}),
+        },
+        'postback',
+      );
+    } catch (error) {
+      // Not queued: the sender may retry the same signed call.
+      await forgetSignature(signature);
+      throw error;
+    }
+    res.status(202).json({ data: { status: 'queued' } });
+  }) as RequestHandler,
+);
 
 // ---------------------------------------------------------------------------------------------
 // /api/v1/advertiser/conversions (CNV-01, CNV-04): goals, the hit log, the postback secret

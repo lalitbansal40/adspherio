@@ -13,7 +13,7 @@ import { env } from '@/config/env';
 import { enqueueEvents, TRACKED_EVENT_TYPES } from '@/jobs/queues';
 import { logger } from '@/lib/logger';
 import { LIMITS, consume } from '@/lib/rateLimit';
-import { newClickId, withClickId } from '@/modules/conversions/clickId';
+import { clickIdForImpression, withClickId } from '@/modules/conversions/clickId';
 import { addConversionRoutes } from '@/modules/conversions/conversion.routes';
 
 import { adRequestSchema, decide, type AdResponse } from './decide';
@@ -128,7 +128,8 @@ adServerRouter.get('/click', (async (req: Request, res: Response) => {
   const payload = check.ok || check.reason === 'expired_token' ? check.payload : undefined;
   let target = `${env.PUBLIC_SITE_URL}/`;
   try {
-    // Conversion tracking (CNV-02): a valid paid click gets an id, added to the landing URL.
+    // Conversion tracking (CNV-02): a valid paid click gets its impression's click id, added to
+    // the landing URL.
     let clickId: string | undefined;
     if (payload?.k === 'test') target = `${env.WEB_APP_URL}/publisher/install-guide?test_click=1`;
     else if (payload?.k === 'house') target = `${env.PUBLIC_SITE_URL}/advertisers`;
@@ -138,7 +139,8 @@ adServerRouter.get('/click', (async (req: Request, res: Response) => {
       if (ad) {
         target = ad.landingUrl;
         if (check.ok && ad.appendClickId) {
-          clickId = newClickId();
+          // The same id for every click on this impression (a repeat click is not stored).
+          clickId = clickIdForImpression(check.payload.i);
           target = withClickId(ad.landingUrl, clickId);
         }
       }

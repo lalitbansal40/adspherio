@@ -92,6 +92,8 @@ export interface ConversionHitDto {
   /** Last 6 characters of the click id, when there was one. */
   clickIdEnd: string | null;
   valuePaise: number | null;
+  /** True when the value sent was above the maximum and was cut to it (plan 12 C2). */
+  valueCapped?: boolean;
   /** Campaign of the click, when the conversion was counted. */
   campaignName: string | null;
 }

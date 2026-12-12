@@ -14,6 +14,36 @@ export const REDACT_PATHS = [
   '*.accountNumber',
 ];
 
+/** The request fields pino-http logs (the pino-std-serializers shape). */
+export interface LoggedRequest {
+  url?: string;
+  query?: unknown;
+  headers?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/**
+ * pino-http request serializer (security review M3): for paths under one of `queryFreePrefixes`
+ * (the ad server) the query string and the Referer header are dropped, because they carry click
+ * ids, serve tokens and shops' order ids (`/ad/v1/conv.gif?o=…`). Other requests are logged as
+ * they are.
+ */
+export function requestLogSerializer(
+  queryFreePrefixes: readonly string[],
+): (req: LoggedRequest) => LoggedRequest {
+  return (req) => {
+    const url = typeof req.url === 'string' ? req.url : '';
+    const path = url.split('?', 1)[0] ?? '';
+    const covered = queryFreePrefixes.some(
+      (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+    );
+    if (!covered) return req;
+    const { query: _query, headers, ...rest } = req;
+    const { referer: _referer, ...otherHeaders } = headers ?? {};
+    return { ...rest, url: path, headers: otherHeaders };
+  };
+}
+
 /** Creates a logger for a service ('api' or 'worker'). Pretty output only when running locally. */
 export function createLogger(service: 'api' | 'worker'): Logger {
   // pino-pretty is a dev dependency: never used by a production build (e.g. the Docker image).

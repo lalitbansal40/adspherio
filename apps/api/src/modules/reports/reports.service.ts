@@ -424,6 +424,7 @@ const SORT_FIELD: Record<string, string> = {
   conversions: 'conversions',
   conversionValue: 'conversionValueMicros',
 };
+const CONVERSION_SORTS: ReadonlySet<string> = new Set(['conversions', 'conversionValue']);
 const TIME_GROUPS: readonly ReportGroupBy[] = ['date', 'hour', 'hourOfDay'];
 
 const cache = new Map<string, { at: number; value: ReportResult }>();
@@ -514,7 +515,13 @@ export async function runReport(
   if (hourly) match.hour = { $gte: start, $lt: end };
   else match.date = { $gte: query.from, $lte: query.to };
 
-  const sortSpec = query.sort ?? (TIME_GROUPS.includes(query.groupBy) ? 'key' : '-impressions');
+  // Publishers never see conversion data, so they cannot sort by it either (plan 12 C10): such a
+  // sort falls back to the default.
+  const requestedSort =
+    scope.role === 'publisher' && CONVERSION_SORTS.has(query.sort?.replace(/^-/, '') ?? '')
+      ? undefined
+      : query.sort;
+  const sortSpec = requestedSort ?? (TIME_GROUPS.includes(query.groupBy) ? 'key' : '-impressions');
   const descending = sortSpec.startsWith('-');
   const sortField = SORT_FIELD[sortSpec.replace(/^-/, '')] ?? 'impressions';
   const sums = Object.fromEntries(SUMMED.map((field) => [field, { $sum: `$${field}` }]));

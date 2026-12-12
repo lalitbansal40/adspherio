@@ -188,6 +188,7 @@ export async function listHits(advertiserId: string, goalId?: string): Promise<C
     goalName: goalNames.get(hit.goalId.toString()) ?? 'Deleted goal',
     clickIdEnd: hit.clickIdEnd ?? null,
     valuePaise: hit.valuePaise ?? null,
+    ...(hit.valueCapped ? { valueCapped: true } : {}),
     campaignName: hit.campaignId ? (campaignNames.get(hit.campaignId.toString()) ?? null) : null,
   }));
 }

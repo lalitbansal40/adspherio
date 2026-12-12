@@ -19,6 +19,16 @@
       "Expiration": {
         "Days": 2
       }
+    },
+    {
+      "ID": "expire-scheduled-reports",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "scheduled-reports/"
+      },
+      "Expiration": {
+        "Days": 8
+      }
     }
   ]
 }

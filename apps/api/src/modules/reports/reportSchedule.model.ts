@@ -10,6 +10,11 @@ const recipientSchema = new Schema(
     email: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },
     /** Unset until the address confirmed (the account's own email is confirmed at once). */
     confirmedAt: { type: Date },
+    /**
+     * When the last confirmation email went to this address. No new one is sent while its link
+     * still works (CONFIRM_LINK_DAYS); unset when none was sent (rate limit) or for the owner.
+     */
+    confirmSentAt: { type: Date },
   },
   { _id: false },
 );

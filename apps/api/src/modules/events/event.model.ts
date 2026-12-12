@@ -66,6 +66,8 @@ const eventSchema = new Schema(
     /** Conversions only: the goal and the value (INR, micros). */
     goalId: { type: Schema.Types.ObjectId, ref: 'ConversionGoal' },
     valueMicros: microsField(),
+    /** Conversions only: the value sent was above `conversionMaxValuePaise` and was cut to it. */
+    valueCapped: { type: Boolean },
     expiresAt: { type: Date, required: true },
   },
   { collection: 'events', versionKey: false },

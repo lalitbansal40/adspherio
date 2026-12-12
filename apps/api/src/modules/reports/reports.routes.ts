@@ -131,12 +131,21 @@ reportsRouter.get('/schedules', (async (req, res) => {
   ok(res, await schedules.listSchedules(authOf(req).userId));
 }) as RequestHandler);
 
-reportsRouter.post('/schedules', validate(scheduleBodySchemas), (async (req, res) => {
+/** Saving a schedule can send confirmation emails, so it has a limit of its own (review H1). */
+const scheduleSaveLimit = rateLimit(LIMITS.reportSchedulesPerUser, (req) => authOf(req).userId);
+
+reportsRouter.post('/schedules', scheduleSaveLimit, validate(scheduleBodySchemas), (async (
+  req,
+  res,
+) => {
   const { body } = valid(req, scheduleBodySchemas);
   created(res, await schedules.createSchedule(authOf(req).userId, body, requestContext(req)));
 }) as RequestHandler);
 
-reportsRouter.put('/schedules/:id', validate(scheduleUpdateSchemas), (async (req, res) => {
+reportsRouter.put('/schedules/:id', scheduleSaveLimit, validate(scheduleUpdateSchemas), (async (
+  req,
+  res,
+) => {
   const { params, body } = valid(req, scheduleUpdateSchemas);
   ok(res, await schedules.updateSchedule(authOf(req).userId, params.id, body, requestContext(req)));
 }) as RequestHandler);

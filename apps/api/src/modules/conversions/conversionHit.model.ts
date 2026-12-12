@@ -19,6 +19,8 @@ const conversionHitSchema = new Schema(
     result: { type: String, enum: Object.values(ConversionHitResult), required: true },
     clickIdEnd: { type: String, maxlength: 6 },
     valuePaise: paiseField(),
+    /** The value sent was above the maximum and was cut to it (plan 12 C2). */
+    valueCapped: { type: Boolean },
     /** Set when the conversion was counted. */
     campaignId: { type: Schema.Types.ObjectId, ref: 'Campaign' },
     expiresAt: { type: Date, required: true },

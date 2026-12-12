@@ -46,6 +46,8 @@ export const ConversionHitResult = {
   /** The click was invalid traffic, so it gets no conversions. */
   InvalidClick: 'invalid_click',
   GoalArchived: 'goal_archived',
+  /** The browser sent too many conversions for one click and goal (script and pixel only). */
+  ClickLimit: 'click_limit',
 } as const;
 export type ConversionHitResult = (typeof ConversionHitResult)[keyof typeof ConversionHitResult];
 export const ConversionHitResultSchema = z.enum(ConversionHitResult);

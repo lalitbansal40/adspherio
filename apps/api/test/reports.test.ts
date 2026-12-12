@@ -14,7 +14,7 @@ import { FraudAlertModel } from '@/modules/fraud/fraudAlert.model';
 import { checkIvtSpikes } from '@/modules/fraud/fraudOverview.service';
 import { reverseSiteTraffic } from '@/modules/fraud/fraud.service';
 import { NotificationModel } from '@/modules/notifications/notification.model';
-import { buildFile } from '@/modules/reports/export.service';
+import { buildFile, csvCell } from '@/modules/reports/export.service';
 import { clearReportCache } from '@/modules/reports/reports.service';
 import { countUnitServe } from '@/modules/serving/counters';
 import { reconcileDay } from '@/modules/stats/reconcile.service';
@@ -303,6 +303,11 @@ describe.skipIf(!redisUp)('reports API (RPT-01) and export (RPT-06)', () => {
       'csv',
     );
     expect(file.body.toString()).toContain(`"'=HYPERLINK(""evil"")"`);
+    // A leading tab or carriage return is neutralised too; a \r is quoted (review L10).
+    expect(csvCell('\t=1+2')).toBe("'\t=1+2");
+    expect(csvCell('\r=1+2')).toBe(`"'\r=1+2"`);
+    expect(csvCell('a\rb')).toBe('"a\rb"');
+    expect(csvCell(-5)).toBe('-5');
   });
 });
 

@@ -307,6 +307,14 @@ export const conversionsJobSchema = z.strictObject({
   source: z.enum(['script', 'pixel', 'postback']),
   /** When the API received it (ms). */
   receivedAt: z.number().int(),
+  /**
+   * Random id made when the call is queued, the same on every retry of the job: the dedupe key of
+   * an `every` goal without an order id, so a retry never counts twice (review L3).
+   */
+  nonce: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{16,32}$/)
+    .optional(),
 });
 export type ConversionsJobData = z.infer<typeof conversionsJobSchema>;
 
