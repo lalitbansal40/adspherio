@@ -144,7 +144,8 @@ describe('wallet ledger (WAL-01)', () => {
 
   it('keeps balance = ledger sum under 50 parallel writes (Done when)', async () => {
     const id = advertiser();
-    await postLedgerEntries(id, [topup(20_000, 'seed')]);
+    // Enough to cover every spend in any order, so no spend is capped by the balance.
+    await postLedgerEntries(id, [topup(40_000, 'seed')]);
     const writes = Array.from({ length: 50 }, (_, index) =>
       index % 2 === 0
         ? postLedgerEntries(id, [topup(1_000, `par-credit-${index}`)])
@@ -161,7 +162,7 @@ describe('wallet ledger (WAL-01)', () => {
     );
     await Promise.all(writes);
     const wallet = await expectConsistent(id);
-    expect(wallet.paidPaise).toBe(20_000 + 25 * 1_000 - 25 * 1_500);
+    expect(wallet.paidPaise).toBe(40_000 + 25 * 1_000 - 25 * 1_500);
     expect(wallet.version).toBe(51);
   }, 60_000);
 });
