@@ -119,7 +119,7 @@ function slotInfo(unit: AdUnit): AutoAdSlotInfo {
     id: unit._id.toString(),
     publicId: unit.publicId,
     name: unit.name,
-    position: unit.auto!.position as AutoAdPosition,
+    position: unit.auto!.position,
     paragraph: unit.auto?.paragraph ?? null,
     selector: unit.auto?.selector ?? null,
     sizes: unit.sizes.map(sizeKey),
